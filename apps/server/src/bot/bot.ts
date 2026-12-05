@@ -5,23 +5,26 @@ import { log } from '../lib/log';
 import { redis } from '../redis';
 import { botToken, loadSettings, settings } from '../services/settings';
 import { BotBlockedError, setNotificationSender } from '../services/notifications';
-import { botText, fillText, loadBotContent } from '../services/botContent';
-import { safeGrantWelcomePro } from '../services/welcome';
+import { botText, loadBotContent } from '../services/botContent';
 import { track } from '../services/events';
 import { enabledProviders, planUzs } from '../services/payments';
 import { planStars } from '../services/subscription';
-import { appLink, escapeName, isGone, normalizePhone } from './common';
+import { encodeCb } from '../services/botQuiz';
+import { appLink, escapeName, isGone, normalizePhone, siteUrl } from './common';
 import { setPaymentBot, setupPaymentHandlers } from './payments';
-import type { BotTextKey } from './texts';
+import { handleQuizText, handleStartPayload, registerQuizHooks, setupQuiz, showPlan, showResults, showTestMenu } from './quiz';
+import { addAppButton, menuItemOf, menuKeyboard, openAppKeyboard, t, upsertFromChat } from './ui';
 
 export { appLink } from './common';
+export { openAppKeyboard } from './ui';
 export { createStarsInvoice, refundStars, setStarSubscriptionCanceled, stopStarsRenewal } from './payments';
 
 /**
  * Marra boti (faqat shaxsiy chat):
- *  /start — salom, telefon raqamini so'rash (faqat o'z kontakti, «Keyinroq» mumkin), Mini App tugmasi;
- *  /reja — bugungi vazifalar; /pro — obuna; /yordam; /paysupport (Telegram Stars talabi).
- *  To'lov: pre_checkout_query, successful_payment, refunded_payment — bot/payments.ts (Davra'dan o'zgarishsiz).
+ *  /start — salom, telefon raqami (faqat o'z kontakti, «Keyinroq» mumkin), pastki menyu; ?start=test_<id> | result_<id> | tests | plan | pro;
+ *  /test — botda test yechish (bot/quiz.ts); /reja — bugungi reja («Botda yechish»); /natijalar — so'nggi natijalar;
+ *  /pro — obuna; /yordam; /paysupport (Telegram Stars talabi).
+ *  To'lov: pre_checkout_query, successful_payment, refunded_payment — bot/payments.ts (o'zgarishsiz).
  * Productionda webhook rejimida (secret_token tekshiriladi), devda polling.
  */
 
@@ -32,13 +35,13 @@ let bot: Bot | null = null;
 let botTokenUsed = '';
 let wantPolling = false;
 
-const t = (key: BotTextKey, params?: Record<string, string | number>) => fillText(botText('uz', key), params);
-
-/** Bugungi reja matni (services/plans.ts ro'yxatdan o'tkazadi — bot bazaga bog'liq bo'lmasin). */
+/**
+ * boot.ts bugungi reja manbasini shu yerda ro'yxatdan o'tkazadi. Endi /reja rejani to'g'ridan-to'g'ri
+ * services/plans.ts dan oladi (har vazifaga «Botda yechish» tugmasi kerak) — funksiya moslik uchun qoldirilgan.
+ */
 type TodayProvider = (userId: string) => Promise<{ title: string; minutes: number }[] | null>;
-let todayProvider: TodayProvider = async () => null;
-export function setTodayProvider(p: TodayProvider): void {
-  todayProvider = p;
+export function setTodayProvider(_p: TodayProvider): void {
+  /* moslik uchun */
 }
 
 /**
@@ -57,6 +60,7 @@ export function getBot(): Bot | null {
     setupHandlers(b);
     setNotificationSender(sendWithButton, (sp) => appLink(sp));
     setPaymentBot(() => bot);
+    registerQuizHooks(() => bot?.api ?? null);
     void loadBotContent();
     if (old) {
       log.info('bot token changed — reconnecting');
@@ -139,36 +143,31 @@ async function sendWithButton(chatId: string, text: string, button?: { text: str
   }
 }
 
-/** Ilovani ochish tugmasi: HTTPS bo'lsa web_app, devda — oddiy havola. */
-export function openAppKeyboard(path = '/', label: BotTextKey = 'btn_open'): InlineKeyboard {
-  const base = config.PUBLIC_URL.replace(/\/$/, '');
-  const kb = new InlineKeyboard();
-  return base.startsWith('https://') ? kb.webApp(t(label), base + path) : kb.url(t(label), appLink());
-}
-
-/** Bot orqali ro'yxatdan o'tgan yoki qaytgan foydalanuvchi. Yangi bo'lsa — sovg'a Pro (Mini App bilan bir xil qoida). */
-async function upsertFromChat(from: { id: number; first_name?: string; last_name?: string; username?: string }) {
-  const telegramId = BigInt(from.id);
-  const existing = await prisma.user.findUnique({ where: { telegramId } });
-  if (existing) {
-    return prisma.user.update({ where: { id: existing.id }, data: { botStarted: true, botBlocked: false, firstName: from.first_name ?? existing.firstName, lastSeenAt: new Date() } });
-  }
-  try {
-    const user = await prisma.user.create({ data: { telegramId, firstName: from.first_name ?? null, lastName: from.last_name ?? null, username: from.username ?? null, botStarted: true, language: 'uz', settings: {} } });
-    track(user.id, 'signup', { from: 'bot' });
-    await safeGrantWelcomePro(user);
-    return user;
-  } catch {
-    return prisma.user.findUniqueOrThrow({ where: { telegramId } });
-  }
-}
-
 function phoneKeyboard() {
   return new Keyboard().requestContact(t('btn_send_phone')).row().text(t('btn_later')).resized().oneTime();
 }
 
+/** Ro'yxatdan o'tgach: ilovani ochish va botda test yechish. */
+function nextStepsKeyboard(): InlineKeyboard {
+  return addAppButton(new InlineKeyboard(), t('btn_open'), '/').text(t('btn_menu_test'), encodeCb({ op: 'tm' }));
+}
+
+async function sendHelp(ctx: { reply: (text: string, other?: object) => Promise<unknown> }) {
+  const u = settings.str('app.supportUsername') || config.SUPPORT_USERNAME;
+  await ctx.reply(`${t('help')}\n\n${u ? t('support', { username: escapeName(u) }) : t('support_none')}`, { parse_mode: 'HTML', reply_markup: openAppKeyboard() });
+}
+
+async function sendPro(ctx: { reply: (text: string, other?: object) => Promise<unknown> }) {
+  await loadSettings();
+  const uzs = (n: number) => `${n.toLocaleString('ru-RU').replace(/ /g, ' ')} so'm`;
+  const local = enabledProviders().some((p) => p !== 'stars');
+  const monthly = local ? uzs(planUzs('monthly')) : `${planStars('monthly')} Stars`;
+  const yearly = local ? uzs(planUzs('yearly')) : `${planStars('yearly')} Stars`;
+  await ctx.reply(t('premium_info', { monthly, yearly }), { parse_mode: 'HTML', reply_markup: openAppKeyboard('/pro', 'btn_premium', 'pro') });
+}
+
 function setupHandlers(b: Bot) {
-  // Bir xil yangilanish ikki marta ishlanmasin (webhook qayta urinishi)
+  // Bir xil yangilanish ikki marta ishlanmasin (webhook qayta urinishi); xato bo'lsa foydalanuvchi javobsiz qolmasin
   b.use(async (ctx, next) => {
     const key = `bot:upd:${ctx.update.update_id}`;
     try {
@@ -189,6 +188,14 @@ function setupHandlers(b: Bot) {
         await redis().del(key).catch(() => undefined);
         throw err;
       }
+      // boshqa hollarda — muloyim javob
+      try {
+        // tugma bosilgan bo'lsa — ogohlantirish oynasi; so'rovga allaqachon javob berilgan bo'lsa — chatga xabar
+        const alerted = ctx.callbackQuery ? await ctx.answerCallbackQuery({ text: t('error_generic'), show_alert: true }).then(() => true, () => false) : false;
+        if (!alerted && ctx.chat?.type === 'private') await ctx.reply(t('error_generic'));
+      } catch {
+        /* javob ham yetib bormadi — log yetarli */
+      }
     }
   });
 
@@ -201,12 +208,22 @@ function setupHandlers(b: Bot) {
     await prisma.user.updateMany({ where: { telegramId: BigInt(m.from.id) }, data: { botBlocked: blocked } });
   });
 
+  setupQuiz(b);
+
   const priv = b.chatType('private');
 
   priv.command('start', async (ctx) => {
     const user = await upsertFromChat(ctx.from);
     if (user.isBanned) return void (await ctx.reply(t('banned')));
-    await ctx.reply(t('start', { name: escapeName(ctx.from.first_name) }), { parse_mode: 'HTML', reply_markup: user.phone ? openAppKeyboard() : undefined });
+    const payload = (ctx.match ?? '').trim();
+    const needPhone = !user.phone && settings.bool('bot.requirePhone');
+    // havola bilan kelgan (test, natija, reja): telefon majburiy bo'lmasa — darhol o'sha joy
+    if (payload && !needPhone) {
+      if (payload === 'pro') return sendPro(ctx);
+      if (await handleStartPayload(ctx, user, payload)) return;
+    }
+    const isNew = !user.botStep;
+    await ctx.reply(t(isNew || !user.phone ? 'start' : 'start_back', { name: escapeName(ctx.from.first_name) }), { parse_mode: 'HTML', reply_markup: user.phone ? nextStepsKeyboard() : undefined });
     if (!user.phone) {
       await prisma.user.update({ where: { id: user.id }, data: { botStep: 'phone' } });
       await ctx.reply(t(settings.bool('bot.requirePhone') ? 'ask_phone_required' : 'ask_phone'), { parse_mode: 'HTML', reply_markup: phoneKeyboard() });
@@ -220,69 +237,102 @@ function setupHandlers(b: Bot) {
     if (!phone) return void (await ctx.reply(t('phone_not_yours'), { reply_markup: phoneKeyboard() }));
     await prisma.user.update({ where: { id: user.id }, data: { phone, botStep: 'done' } });
     track(user.id, 'phone_shared');
-    await ctx.reply(t('phone_saved'), { reply_markup: { remove_keyboard: true } });
-    await ctx.reply(t('plan_no_goal'), { reply_markup: openAppKeyboard() });
+    await ctx.reply(t('phone_saved'), { reply_markup: menuKeyboard() });
+    await ctx.reply(t('next_steps'), { reply_markup: nextStepsKeyboard() });
   });
 
-  priv.on('message:text', async (ctx, next) => {
-    if (ctx.message.text !== botText('uz', 'btn_later')) return next();
+  priv.command('test', async (ctx) => {
     const user = await upsertFromChat(ctx.from);
-    if (settings.bool('bot.requirePhone')) return void (await ctx.reply(t('ask_phone_required'), { parse_mode: 'HTML', reply_markup: phoneKeyboard() }));
-    await prisma.user.update({ where: { id: user.id }, data: { botStep: 'later' } });
-    await ctx.reply(t('phone_later'), { reply_markup: { remove_keyboard: true } });
-    await ctx.reply(t('plan_no_goal'), { reply_markup: openAppKeyboard() });
+    if (user.isBanned) return void (await ctx.reply(t('banned')));
+    await showTestMenu(ctx, user);
   });
 
   priv.command('reja', async (ctx) => {
     const user = await upsertFromChat(ctx.from);
-    const items = await todayProvider(user.id);
-    if (items === null) return void (await ctx.reply(t('plan_no_goal'), { reply_markup: openAppKeyboard('/onboarding') }));
-    if (!items.length) return void (await ctx.reply(t('plan_empty'), { reply_markup: openAppKeyboard() }));
-    const list = items.map((i) => t('plan_item', { title: escapeName(i.title), minutes: i.minutes })).join('\n');
-    await ctx.reply(`${t('plan_head')}\n\n${list}`, { parse_mode: 'HTML', reply_markup: openAppKeyboard() });
+    if (user.isBanned) return void (await ctx.reply(t('banned')));
+    await showPlan(ctx, user);
+  });
+
+  priv.command('natijalar', async (ctx) => {
+    const user = await upsertFromChat(ctx.from);
+    if (user.isBanned) return void (await ctx.reply(t('banned')));
+    await showResults(ctx, user);
   });
 
   priv.command('pro', async (ctx) => {
     await upsertFromChat(ctx.from);
-    await loadSettings();
-    const uzs = (n: number) => `${n.toLocaleString('ru-RU').replace(/ /g, ' ')} so'm`;
-    const local = enabledProviders().some((p) => p !== 'stars');
-    const monthly = local ? uzs(planUzs('monthly')) : `${planStars('monthly')} Stars`;
-    const yearly = local ? uzs(planUzs('yearly')) : `${planStars('yearly')} Stars`;
-    await ctx.reply(t('premium_info', { monthly, yearly }), { parse_mode: 'HTML', reply_markup: openAppKeyboard('/pro', 'btn_premium') });
+    await sendPro(ctx);
   });
 
-  priv.command(['yordam', 'help'], async (ctx) => {
-    const u = settings.str('app.supportUsername') || config.SUPPORT_USERNAME;
-    await ctx.reply(`${t('help')}\n\n${u ? t('support', { username: u }) : t('support_none')}`, { parse_mode: 'HTML', reply_markup: openAppKeyboard() });
-  });
+  priv.command(['yordam', 'help'], (ctx) => sendHelp(ctx));
 
   priv.command('paysupport', async (ctx) => {
     const u = settings.str('app.supportUsername') || config.SUPPORT_USERNAME;
     await ctx.reply(u ? t('paysupport', { username: u }) : t('paysupport_none'));
   });
+
+  priv.on('message:text', async (ctx) => {
+    const text = ctx.message.text;
+    if (text.startsWith('/')) return void (await ctx.reply(t('unknown_text'), { reply_markup: menuKeyboard() }));
+    if (text === botText('uz', 'btn_later')) {
+      const user = await upsertFromChat(ctx.from);
+      if (settings.bool('bot.requirePhone')) return void (await ctx.reply(t('ask_phone_required'), { parse_mode: 'HTML', reply_markup: phoneKeyboard() }));
+      await prisma.user.update({ where: { id: user.id }, data: { botStep: 'later' } });
+      await ctx.reply(t('phone_later'), { reply_markup: menuKeyboard() });
+      await ctx.reply(t('next_steps'), { reply_markup: nextStepsKeyboard() });
+      return;
+    }
+    const user = await upsertFromChat(ctx.from);
+    if (user.isBanned) return void (await ctx.reply(t('banned')));
+    const item = menuItemOf(text);
+    if (item === 'test') return showTestMenu(ctx, user);
+    if (item === 'plan') return showPlan(ctx, user);
+    if (item === 'results') return showResults(ctx, user);
+    if (item === 'help') return sendHelp(ctx);
+    if (await handleQuizText(ctx, user, text)) return;
+    await ctx.reply(t('unknown_text'), { reply_markup: menuKeyboard() });
+  });
 }
 
-/** Webhook, buyruqlar menyusi va Mini App tugmasini sozlash (scripts/setup-bot.ts). */
-export async function configureBot(webhookUrlValue: string | null): Promise<void> {
+const COMMANDS = ['start', 'test', 'reja', 'natijalar', 'pro', 'yordam', 'paysupport'] as const;
+
+/**
+ * Webhook, buyruqlar menyusi, Mini App menyu tugmasi va bot profili (scripts/setup-bot.ts; idempotent).
+ * Bot nomi (BotFather'da egasi qo'ygan) o'zgartirilmaydi. Tavsif, qisqa tavsif va menyu tugmasi faqat bo'sh
+ * bo'lsa o'rnatiladi — egasining matni ustidan yozilmaydi (`force` — majburan yangilash).
+ */
+export async function configureBot(webhookUrlValue: string | null, opts: { force?: boolean } = {}): Promise<string[]> {
   const b = getBot();
   if (!b) throw new Error('BOT_TOKEN sozlanmagan');
+  const done: string[] = [];
   await loadBotContent(true);
   if (webhookUrlValue) {
     await b.api.setWebhook(webhookUrlValue, { secret_token: config.BOT_WEBHOOK_SECRET, allowed_updates: [...UPDATES], drop_pending_updates: false });
+    done.push('webhook');
   }
-  await b.api.setMyCommands([
-    { command: 'start', description: t('cmd_start') },
-    { command: 'reja', description: t('cmd_reja') },
-    { command: 'pro', description: t('cmd_pro') },
-    { command: 'yordam', description: t('cmd_yordam') },
-    { command: 'paysupport', description: t('cmd_paysupport') },
-  ]);
-  await b.api.setChatMenuButton({ menu_button: { type: 'web_app', text: t('menu_button').slice(0, 20), web_app: { url: config.PUBLIC_URL } } });
+  await b.api.setMyCommands(COMMANDS.map((c) => ({ command: c, description: t(`cmd_${c}`) })));
+  done.push('commands');
+  const site = siteUrl();
+  if (site) {
+    const cur = await b.api.getChatMenuButton().catch(() => null);
+    if (opts.force || !cur || cur.type !== 'web_app') {
+      await b.api.setChatMenuButton({ menu_button: { type: 'web_app', text: t('menu_button').slice(0, 20), web_app: { url: site } } });
+      done.push('menu_button');
+    }
+  }
   try {
-    await b.api.setMyDescription(t('bot_description'));
-    await b.api.setMyShortDescription(t('bot_short_description'));
+    const desc = await b.api.getMyDescription();
+    if (opts.force || !desc.description.trim()) {
+      await b.api.setMyDescription(t('bot_description').slice(0, 512));
+      done.push('description');
+    }
+    const short = await b.api.getMyShortDescription();
+    if (opts.force || !short.short_description.trim()) {
+      await b.api.setMyShortDescription(t('bot_short_description').slice(0, 120));
+      done.push('short_description');
+    }
   } catch (err) {
     log.warn({ err }, 'bot description setup failed');
   }
+  return done;
 }

@@ -2,12 +2,29 @@ import { GrammyError } from 'grammy';
 import { config } from '../config';
 import { botUsername, miniAppShortName } from '../services/settings';
 
-/** Mini App havolasi: t.me/<bot>/<qisqa nom>?startapp=<parametr>. Bot nomi bo'lmasa — sayt manzili. */
+const START_PARAM = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * Ilovaga havola (URL tugmalar, Payme qaytish manzili, bildirishnomalar):
+ *  - Mini App qisqa nomi ro'yxatdan o'tgan bo'lsa — t.me/<bot>/<qisqa nom>?startapp=<parametr>;
+ *  - qisqa nom yo'q bo'lsa — t.me/<bot>?start=<parametr> (bot /start da parametrni o'zi ochadi);
+ *  - bot nomi ham yo'q bo'lsa — sayt manzili.
+ */
 export function appLink(startParam?: string): string {
   const u = botUsername();
-  const sp = startParam && /^[A-Za-z0-9_-]{1,64}$/.test(startParam) ? startParam : '';
+  const sp = startParam && START_PARAM.test(startParam) ? startParam : '';
   if (!u) return config.PUBLIC_URL;
-  return `https://t.me/${u}/${miniAppShortName()}${sp ? `?startapp=${sp}` : ''}`;
+  const short = (miniAppShortName() ?? '').trim();
+  if (short) return `https://t.me/${u}/${short}${sp ? `?startapp=${sp}` : ''}`;
+  return `https://t.me/${u}${sp ? `?start=${sp}` : ''}`;
+}
+
+/** Mini App sayti (web_app tugmalar uchun): faqat HTTPS. PUBLIC_URL, bo'lmasa DOMAIN. Yo'q bo'lsa — null. */
+export function siteUrl(): string | null {
+  const pub = config.PUBLIC_URL.replace(/\/$/, '');
+  if (pub.startsWith('https://')) return pub;
+  const domain = (process.env.DOMAIN ?? '').trim().replace(/^https?:\/\//, '').replace(/\/$/, '');
+  return domain && !/^localhost\b/.test(domain) ? `https://${domain}` : null;
 }
 
 /** Telefon raqamini +998XXXXXXXXX ko'rinishiga keltiradi; tanilmasa — null. */
@@ -24,6 +41,15 @@ export function normalizePhone(raw: string | null | undefined): string | null {
 /** Foydalanuvchi botni bloklagan, akkauntini o'chirgan yoki chat yo'q — unga boshqa yozib bo'lmaydi. */
 export function isGone(err: unknown): boolean {
   return err instanceof GrammyError && (err.error_code === 403 || /chat not found|user is deactivated|bot was blocked|PEER_ID_INVALID|bot can't initiate/i.test(err.description));
+}
+
+/** Xabar o'zgarmagan / o'chirilgan / juda eski — tahrirlash xatosini e'tiborsiz qoldirsa bo'ladi. */
+export function isStaleEdit(err: unknown): boolean {
+  return (
+    err instanceof GrammyError &&
+    err.error_code === 400 &&
+    /message is not modified|message to edit not found|message can't be edited|message to delete not found|message can't be deleted|MESSAGE_ID_INVALID|there is no (text|caption) in the message/i.test(err.description)
+  );
 }
 
 export function escapeName(s: string | null | undefined): string {
