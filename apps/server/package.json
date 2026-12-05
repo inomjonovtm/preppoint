@@ -24,7 +24,9 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@fastify/cors": "^11.1.0",
+    "@marra/shared": "*",
     "@prisma/client": "6.19.3",
     "bcryptjs": "^2.4.3",
     "bullmq": "^5.34.0",
@@ -34,8 +36,7 @@
     "ioredis-mock": "^8.9.0",
     "jsonwebtoken": "^9.0.2",
     "otplib": "^12.0.1",
-    "zod": "^3.25.76",
-    "@marra/shared": "*"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",

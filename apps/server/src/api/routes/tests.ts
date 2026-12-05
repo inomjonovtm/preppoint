@@ -5,6 +5,8 @@ import { prisma } from '../../db';
 import { badRequest, notFound, rateLimited } from '../../lib/errors';
 import { hit } from '../../lib/rateLimit';
 import { getAttempt, saveAnswers, startAttempt, submitAttempt } from '../../services/attempts';
+import { saveSpeaking } from '../../services/media';
+import '../../services/ai/review';
 import { isProUser } from '../../services/subscription';
 import { scoreOf } from '../../services/goalSummary';
 import { testScope } from '../../services/plans';
@@ -64,6 +66,14 @@ export async function testRoutes(app: FastifyInstance) {
     const { answers } = z.object({ answers: z.record(z.string().max(40), z.unknown()) }).parse(req.body);
     if (JSON.stringify(answers).length > ANSWERS_MAX) throw badRequest('Javoblar juda katta');
     return saveAnswers(id, req.userId, answers);
+  });
+
+  /** Speaking: yozilgan ovoz (base64, ≤ 3 MB). Javob sifatida { mediaId, seconds } saqlanadi. */
+  app.post('/attempts/:id/speaking/:questionId', { bodyLimit: 5 * 1024 * 1024 }, async (req) => {
+    const { id, questionId } = z.object({ id: z.string().min(1).max(40), questionId: z.string().min(1).max(40) }).parse(req.params);
+    if (!(await hit(req.userId, 'upload'))) throw rateLimited();
+    const b = z.object({ mime: z.string().max(80), data: z.string().max(4_500_000), seconds: z.number().min(1).max(900) }).parse(req.body);
+    return saveSpeaking(req.userId, id, questionId, b);
   });
 
   app.post('/attempts/:id/submit', async (req): Promise<ResultView> => submitAttempt(idZ.parse(req.params).id, req.userId));

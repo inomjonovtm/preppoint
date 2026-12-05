@@ -97,7 +97,7 @@ export const SETTINGS: SettingDef[] = [
 
   { key: 'ai.enabled', group: 'ai', label: 'AI baholash yoqilgan', type: 'boolean', default: true },
   { key: 'ai.anthropicKey', group: 'ai', label: 'Anthropic API kaliti', type: 'secret', default: '', help: 'console.anthropic.com → API keys' },
-  { key: 'ai.model', group: 'ai', label: 'Claude modeli', type: 'text', default: 'claude-sonnet-5-5' },
+  { key: 'ai.model', group: 'ai', label: 'Claude modeli', type: 'text', default: 'claude-opus-5-5', help: 'Arzonroq: claude-sonnet-5-5 ($2 / $10 1M token uchun); standart Opus 5.5 — $4 / $20' },
   { key: 'ai.sttKey', group: 'ai', label: "OpenAI API kaliti (ovozni matnga o'girish)", type: 'secret', default: '', help: "Bo'sh bo'lsa Speaking baholanmaydi" },
   { key: 'ai.sttModel', group: 'ai', label: 'Ovoz → matn modeli', type: 'text', default: 'gpt-4o-mini-transcribe' },
   { key: 'ai.dailyLimit', group: 'ai', label: 'Bir foydalanuvchiga kuniga nechta baholash', type: 'number', default: 5, min: 0, max: 100 },

@@ -160,7 +160,7 @@ export function computeResult(t: FullTest, answers: Record<string, unknown>, aiB
 function aiView(r: { status: string; reason: string | null; result: unknown; transcript: string | null } | undefined): AiReviewView | null {
   if (!r) return null;
   const res = (r.result ?? {}) as { band?: number; criteria?: Record<string, number>; summary?: string; tips?: string[]; errors?: { quote: string; fix: string }[] };
-  return { status: r.status as AiReviewView['status'], reason: r.reason, band: res.band ?? null, criteria: res.criteria ?? null, summary: res.summary ?? null, tips: res.tips ?? [], errors: res.errors ?? [], transcript: r.transcript };
+  return { status: (r.status === 'running' ? 'queued' : r.status) as AiReviewView['status'], reason: r.reason, band: res.band ?? null, criteria: res.criteria ?? null, summary: res.summary ?? null, tips: res.tips ?? [], errors: res.errors ?? [], transcript: r.transcript };
 }
 
 async function resultView(a: Attempt, t: FullTest, isPro: boolean): Promise<ResultView> {
