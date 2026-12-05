@@ -1,0 +1,8 @@
+[Unit]
+Description=Marra watchdog (sayt, API, disk, xotira)
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/marra-watchdog.sh
+Nice=5

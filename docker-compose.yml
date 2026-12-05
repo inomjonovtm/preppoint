@@ -1,0 +1,125 @@
+# Marra — bitta VPS uchun production stek.
+#   cp .env.example .env   # qiymatlarni to'ldiring (NODE_ENV=production, DEV_AUTH=false, BOT_MODE=webhook, DOMAIN, POSTGRES_PASSWORD)
+#   # birinchi TLS sertifikati (nginx usiz ishga tushmaydi) — README «Production» bo'limiga qarang
+#   docker compose up -d --build                        # migratsiyalar avtomatik: api/worker `migrate` tugashini kutadi
+#   docker compose run --rm api node dist/seed.js       # katalog, test kontenti, birinchi owner admin
+#   docker compose run --rm api node dist/setup-bot.js  # webhook, buyruqlar, menyu tugmasi
+name: marra
+
+x-app-depends: &app-depends
+  postgres: { condition: service_healthy }
+  redis: { condition: service_healthy }
+  migrate: { condition: service_completed_successfully }
+
+x-logging: &logging
+  driver: json-file
+  options: { mode: non-blocking, max-buffer-size: 4m, max-size: 50m, max-file: "3" }
+
+x-env: &app-env
+  NODE_ENV: production
+  DATABASE_URL: postgresql://${POSTGRES_USER:-marra}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env da majburiy}@postgres:5432/${POSTGRES_DB:-marra}
+  REDIS_URL: redis://redis:6379
+  DEV_AUTH: "false"
+  API_PORT: "3000"
+
+x-server: &server
+  logging: *logging
+  build: { context: ., dockerfile: infra/Dockerfile, target: server }
+  image: marra-server
+  env_file: .env
+  environment: *app-env
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    logging: *logging
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-marra}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env da majburiy}
+      POSTGRES_DB: ${POSTGRES_DB:-marra}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-marra}"], interval: 5s, retries: 10 }
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    logging: *logging
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "no", "--no-appendfsync-on-rewrite", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10 }
+    restart: unless-stopped
+
+  # Har `up` da bir marta ishlaydi va chiqadi (prisma migrate deploy — idempotent)
+  migrate:
+    <<: *server
+    command: ["npx", "prisma", "migrate", "deploy"]
+    restart: "no"
+
+  api:
+    <<: *server
+    environment:
+      <<: *app-env
+      SERVICE: api
+    depends_on: *app-depends
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  worker:
+    <<: *server
+    environment:
+      <<: *app-env
+      SERVICE: worker
+    depends_on: *app-depends
+
+  # TLS sertifikati /etc/letsencrypt/live/<DOMAIN>/ da bo'lmasa nginx ishga tushmaydi. Har 6 soatda `nginx -s reload`.
+  nginx:
+    logging: *logging
+    build: { context: ., dockerfile: infra/Dockerfile, target: web }
+    image: marra-web
+    environment: { DOMAIN: "${DOMAIN:-localhost}" }
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./infra/certbot/conf:/etc/letsencrypt
+      - ./infra/certbot/www:/var/www/certbot
+    command: ["/bin/sh", "-c", "while :; do sleep 21600 & wait $${!}; nginx -s reload; done & exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+    depends_on: [api]
+    restart: unless-stopped
+
+  certbot:
+    image: certbot/certbot
+    logging: *logging
+    volumes:
+      - ./infra/certbot/conf:/etc/letsencrypt
+      - ./infra/certbot/www:/var/www/certbot
+    entrypoint: ["/bin/sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 43200 & wait $${!}; done"]
+    restart: unless-stopped
+
+  # Kunlik zaxira nusxa (14 kun). Tiklash sinovi: infra/backup.sh restore-test
+  backup:
+    image: postgres:17-alpine
+    logging: *logging
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-marra}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env da majburiy}
+      PGDATABASE: ${POSTGRES_DB:-marra}
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+      RCLONE_CONFIG: /backups/.rclone/rclone.conf
+    volumes: ["./infra/backup.sh:/backup.sh:ro", "./backups:/backups"]
+    entrypoint: ["sh", "-c", "if [ -n \"$$BACKUP_REMOTE\" ] && ! command -v rclone >/dev/null 2>&1; then apk add --no-cache rclone || echo 'backup: XATO — rclone yuklanmadi'; fi; while true; do if sh /backup.sh dump; then sleep 86400; else echo 'backup: XATO — nusxa olinmadi, 5 daqiqadan keyin qayta urinadi'; sleep 300; fi; done"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
