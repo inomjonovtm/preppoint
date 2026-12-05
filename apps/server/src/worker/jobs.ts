@@ -7,6 +7,7 @@ import { tashkentDate, tashkentHour } from '../lib/util';
 import { expireSubscriptions } from '../services/subscription';
 import { notify } from '../services/notifications';
 import { processQueuedReviews } from '../services/ai/review';
+import { remindersTick } from '../services/reminders';
 
 /**
  * Davriy ishlar (worker jarayoni). To'lov bilan bog'liqlari (obuna muddati, Pro eslatmalari, to'lanmagan
@@ -106,6 +107,8 @@ export const JOBS: Job[] = [
   { name: 'ban-cache-resync', everyMs: 5 * 60_000, run: banCacheResync },
   // IELTS Writing/Speaking AI baholash navbati
   { name: 'ai-reviews', everyMs: 10_000, run: () => processQueuedReviews() },
+  // kunlik reja eslatmasi, yarim tunda vazifalarni siljitish, mock kuni va imtihon arafasi xabarlari
+  { name: 'reminders', everyMs: 60_000, run: () => remindersTick() },
 ];
 
 /** Keyingi vazifalar (eslatmalar, AI navbati, xabar tarqatish) o'z ishlarini shu ro'yxatga qo'shadi. */
