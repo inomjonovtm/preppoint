@@ -4,3 +4,4 @@ export * from './settings';
 export * from './admin';
 export * from './api';
 export * from './exam';
+export * from './planner';
