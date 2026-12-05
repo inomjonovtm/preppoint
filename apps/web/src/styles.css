@@ -110,3 +110,16 @@ h1, h2, h3 { margin: 0; font-family: var(--head); }
 .rich .katex { font-size: 1.05em; }
 .rich img { max-width: 100%; }
 .toast { position: fixed; left: 16px; right: 16px; bottom: calc(96px + var(--tg-bottom)); max-width: 528px; margin: 0 auto; background: var(--ink); color: #fff; border-radius: 22px; padding: 12px 16px; font-weight: 600; font-size: 14px; z-index: 50; }
+
+/* Reja */
+.plan-day { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--neu); }
+.plan-day:last-child { border-bottom: 0; }
+.plan-d { width: 44px; flex: none; text-align: center; }
+.plan-d b { display: block; font-family: var(--head); font-size: 22px; line-height: 1; }
+.plan-d span { font-size: 10px; color: var(--mut); font-weight: 700; }
+.plan-it { border: 0; background: transparent; display: flex; gap: 10px; align-items: flex-start; text-align: left; cursor: pointer; padding: 2px 0; min-height: 44px; }
+.plan-it b { font-size: 14px; display: block; }
+.plan-it small { display: block; font-size: 12px; color: var(--mut); }
+.plan-it .dot { width: 12px; height: 12px; margin-top: 4px; }
+.dot.ink { background: var(--ink); }
+.dot.miss { background: var(--milliy); }
