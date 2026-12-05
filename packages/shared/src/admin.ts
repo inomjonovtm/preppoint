@@ -222,6 +222,12 @@ export interface ImportReport {
   created: number;
   errors: { row: number; message: string }[];
 }
+/** POST /api/admin/import/parse — Word (.docx) / Excel (.xlsx) fayldan savol qatorlari (rasmlar media sifatida saqlangan, matnda ![](media:ID)). */
+export interface ImportParseRes {
+  rows: ImportRow[];
+  warnings: string[];
+  images: number;
+}
 export interface AdminExamDate {
   id: string;
   examCode: string;

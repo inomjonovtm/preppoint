@@ -2,12 +2,13 @@
  * Boshlang'ich ma'lumotlar: imtihonlar, fanlar, mavzular, birinchi owner admin.
  *   ADMIN_EMAIL=... ADMIN_PASSWORD=... npm run db:seed
  * Takror ishga tushirish xavfsiz: faqat yo'qlari qo'shiladi, admin tahrirlari saqlanadi.
- * Test kontenti (prisma/content) — Task 23: bo'sh bazaga yoki `--content` bayrog'i bilan.
+ * Test kontenti (prisma/content): bo'sh bazaga yoki `--content` bayrog'i bilan.
  */
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { authenticator } from 'otplib';
 import { CATALOG } from './catalog';
+import { allSeedTests, seedContent } from './content';
 
 const prisma = new PrismaClient();
 
@@ -56,6 +57,11 @@ async function seedAdmin() {
 async function main() {
   const c = await seedCatalog();
   console.log(`Katalog: +${c.subjects} fan/bo'lim, +${c.topics} mavzu.`);
+  // test kontenti: bo'sh bazaga yoki --content bilan (mavjud nomdagi testlar o'tkazib yuboriladi)
+  if (process.argv.includes('--content') || (await prisma.test.count()) === 0) {
+    const r = await seedContent(prisma, allSeedTests());
+    console.log(`Testlar: +${r.created} (o'tkazib yuborildi: ${r.skipped}).`);
+  }
   await seedAdmin();
 }
 
