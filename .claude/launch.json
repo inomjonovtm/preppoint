@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "marra-admin", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "-w", "@marra/admin"], "port": 5174 },
+    { "name": "marra-web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "-w", "@marra/web"], "port": 5173 }
+  ]
+}
