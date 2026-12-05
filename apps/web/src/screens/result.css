@@ -1,10 +1,12 @@
+/* Natija va statistika ekranlari */
 .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kv.kv3 { grid-template-columns: repeat(3, 1fr); }
 .kv div { background: #fff; border-radius: 22px; padding: 12px 14px; }
 .kv b { display: block; font-family: var(--head); font-size: 24px; letter-spacing: -0.5px; }
+.kv b small { font-size: 15px; color: var(--mut); letter-spacing: 0; }
 .kv span { font-size: 12px; color: var(--mut); }
 .mini { width: 90px; height: 8px; border-radius: 999px; background: var(--neu); overflow: hidden; flex: none; margin: 0 8px; }
 .mini i { display: block; height: 100%; background: var(--ink); border-radius: 999px; }
-.rq { background: #fff; border-radius: 22px; padding: 12px 14px; display: flex; gap: 10px; font-size: 14px; }
 .mark { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
 .mark.ok { background: var(--ielts); }
 .mark.no { background: var(--milliy); }
@@ -13,3 +15,104 @@
 .crit { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .crit div { background: #fff; border-radius: 18px; padding: 10px 12px; font-size: 12px; font-weight: 500; }
 .crit b { display: block; font-family: var(--head); font-size: 20px; }
+
+/* ── Natija: ball kartasi ── */
+.rs { max-width: 640px; }
+.rs-hero { border-radius: 30px; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 12px; }
+.rs-hero.sat { background: var(--sat); color: #fff; }
+.rs-hero.ielts { background: var(--ielts); color: #111; }
+.rs-hero.milliy { background: var(--milliy); color: #111; }
+.rs-kicker { font-size: 13px; font-weight: 600; }
+.rs-big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
+.rs-big b { font-family: var(--head); font-weight: 800; font-size: 64px; letter-spacing: -2.5px; line-height: 0.95; }
+.rs-big b span { font-size: 28px; letter-spacing: -1px; margin-left: 2px; }
+.rs-unit { font-size: 14px; font-weight: 600; }
+.rs-grade { margin-left: auto; align-self: center; background: #fff; color: #111; border-radius: 999px; padding: 6px 16px; font-family: var(--head); font-weight: 800; font-size: 24px; letter-spacing: -0.5px; display: inline-flex; align-items: baseline; gap: 6px; }
+.rs-grade small { font-family: var(--body); font-size: 12px; font-weight: 600; letter-spacing: 0; }
+.rs-track { position: relative; height: 10px; border-radius: 999px; background: rgba(17, 17, 17, 0.12); }
+.rs-hero.sat .rs-track { background: rgba(255, 255, 255, 0.25); }
+.rs-track i { display: block; height: 100%; border-radius: 999px; background: #111; }
+.rs-hero.sat .rs-track i { background: var(--ielts); }
+.rs-track em { position: absolute; top: -5px; width: 4px; height: 20px; border-radius: 2px; background: #111; transform: translateX(-50%); }
+.rs-hero.sat .rs-track em { background: #fff; }
+.rs-scale { display: flex; flex-direction: column; gap: 6px; }
+.rs-scale-l { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; }
+.rs-line { font-size: 14px; font-weight: 500; }
+
+/* Bo'limlar (SAT: Math, R&W; IELTS: 4 modul) */
+.rs-secs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rs-secs.n1 { grid-template-columns: 1fr; }
+.rs-secs.n3 { grid-template-columns: repeat(3, 1fr); }
+.rs-sec { background: #fff; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rs-sect { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rs-sec b { font-family: var(--head); font-weight: 800; font-size: 30px; letter-spacing: -1px; line-height: 1; }
+.rs-mini { height: 6px; border-radius: 999px; background: var(--neu); overflow: hidden; }
+.rs-mini i { display: block; height: 100%; border-radius: 999px; background: var(--ink); }
+
+/* Mavzular */
+.rs-topic { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 32px; }
+.rs-tname { min-width: 0; }
+.rs-topic b { width: 44px; text-align: right; font-size: 13px; }
+.rs-topic .mini { margin: 0; width: 80px; }
+.rs-tdot { width: 10px; height: 10px; border-radius: 50%; background: var(--neu); flex: none; }
+.rs-tdot.weak, .rs-tlegend i.weak { background: var(--milliy); }
+.rs-tdot.strong, .rs-tlegend i.strong { background: var(--ielts-d); }
+.rs-tlegend { display: flex; gap: 14px; padding-top: 4px; }
+.rs-tlegend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+/* Filtr */
+.rs-filter { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.rs-filter::-webkit-scrollbar { display: none; }
+.rs-filter button { border: 0; border-radius: 999px; background: #fff; min-height: 40px; padding: 0 14px; font-weight: 700; font-size: 14px; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.rs-filter button span { color: var(--mut); font-weight: 600; }
+.rs-filter button.on { background: var(--ink); color: #fff; }
+.rs-filter button.on span { color: #fff; }
+.rs-all { padding: 0; }
+
+/* Javoblar ro'yxati */
+.rs-item { background: #fff; border-radius: 22px; overflow: hidden; }
+.rs-head { border: 0; background: transparent; width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; cursor: pointer; min-height: 64px; }
+.rs-head:focus-visible { outline: 3px solid var(--sat); outline-offset: -3px; border-radius: 22px; }
+.rs-n { width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--neu); font-family: var(--head); }
+.rs-n.ok { background: var(--ielts); }
+.rs-n.no { background: var(--milliy); }
+.rs-n.manual { background: var(--ink); color: #fff; }
+.rs-sum { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rs-prev { font-size: 14px; font-weight: 500; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rs-chev { width: 9px; height: 9px; border-right: 2.5px solid var(--mut); border-bottom: 2.5px solid var(--mut); transform: rotate(45deg); flex: none; margin: 0 4px 4px; transition: transform 0.15s; }
+.rs-item.open .rs-chev { transform: rotate(-135deg); margin-bottom: -4px; }
+.rs-body { padding: 2px 14px 16px; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--neu); padding-top: 14px; }
+.rs-prompt { font-size: 15px; line-height: 1.55; }
+.rs-opt { display: flex; align-items: center; gap: 10px; border-radius: 16px; padding: 8px 10px; background: var(--bg); font-size: 14px; border: 2px solid transparent; }
+.rs-opt .l { width: 28px; height: 28px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; font-family: var(--head); }
+.rs-opt.mine { border-color: var(--ink); }
+.rs-opt.ok { background: var(--ielts); }
+.rs-opt.ok .l { background: var(--ink); color: #fff; }
+.rs-opt.no { background: var(--milliy); }
+.rs-tag { font-size: 11px; font-weight: 700; background: #fff; border-radius: 999px; padding: 3px 9px; white-space: nowrap; flex: none; }
+.rs-ans { display: flex; gap: 8px; flex-wrap: wrap; }
+.rs-ans div { background: var(--bg); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; min-width: 120px; flex: 1; }
+.rs-ans span { font-size: 12px; font-weight: 600; }
+.rs-ans b { font-size: 16px; overflow-wrap: anywhere; }
+.rs-ans .ok { background: var(--ielts); }
+.rs-ans .no { background: var(--milliy); }
+.rs-match { display: flex; flex-direction: column; gap: 6px; }
+.rs-mrow { display: flex; align-items: center; gap: 10px; background: var(--bg); border-radius: 16px; padding: 8px 10px; font-size: 14px; }
+.rs-mrow .n { width: 26px; height: 26px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-weight: 700; font-size: 12px; flex: none; }
+.rs-pair { min-width: 34px; height: 30px; border-radius: 999px; background: #fff; display: grid; place-items: center; font-weight: 800; font-size: 14px; padding: 0 10px; flex: none; }
+.rs-pair.ok { background: var(--ielts); }
+.rs-pair.no { background: var(--milliy); }
+.rs-essay { background: var(--bg); border-radius: 16px; padding: 12px 14px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; max-height: 320px; overflow-y: auto; }
+.rs-expl { background: var(--bg); border-radius: 16px; padding: 12px 14px; font-size: 14px; line-height: 1.55; display: flex; flex-direction: column; gap: 4px; }
+.rs-box { background: var(--bg); border-radius: 18px; padding: 12px 14px; font-size: 14px; line-height: 1.5; }
+.rs-box s { color: var(--bad); }
+.rs-note { background: var(--bg); border-radius: 18px; padding: 12px 14px; font-size: 14px; color: var(--mut); display: flex; gap: 10px; align-items: center; }
+.spinner.sm { width: 18px; height: 18px; border-width: 2.5px; margin: 0; flex: none; }
+.rs .rich-img { cursor: zoom-in; }
+.rs-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+
+@media (max-width: 380px) {
+  .rs-big b { font-size: 54px; letter-spacing: -2px; }
+  .rs-secs.n3 { grid-template-columns: 1fr 1fr; }
+  .kv.kv3 b { font-size: 20px; }
+}

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { DEFAULT_MILLIY_GRADES, addDaysStr, diffDays, isoWeekday, tashkentToday, validTarget, type AttemptView, type CreateGoalsRes, type ExamCode, type ExamDateView, type GoalBaseline, type PlanRes, type SubjectView } from '@marra/shared';
+import { DEFAULT_MILLIY_GRADES, addDaysStr, diffDays, tashkentToday, validTarget, type AttemptView, type CreateGoalsRes, type ExamCode, type ExamDateView, type GoalBaseline, type PlanRes, type SubjectView } from '@marra/shared';
 import { api } from '../../api';
 import { useSession } from '../../session';
 import { backButton, haptic } from '../../telegram';
-import { ErrorBox, MONTH_NAMES, Spinner, fmtDayStr, useApiErrorHandler, weekdayShort } from '../../components/ui';
+import { ErrorBox, Spinner, fmtDayStr, useApiErrorHandler, weekdayShort } from '../../components/ui';
+import { Calendar, Slider, TimeField } from '../../components/controls';
 import './onboarding.css';
 
 type Level = 'unknown' | 'score' | 'beginner';
@@ -27,46 +28,11 @@ const EXAM_BLOCKS: { code: ExamCode; title: string; sub: string }[] = [
   { code: 'milliy', title: 'Milliy sertifikat', sub: 'Matematika, ona tili, tarix…' },
 ];
 const GRADE_HINT: Record<string, string> = { 'A+': '70 balldan yuqori · grant uchun', A: '65–69,9 ball', 'B+': '60–64,9 ball', B: '55–59,9 ball', 'C+': '50–54,9 ball' };
-const REMINDERS = Array.from({ length: 33 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
 
 function Progress({ step, total }: { step: number; total: number }) {
   return (
     <div className="track dark" style={{ height: 8 }} aria-label={`${step}-qadam, jami ${total}`}>
       <i style={{ width: `${(step / total) * 100}%` }} />
-    </div>
-  );
-}
-
-function Calendar({ value, onChange, marks, min, max }: { value: string | null; onChange: (d: string) => void; marks: Map<string, string>; min: string; max: string }) {
-  const [month, setMonth] = useState((value ?? min).slice(0, 7));
-  const [y, m] = month.split('-').map(Number);
-  const first = `${month}-01`;
-  const daysIn = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const lead = isoWeekday(first) - 1;
-  const shift = (dlt: number) => {
-    const nm = new Date(Date.UTC(y, m - 1 + dlt, 1)).toISOString().slice(0, 7);
-    if (nm >= min.slice(0, 7) && nm <= max.slice(0, 7)) setMonth(nm);
-  };
-  return (
-    <div className="cal">
-      <div className="between cal-m">
-        <button className="cal-nav" onClick={() => shift(-1)} aria-label="Oldingi oy">‹</button>
-        <b>{MONTH_NAMES[m - 1][0].toUpperCase() + MONTH_NAMES[m - 1].slice(1)} {y}</b>
-        <button className="cal-nav" onClick={() => shift(1)} aria-label="Keyingi oy">›</button>
-      </div>
-      <div className="cal-g">
-        {[1, 2, 3, 4, 5, 6, 7].map((w) => <span key={w} className="w">{weekdayShort(w)}</span>)}
-        {Array.from({ length: lead }, (_, i) => <span key={`e${i}`} />)}
-        {Array.from({ length: daysIn }, (_, i) => {
-          const day = `${month}-${String(i + 1).padStart(2, '0')}`;
-          const off = day < min || day > max;
-          return (
-            <button key={day} disabled={off} className={`${day === value ? 'sel' : ''} ${marks.has(day) ? 'mark' : ''}`} onClick={() => (haptic('select'), onChange(day))} title={marks.get(day)}>
-              {i + 1}
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }
@@ -185,7 +151,7 @@ export function Onboarding() {
         <>
           <div className="hi">Qaysi IELTS?</div>
           {(['academic', 'general'] as const).map((v) => (
-            <button key={v} className={`opt${d.variant === v ? ' on' : ''}`} onClick={() => (haptic('select'), set({ variant: v }))}>
+            <button key={v} role="radio" aria-checked={d.variant === v} className={`opt${d.variant === v ? ' on' : ''}`} onClick={() => (haptic('select'), set({ variant: v }))}>
               <span><b>{v === 'academic' ? 'Academic' : 'General Training'}</b><small>{v === 'academic' ? "Universitetga o'qishga kirish uchun" : 'Ish va migratsiya uchun'}</small></span>
               <span className="radio" />
             </button>
@@ -200,8 +166,12 @@ export function Onboarding() {
           {d.exam === 'sat' && (
             <div className="card center">
               <div className="big-num">{d.target ?? 1400}</div>
-              <input type="range" min={1000} max={1600} step={10} value={d.target ?? 1400} onChange={(e) => set({ target: Number(e.target.value) })} aria-label="Maqsad ball" />
-              <div className="between small mut"><span>1000</span><span>1600</span></div>
+              <Slider min={1000} max={1600} step={10} value={d.target ?? 1400} onChange={(v) => set({ target: v })} ariaLabel="Maqsad ball" />
+              <div className="sat-scale"><span>1000</span><span>1600</span></div>
+              <div className="sat-step">
+                <button type="button" className="btn btn-well btn-sm" disabled={(d.target ?? 1400) <= 1000} onClick={() => (haptic('select'), set({ target: Math.max(1000, (d.target ?? 1400) - 10) }))} aria-label="10 ball kamaytirish">−10</button>
+                <button type="button" className="btn btn-well btn-sm" disabled={(d.target ?? 1400) >= 1600} onClick={() => (haptic('select'), set({ target: Math.min(1600, (d.target ?? 1400) + 10) }))} aria-label="10 ball oshirish">+10</button>
+              </div>
             </div>
           )}
           {d.exam === 'ielts' && (
@@ -213,7 +183,7 @@ export function Onboarding() {
           )}
           {d.exam === 'milliy' &&
             DEFAULT_MILLIY_GRADES.filter((g) => g.grade !== 'C').map((g) => (
-              <button key={g.grade} className={`opt${d.target === g.min ? ' on' : ''}`} onClick={() => (haptic('select'), set({ target: g.min }))}>
+              <button key={g.grade} role="radio" aria-checked={d.target === g.min} className={`opt${d.target === g.min ? ' on' : ''}`} onClick={() => (haptic('select'), set({ target: g.min }))}>
                 <span><b>{g.grade}</b><small>{GRADE_HINT[g.grade]}</small></span>
                 <span className="radio" />
               </button>
@@ -232,7 +202,7 @@ export function Onboarding() {
               ['beginner', 'Endi boshlayapman', 'Noldan reja'],
             ] as const
           ).map(([v, t, s]) => (
-            <button key={v} className={`opt${d.level === v ? ' on' : ''}`} onClick={() => (haptic('select'), set({ level: v }))}>
+            <button key={v} role="radio" aria-checked={d.level === v} className={`opt${d.level === v ? ' on' : ''}`} onClick={() => (haptic('select'), set({ level: v }))}>
               <span><b>{t}</b><small>{s}</small></span>
               <span className="radio" />
             </button>
@@ -280,12 +250,7 @@ export function Onboarding() {
             })}
           </div>
           <div className="h">Botda eslatma</div>
-          <label className="opt on" style={{ cursor: 'default' }}>
-            <span><b>Har kuni</b><small>Bugungi vazifalar ro'yxati keladi</small></span>
-            <select value={d.reminder} onChange={(e) => set({ reminder: e.target.value })} aria-label="Eslatma soati">
-              {REMINDERS.map((r) => <option key={r}>{r}</option>)}
-            </select>
-          </label>
+          <TimeField label="Eslatma soati" sub="Har kuni bugungi vazifalar ro'yxati keladi" value={d.reminder} onChange={(v) => set({ reminder: v })} />
           <button className="btn btn-ink btn-block ob-next" disabled={!d.days.length || busy} onClick={create}>{busy ? 'Reja tuzilmoqda…' : 'Rejani tuzish'}</button>
         </>
       )}

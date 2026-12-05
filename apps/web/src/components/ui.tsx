@@ -4,6 +4,7 @@ import katex from 'katex';
 import { richToHtml, type ExamCode } from '@marra/shared';
 import { backButton, haptic } from '../telegram';
 import { ApiError, PaywallError } from '../api';
+import { Sheet } from './controls';
 
 export const Spinner = () => <div className="spinner" role="status" aria-label="Yuklanmoqda" />;
 
@@ -57,8 +58,11 @@ export function BackLink({ to = -1 }: { to?: string | number }) {
 export const examChip = (code: ExamCode) => code;
 export const EXAM_SHORT: Record<ExamCode, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy' };
 
+/** Savol/izoh matni → HTML (KaTeX bilan). */
+export const richHtml = (text: string) => richToHtml(text, (tex, display) => katex.renderToString(tex, { displayMode: display, throwOnError: false }));
+
 export function Rich({ text, className }: { text: string; className?: string }) {
-  return <div className={`rich ${className ?? ''}`} dangerouslySetInnerHTML={{ __html: richToHtml(text, (tex, display) => katex.renderToString(tex, { displayMode: display, throwOnError: false })) }} />;
+  return <div className={`rich ${className ?? ''}`} dangerouslySetInnerHTML={{ __html: richHtml(text) }} />;
 }
 
 // ── Qulf oynasi (Pro) ──
@@ -87,9 +91,7 @@ export function PaywallProvider({ children, priceLine }: { children: ReactNode; 
     <PaywallCtx.Provider value={open}>
       {children}
       {reason && (
-        <>
-          <div className="dim" onClick={() => setReason(null)} />
-          <div className="sheet" role="dialog" aria-modal="true">
+        <Sheet onClose={() => setReason(null)} label={PAYWALL[reason].title}>
             <div className="title">{PAYWALL[reason].title}</div>
             <div className="mut" style={{ fontSize: 15, lineHeight: 1.5 }}>
               {PAYWALL[reason].text}
@@ -100,8 +102,7 @@ export function PaywallProvider({ children, priceLine }: { children: ReactNode; 
             <button className="btn btn-outline btn-block" onClick={() => setReason(null)}>
               Keyinroq
             </button>
-          </div>
-        </>
+        </Sheet>
       )}
     </PaywallCtx.Provider>
   );

@@ -1,12 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { DEFAULT_MILLIY_GRADES, milliyGrade, type GoalSummary, type Me } from '@marra/shared';
+import { DEFAULT_MILLIY_GRADES, addDaysStr, milliyGrade, tashkentToday, type ExamDateView, type GoalSummary, type Me } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic, openLink } from '../telegram';
 import { EXAM_SHORT, TabBar, fmtDayStr, useApiErrorHandler, useBack, weekdayShort } from '../components/ui';
-
-const REMINDERS = Array.from({ length: 33 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+import { ConfirmSheet, DateField, Sheet, TimeField } from '../components/controls';
 
 function GoalEditor({ g, onClose, onSaved }: { g: GoalSummary; onClose: () => void; onSaved: () => void }) {
   const { handle, toast } = useApiErrorHandler();
@@ -15,6 +14,13 @@ function GoalEditor({ g, onClose, onSaved }: { g: GoalSummary; onClose: () => vo
   const [days, setDays] = useState(g.studyDays);
   const [reminderAt, setReminder] = useState(g.reminderAt);
   const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState(false);
+  const [dates, setDates] = useState<ExamDateView[]>([]);
+  const today = tashkentToday();
+  useEffect(() => {
+    api<ExamDateView[]>(`/exam-dates?exam=${g.examCode}${g.subjectSlug ? `&subject=${g.subjectSlug}` : ''}`).then(setDates).catch(() => setDates([]));
+  }, [g.examCode, g.subjectSlug]);
+  const marks = useMemo(() => new Map(dates.map((x) => [x.date, x.note || 'Rasmiy sana'])), [dates]);
   const save = async () => {
     setBusy(true);
     try {
@@ -27,28 +33,34 @@ function GoalEditor({ g, onClose, onSaved }: { g: GoalSummary; onClose: () => vo
     }
   };
   const remove = async () => {
-    if (!window.confirm("Bu maqsad va uning rejasi o'chirilsinmi?")) return;
+    setBusy(true);
     try {
       await api(`/goals/${g.id}`, { method: 'DELETE' });
       onSaved();
     } catch (e) {
       handle(e);
+      setBusy(false);
+      setAsk(false);
     }
   };
   return (
-    <>
-      <div className="dim" onClick={onClose} />
-      <div className="sheet">
-        <div className="title">{g.subjectTitle}</div>
-        <label className="stack8"><b className="small">Imtihon sanasi</b><input className="input" type="date" value={examDate} onChange={(e) => setDate(e.target.value)} /></label>
-        <div className="chips">{([20, 40, 60, 90] as const).map((m) => <button key={m} className={`chip${minutes === m ? ' on' : ''}`} style={{ background: minutes === m ? undefined : 'var(--neu)' }} onClick={() => setMinutes(m)}>{m} daq</button>)}</div>
-        <div className="chips">{[1, 2, 3, 4, 5, 6, 7].map((w) => <button key={w} className={`chip${days.includes(w) ? ' on' : ''}`} style={{ background: days.includes(w) ? undefined : 'var(--neu)' }} onClick={() => setDays((d) => (d.includes(w) ? d.filter((x) => x !== w) : [...d, w].sort()))}>{weekdayShort(w)}</button>)}</div>
-        <label className="between"><b className="small">Eslatma soati</b><select className="pill" style={{ padding: '10px 14px', border: 0 }} value={reminderAt} onChange={(e) => setReminder(e.target.value)}>{REMINDERS.map((r) => <option key={r}>{r}</option>)}</select></label>
-        <button className="btn btn-primary btn-block" disabled={busy || !days.length} onClick={save}>Saqlash va rejani yangilash</button>
-        <button className="btn btn-outline btn-block" onClick={remove}>Maqsadni o'chirish</button>
-        {toast}
+    <Sheet onClose={onClose} label={g.subjectTitle}>
+      <div className="title">{g.subjectTitle}</div>
+      <DateField label="Imtihon sanasi" value={examDate} onChange={setDate} marks={marks} min={addDaysStr(today, 1)} max={addDaysStr(today, 400)} />
+      <div className="small" style={{ fontWeight: 700 }}>Kuniga</div>
+      <div className="seg-ctl" role="radiogroup" aria-label="Kuniga necha daqiqa">
+        {([20, 40, 60, 90] as const).map((m) => <button key={m} role="radio" aria-checked={minutes === m} className={minutes === m ? 'on' : ''} onClick={() => (haptic('select'), setMinutes(m))}>{m} daq</button>)}
       </div>
-    </>
+      <div className="small" style={{ fontWeight: 700 }}>Kunlar</div>
+      <div className="chips">{[1, 2, 3, 4, 5, 6, 7].map((w) => <button key={w} aria-pressed={days.includes(w)} className={`chip${days.includes(w) ? ' on' : ''}`} style={{ background: days.includes(w) ? undefined : 'var(--neu)' }} onClick={() => (haptic('select'), setDays((d) => (d.includes(w) ? d.filter((x) => x !== w) : [...d, w].sort())))}>{weekdayShort(w)}</button>)}</div>
+      <TimeField label="Eslatma soati" value={reminderAt} onChange={setReminder} />
+      <button className="btn btn-primary btn-block" disabled={busy || !days.length} onClick={save}>Saqlash va rejani yangilash</button>
+      <button className="btn btn-outline btn-block" disabled={busy} onClick={() => setAsk(true)}>Maqsadni o'chirish</button>
+      {ask && (
+        <ConfirmSheet title="Maqsad o'chirilsinmi?" text={`«${g.subjectTitle}» maqsadi va uning rejasi o'chiriladi. Buni qaytarib bo'lmaydi.`} confirm="O'chirish" danger busy={busy} onConfirm={remove} onClose={() => setAsk(false)} />
+      )}
+      {toast}
+    </Sheet>
   );
 }
 

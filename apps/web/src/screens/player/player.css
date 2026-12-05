@@ -1,26 +1,214 @@
-.player .timer { font-family: var(--head); font-weight: 800; font-size: 24px; letter-spacing: -0.5px; }
-.player .timer.warn { color: var(--bad); }
-.p-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 6px; }
-.p-grid button { border: 0; height: 34px; border-radius: 999px; background: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
-.p-grid button.a { background: var(--ink); color: #fff; }
-.p-grid button.f { background: var(--milliy); color: #111; }
-.p-grid button.c { outline: 2px solid var(--ink); outline-offset: 1px; }
-.p-q { font-size: 17px; line-height: 1.5; font-weight: 500; }
-.p-img { max-width: 100%; border-radius: 22px; background: #fff; }
-.p-opt { border: 0; background: #fff; border-radius: 22px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; text-align: left; font-size: 15px; cursor: pointer; min-height: 56px; width: 100%; }
-.p-opt .l { width: 30px; height: 30px; border-radius: 50%; background: var(--neu); display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
-.p-opt.on { background: var(--ink); color: #fff; }
-.p-opt.on .l { background: var(--ielts); color: #111; }
-.p-match { background: #fff; border-radius: 22px; padding: 10px 12px 10px 16px; display: flex; align-items: center; gap: 10px; font-size: 14px; }
-.p-match select { border: 0; background: var(--neu); border-radius: 999px; padding: 10px 14px; font-weight: 700; min-height: 44px; }
-.p-write { width: 100%; min-height: 320px; border: 2px solid var(--neu); border-radius: 22px; padding: 14px 16px; font-size: 15px; line-height: 1.55; background: #fff; resize: vertical; }
-.p-write:focus { outline: none; border-color: var(--ink); }
-.p-passage { font-size: 15px; line-height: 1.6; }
-.seg { display: flex; background: #fff; border-radius: 999px; padding: 4px; }
-.seg button { flex: 1; border: 0; background: transparent; padding: 10px 0; border-radius: 999px; font-weight: 700; font-size: 14px; cursor: pointer; min-height: 44px; }
-.seg button.on { background: var(--ink); color: #fff; }
-.p-nav { margin-top: auto; }
-.btn.flagged { background: var(--milliy); border-color: var(--milliy); }
-.big-timer { font-family: var(--head); font-weight: 800; font-size: 44px; letter-spacing: -1px; }
-.input { width: 100%; border: 2px solid var(--neu); background: #fff; border-radius: 22px; padding: 14px 16px; font-size: 17px; }
-.input:focus { outline: none; border-color: var(--ink); }
+/* Test ishlash — DESIGN_SPEC: krem fon, oq kartalar, qora; soya va gradient yo'q. */
+
+.pl { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+
+/* ── Sarlavha: chiqish, taymer, n / N, progress ── */
+.pl-top { flex: none; padding: calc(10px + var(--tg-top)) 16px 10px; display: flex; flex-direction: column; gap: 10px; }
+.pl.wide .pl-top { padding: calc(14px + var(--tg-top)) 24px 12px; }
+.pl-bar { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pl-x { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; cursor: pointer; position: relative; flex: none; }
+.pl-x span::before, .pl-x span::after { content: ''; position: absolute; left: 50%; top: 50%; width: 16px; height: 2.5px; border-radius: 2px; background: var(--ink); }
+.pl-x span::before { transform: translate(-50%, -50%) rotate(45deg); }
+.pl-x span::after { transform: translate(-50%, -50%) rotate(-45deg); }
+.pl-timer { font-family: var(--head); font-weight: 800; font-size: 20px; letter-spacing: -0.4px; background: #fff; border-radius: 999px; padding: 0 16px; min-height: 44px; display: inline-flex; align-items: center; flex: none; transition: background 0.3s; }
+.pl-timer.warn { background: var(--milliy); color: #111; }
+.pl-timer.pulse { animation: pl-pulse 1s ease-in-out infinite; }
+@keyframes pl-pulse { 50% { transform: scale(1.06); } }
+.pl-count { font-size: 14px; font-weight: 700; color: var(--mut); white-space: nowrap; }
+.pl-count b { color: var(--ink); font-size: 16px; }
+.pl-sec { font-size: 14px; font-weight: 600; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; padding-left: 6px; }
+.pl-prog { height: 6px; background: var(--neu); border-radius: 999px; overflow: hidden; }
+.pl-prog i { display: block; height: 100%; background: var(--ink); border-radius: 999px; transition: width 0.25s ease; }
+.pl .seg-ctl { background: #fff; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* ── Asosiy qism: bitta ustun, telefonda «Matn / Savol», kompyuterda ikki ustun ── */
+.pl-main { flex: 1; min-height: 0; display: flex; position: relative; }
+.pl-main > .pl-pane { flex: 1; min-width: 0; }
+.pl-pane { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.pl-main.tabs > .pl-pane { position: absolute; inset: 0; }
+.pl-main.tabs > .pl-pane.off { visibility: hidden; pointer-events: none; }
+.pl-main.split { display: grid; grid-template-rows: minmax(0, 1fr); padding: 0 24px; }
+
+.pl-qin { max-width: 680px; margin: 0 auto; padding: 8px 16px 28px; display: flex; flex-direction: column; gap: 14px; }
+.pl.wide .pl-qin { padding-top: 12px; }
+.pl-main.split .pl-qin { max-width: 720px; margin: 0; padding: 4px 6px 28px 6px; }
+
+/* Matn (Reading) */
+.pl-pin { background: #fff; border-radius: 26px; padding: 20px 20px 24px; margin: 6px 16px 24px; }
+.pl-main.split .pl-pass { background: #fff; border-radius: 26px; margin-bottom: 16px; }
+.pl-main.split .pl-pin { margin: 0; padding: 26px 30px 30px; background: transparent; }
+.pl-plabel { font-size: 13px; font-weight: 700; color: var(--mut); margin-bottom: 4px; }
+.pl-ptitle { font-family: var(--head); font-weight: 800; font-size: 22px; letter-spacing: -0.5px; line-height: 1.15; margin: 0 0 12px; }
+.pl-ptext { font-size: 16px; line-height: 1.7; max-width: 70ch; -webkit-user-select: text; user-select: text; }
+.pl-main.split .pl-ptext { font-size: 16.5px; }
+.pl-ptext .rich-img { cursor: zoom-in; }
+mark.hl { background: var(--ielts); color: #111; border-radius: 4px; padding: 1px 0; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.pl-hint { margin-top: 16px; }
+.pl-hlbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--neu); }
+.pl-link { border: 0; background: transparent; color: var(--sat); font-weight: 700; font-size: 13px; cursor: pointer; padding: 8px 0; min-height: 36px; }
+.hl-tool { position: fixed; z-index: 70; transform: translate(-50%, -100%); background: var(--ink); color: #fff; border: 0; border-radius: 999px; padding: 0 18px; min-height: 44px; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; animation: sh-fade 0.12s ease-out; }
+.hl-tool.below { transform: translate(-50%, 0); }
+.hl-sw { width: 14px; height: 14px; border-radius: 4px; background: var(--ielts); }
+
+/* Ajratgich */
+.pl-div { cursor: col-resize; display: grid; place-items: center; touch-action: none; outline: none; }
+.pl-div i { width: 4px; height: 56px; border-radius: 999px; background: #d6d1c5; transition: background 0.15s, height 0.15s; }
+.pl-div:hover i, .pl-div:focus-visible i, .pl-div.drag i { background: var(--ink); height: 80px; }
+
+/* ── Savol ── */
+.pl-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pl-qn { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.pl-qn b { font-family: var(--head); font-weight: 800; font-size: 17px; letter-spacing: -0.3px; white-space: nowrap; }
+.pl-qn span { font-size: 13px; color: var(--mut); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-flag { border: 0; background: #fff; border-radius: 999px; min-height: 40px; padding: 0 14px 0 12px; font-weight: 700; font-size: 13px; display: inline-flex; gap: 8px; align-items: center; cursor: pointer; flex: none; }
+.pl-flag .fl { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); }
+.pl-flag.on { background: var(--milliy); color: #111; }
+.pl-flag.on .fl { background: var(--ink); }
+
+.pl-prompt { font-size: 18px; line-height: 1.55; font-weight: 500; overflow-wrap: anywhere; }
+.pl-zoomable .rich-img { cursor: zoom-in; }
+.pl-figure { border: 0; padding: 0; background: #fff; border-radius: 22px; overflow: hidden; position: relative; cursor: zoom-in; display: block; width: 100%; }
+.pl-figure { padding: 12px; }
+.pl-figure img { display: block; max-width: 100%; height: auto; max-height: 360px; object-fit: contain; margin: 0 auto; border-radius: 10px; }
+.pl-zoomhint { position: absolute; right: 10px; bottom: 10px; background: var(--ink); color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; }
+
+/* Variantlar */
+.pl-opt { border: 2px solid transparent; background: #fff; border-radius: 22px; padding: 12px 16px 12px 12px; display: flex; gap: 12px; align-items: center; text-align: left; font-size: 16px; line-height: 1.45; cursor: pointer; min-height: 60px; width: 100%; transition: background 0.12s, color 0.12s, transform 0.08s; }
+.pl-opt:active { transform: scale(0.99); }
+.pl-opt .l { width: 34px; height: 34px; border-radius: 50%; background: var(--neu); display: grid; place-items: center; font-family: var(--head); font-weight: 800; font-size: 15px; flex: none; }
+.pl-otext { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pl-otext .rich-img { max-height: 180px; width: auto; margin: 4px 0; }
+.pl-opt.on { background: var(--ink); color: #fff; }
+.pl-opt.on .l { background: var(--ielts); color: #111; }
+.pl-opt .ck { width: 26px; height: 26px; border-radius: 9px; border: 2px solid var(--neu); flex: none; position: relative; }
+.pl-opt.on .ck { background: var(--ielts); border-color: var(--ielts); }
+.pl-opt.on .ck::after { content: ''; position: absolute; left: 8px; top: 3px; width: 6px; height: 12px; border-right: 2.5px solid #111; border-bottom: 2.5px solid #111; transform: rotate(45deg); }
+@media (hover: hover) {
+  .pl-opt:not(.on):hover { border-color: var(--neu); }
+  .pl-tri button:not(.on):hover, .pl-grid button:not(.a):not(.f):hover { background: var(--bg); }
+}
+.pl-opt:focus-visible, .pl-tri button:focus-visible, .pl-flag:focus-visible, .pl-gbtn:focus-visible, .pl-grid button:focus-visible { outline: 3px solid var(--sat); outline-offset: 2px; }
+.pl-need { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff; border-radius: 999px; padding: 10px 16px; font-size: 13px; font-weight: 600; transition: background 0.2s; }
+.pl-need b { font-weight: 700; }
+.pl-need.warn { background: var(--milliy); color: #111; }
+
+/* True / False / Not Given */
+.pl-tri { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-radius: 999px; padding: 5px; gap: 4px; }
+.pl-tri button { border: 0; background: transparent; border-radius: 999px; min-height: 52px; font-weight: 700; font-size: 15px; cursor: pointer; padding: 0 6px; white-space: nowrap; }
+.pl-tri button.on { background: var(--ink); color: #fff; }
+
+/* Qisqa javob */
+.pl-short { display: flex; flex-direction: column; gap: 8px; }
+.pl-flabel { font-weight: 700; font-size: 13px; color: var(--mut); }
+.pl-input { width: 100%; border: 2px solid transparent; background: #fff; border-radius: 22px; padding: 14px 18px; min-height: 60px; font-family: var(--head); font-weight: 700; font-size: 22px; letter-spacing: -0.3px; }
+.pl-input::placeholder { font-family: var(--body); font-weight: 500; font-size: 16px; letter-spacing: 0; color: #a8a397; }
+.pl-input:focus { outline: none; border-color: var(--ink); }
+
+/* Moslashtirish */
+.pl-mright { background: #fff; border-radius: 22px; padding: 6px; display: flex; flex-direction: column; }
+.pl-mr { display: flex; gap: 12px; align-items: flex-start; padding: 9px 10px; border-radius: 16px; font-size: 14px; line-height: 1.45; }
+.pl-mr b { width: 28px; height: 28px; border-radius: 50%; background: var(--neu); display: grid; place-items: center; font-family: var(--head); font-size: 14px; flex: none; }
+.pl-mr.used b { background: var(--ink); color: #fff; }
+.pl-match { background: #fff; border-radius: 22px; padding: 10px 10px 10px 12px; display: flex; align-items: center; gap: 12px; font-size: 15px; border: 2px solid transparent; }
+.pl-mn { width: 30px; height: 30px; border-radius: 50%; background: var(--neu); display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+.pl-match.set .pl-mn { background: var(--ink); color: #fff; }
+.pl-mtext { min-width: 0; overflow-wrap: anywhere; }
+
+/* Writing */
+.pl-write { display: flex; flex-direction: column; gap: 10px; }
+.pl-wbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pl-wc { background: #fff; border-radius: 999px; padding: 6px 14px; font-family: var(--head); font-weight: 800; font-size: 16px; transition: background 0.2s; }
+.pl-wc.ok { background: var(--ielts); color: #111; }
+.pl-wtrack { height: 6px; background: var(--neu); border-radius: 999px; overflow: hidden; }
+.pl-wtrack i { display: block; height: 100%; background: var(--ink); border-radius: 999px; transition: width 0.2s; }
+.pl-ta { width: 100%; min-height: 280px; border: 2px solid transparent; background: #fff; border-radius: 22px; padding: 16px 18px; font-size: 16px; line-height: 1.65; resize: none; overflow: hidden; display: block; }
+.pl-ta:focus { outline: none; border-color: var(--ink); }
+
+/* Speaking */
+.pl-speak { background: #fff; border-radius: 28px; padding: 24px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.pl-rtime { font-family: var(--head); font-weight: 800; font-size: 44px; letter-spacing: -1px; line-height: 1; }
+.pl-rec { width: 88px; height: 88px; border-radius: 50%; border: 0; background: var(--ink); display: grid; place-items: center; cursor: pointer; margin: 6px 0; }
+.pl-rec .dotrec { width: 28px; height: 28px; border-radius: 50%; background: var(--milliy); }
+.pl-rec.on { background: var(--milliy); animation: pl-rec 1.6s ease-in-out infinite; }
+.pl-rec .sq { width: 26px; height: 26px; border-radius: 7px; background: var(--ink); }
+@keyframes pl-rec { 50% { transform: scale(1.06); } }
+.pl-saved { display: inline-flex; align-items: center; gap: 8px; background: var(--ielts); color: #111; border-radius: 999px; padding: 8px 16px; font-weight: 700; font-size: 14px; }
+.okdot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+
+/* Audio */
+.pl-audio { background: #fff; border-radius: 24px; padding: 14px 16px; display: flex; gap: 14px; align-items: center; }
+.pl-play { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--ink); display: grid; place-items: center; cursor: pointer; flex: none; }
+.pl-play:disabled { cursor: default; }
+.pl-play .tri { width: 0; height: 0; border-left: 15px solid #fff; border-top: 9px solid transparent; border-bottom: 9px solid transparent; margin-left: 4px; }
+.pl-play .eq { display: flex; gap: 3px; align-items: flex-end; height: 18px; }
+.pl-play .eq i { width: 4px; border-radius: 2px; background: var(--ielts); height: 100%; animation: pl-eq 0.9s ease-in-out infinite; }
+.pl-play .eq i:nth-child(2) { animation-delay: -0.3s; }
+.pl-play .eq i:nth-child(3) { animation-delay: -0.6s; }
+@keyframes pl-eq { 0%, 100% { height: 30%; } 50% { height: 100%; } }
+.pl-audio.done .pl-play { background: var(--ielts); }
+.pl-play .ok { width: 16px; height: 9px; border-left: 3px solid #111; border-bottom: 3px solid #111; transform: translateY(-2px) rotate(-45deg); }
+.pl-atrack { height: 6px; background: var(--neu); border-radius: 999px; overflow: hidden; }
+.pl-atrack i { display: block; height: 100%; background: var(--ink); border-radius: 999px; transition: width 0.3s linear; }
+
+/* Klaviatura eslatmasi (kompyuter) */
+.pl-keys { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--mut); padding-top: 12px; margin-top: 4px; border-top: 1px solid var(--neu); }
+.pl-keys kbd { font-family: var(--body); font-size: 11px; font-weight: 700; background: #fff; color: var(--ink); border-radius: 6px; padding: 2px 6px; margin: 0 2px; }
+
+/* ── Pastki panel: savollar to'ri, Oldingi / Keyingi ── */
+.pl-dock { flex: none; padding: 10px 16px calc(12px + var(--tg-bottom)); background: var(--bg); }
+.pl.wide .pl-dock { padding: 10px 24px calc(16px + var(--tg-bottom)); }
+.pl-dockin { max-width: 680px; margin: 0 auto; display: grid; grid-template-columns: 52px 1fr 1fr; gap: 8px; }
+.pl-main.split + .pl-dock .pl-dockin { max-width: 520px; margin: 0 0 0 auto; }
+.pl-dock .btn { min-height: 52px; }
+.pl-dock .btn-well { background: #fff; }
+.pl-gbtn { width: 52px; height: 52px; border-radius: 50%; border: 0; background: #fff; cursor: pointer; display: grid; place-items: center; }
+.g4 { display: grid; grid-template-columns: 7px 7px; gap: 4px; }
+.g4 i { width: 7px; height: 7px; border-radius: 2px; background: var(--ink); }
+.pl.typing .pl-dock { display: none; }
+
+/* ── Savollar oynasi ── */
+.pl-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--mut); }
+.pl-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--neu); margin-right: 6px; vertical-align: -1px; }
+.pl-legend i.a { background: var(--ink); }
+.pl-legend i.f { background: var(--milliy); }
+.pl-legend i.c { background: #fff; outline: 2px solid var(--ink); outline-offset: -2px; }
+.pl-gsec { display: flex; justify-content: space-between; font-size: 13px; padding-top: 4px; }
+.pl-gsec span { color: var(--mut); font-weight: 600; }
+.pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; }
+.pl-grid button { position: relative; height: 44px; border: 0; border-radius: 14px; background: var(--neu); font-weight: 700; font-size: 14px; cursor: pointer; }
+.pl-grid button.a { background: var(--ink); color: #fff; }
+.pl-grid button.f { background: var(--milliy); color: #111; }
+.pl-grid button.c { outline: 2.5px solid var(--ink); outline-offset: 2px; }
+.pl-grid button.c:not(.a):not(.f) { background: #fff; outline-offset: -2.5px; }
+.pl-grid .d { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+
+/* Yakunlash oynasi */
+.pl-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pl-sum div { background: var(--bg); border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; }
+.pl-sum b { font-family: var(--head); font-weight: 800; font-size: 30px; letter-spacing: -1px; line-height: 1.05; }
+.pl-sum span { font-size: 12px; color: var(--mut); font-weight: 600; }
+.pl-sum .warn { background: var(--milliy); }
+.pl-sum .warn span { color: #111; }
+.pl-sum .flag span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--milliy); margin-right: 5px; }
+.pl-jump { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pl-jump button { min-width: 44px; height: 40px; border-radius: 999px; border: 0; background: var(--neu); font-weight: 700; font-size: 14px; padding: 0 12px; cursor: pointer; }
+
+/* ── Rasmni kattalashtirish ── */
+.iz { position: fixed; inset: 0; z-index: 80; background: rgba(17, 17, 17, 0.94); display: flex; flex-direction: column; padding-top: var(--tg-top); animation: sh-fade 0.15s ease-out; }
+.iz-stage { flex: 1; min-height: 0; overflow: hidden; display: grid; place-items: center; touch-action: none; cursor: grab; padding: 12px; }
+.iz-stage:active { cursor: grabbing; }
+.iz-stage img { max-width: 100%; max-height: 100%; -webkit-user-select: none; user-select: none; transform-origin: center; will-change: transform; background: #fff; border-radius: 8px; pointer-events: none; }
+.iz-bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px calc(14px + var(--tg-bottom)); color: #fff; }
+.iz-hint { flex: 1; font-size: 13px; font-weight: 500; }
+.iz-btn { background: #fff; color: #111; }
+
+@media (max-width: 380px) {
+  .pl-prompt { font-size: 17px; }
+  .pl-timer { font-size: 18px; padding: 0 13px; }
+  .pl-tri button { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-timer.pulse, .pl-rec.on, .pl-play .eq i { animation: none; }
+  .pl-opt, .pl-prog i, .pl-wtrack i { transition: none; }
+}
