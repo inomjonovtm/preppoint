@@ -1,0 +1,133 @@
+/**
+ * Telegram Mini App ko'prigi (telegram-web-app.js). Brauzerda (Telegram'siz) ham xatosiz ishlaydi:
+ * hamma chaqiruvlar mavjudligini tekshiradi.
+ */
+
+interface TgButton {
+  show(): void;
+  hide(): void;
+  onClick(cb: () => void): void;
+  offClick(cb: () => void): void;
+}
+interface TgInsets {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+}
+interface TgWebApp {
+  initData: string;
+  initDataUnsafe: { start_param?: string; user?: { first_name?: string } };
+  version: string;
+  platform: string;
+  ready(): void;
+  expand(): void;
+  close(): void;
+  isVersionAtLeast(v: string): boolean;
+  setHeaderColor?(c: string): void;
+  setBackgroundColor?(c: string): void;
+  setBottomBarColor?(c: string): void;
+  disableVerticalSwipes?(): void;
+  enableClosingConfirmation?(): void;
+  disableClosingConfirmation?(): void;
+  openLink(url: string, opts?: { try_instant_view?: boolean }): void;
+  openTelegramLink(url: string): void;
+  openInvoice(url: string, cb: (status: 'paid' | 'cancelled' | 'failed' | 'pending') => void): void;
+  BackButton: TgButton;
+  HapticFeedback?: { impactOccurred(s: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void; notificationOccurred(t: 'error' | 'success' | 'warning'): void; selectionChanged(): void };
+  safeAreaInset?: TgInsets;
+  contentSafeAreaInset?: TgInsets;
+  onEvent(ev: string, cb: () => void): void;
+}
+
+declare global {
+  interface Window {
+    Telegram?: { WebApp?: TgWebApp };
+  }
+}
+
+export const tg = (): TgWebApp | null => window.Telegram?.WebApp ?? null;
+export const initData = (): string => tg()?.initData ?? '';
+export const inTelegram = (): boolean => !!initData();
+export const startParam = (): string | null => tg()?.initDataUnsafe.start_param ?? null;
+
+const BG = '#F4F1EA';
+
+/** Ilova ochilganda bir marta: ranglar, to'liq balandlik, xavfsiz hududlar (CSS o'zgaruvchilari). */
+export function setupTelegram(): void {
+  const w = tg();
+  if (!w) return;
+  w.ready();
+  w.expand();
+  try {
+    w.setHeaderColor?.(BG);
+    w.setBackgroundColor?.(BG);
+    w.setBottomBarColor?.(BG);
+    if (w.isVersionAtLeast('7.7')) w.disableVerticalSwipes?.();
+  } catch {
+    /* eski Telegram versiyasi */
+  }
+  const apply = () => {
+    const s = w.safeAreaInset ?? { top: 0, bottom: 0, left: 0, right: 0 };
+    const c = w.contentSafeAreaInset ?? { top: 0, bottom: 0, left: 0, right: 0 };
+    const root = document.documentElement.style;
+    // to'liq ekran rejimida Telegram tugmalari (Yopish, ···) kontent ustida turadi — ularning ostidan boshlanadi
+    root.setProperty('--tg-top', `${s.top + c.top}px`);
+    root.setProperty('--tg-bottom', `${s.bottom + c.bottom}px`);
+  };
+  apply();
+  w.onEvent('safeAreaChanged', apply);
+  w.onEvent('contentSafeAreaChanged', apply);
+  w.onEvent('fullscreenChanged', apply);
+}
+
+/** Telegram «Orqaga» tugmasi; brauzerda — hech narsa (sahifadagi tugma ishlatiladi). */
+export function backButton(onBack: (() => void) | null): () => void {
+  const w = tg();
+  if (!w || !w.isVersionAtLeast('6.1')) return () => undefined;
+  if (!onBack) {
+    w.BackButton.hide();
+    return () => undefined;
+  }
+  w.BackButton.onClick(onBack);
+  w.BackButton.show();
+  return () => {
+    w.BackButton.offClick(onBack);
+    w.BackButton.hide();
+  };
+}
+
+export function haptic(kind: 'tap' | 'success' | 'error' | 'select' = 'tap'): void {
+  const h = tg()?.HapticFeedback;
+  if (!h) return;
+  try {
+    if (kind === 'tap') h.impactOccurred('light');
+    else if (kind === 'select') h.selectionChanged();
+    else h.notificationOccurred(kind);
+  } catch {
+    /* noop */
+  }
+}
+
+export function openLink(url: string): void {
+  const w = tg();
+  if (w) w.openLink(url);
+  else window.open(url, '_blank', 'noopener');
+}
+
+export function openInvoice(url: string): Promise<'paid' | 'cancelled' | 'failed' | 'pending'> {
+  const w = tg();
+  if (!w || !w.isVersionAtLeast('6.1')) {
+    window.open(url, '_blank', 'noopener');
+    return Promise.resolve('pending');
+  }
+  return new Promise((resolve) => w.openInvoice(url, resolve));
+}
+
+/** Test yechilayotganda tasodifan yopib yuborishdan himoya. */
+export function closingConfirmation(on: boolean): void {
+  const w = tg();
+  if (!w || !w.isVersionAtLeast('6.2')) return;
+  if (on) w.enableClosingConfirmation?.();
+  else w.disableClosingConfirmation?.();
+}
