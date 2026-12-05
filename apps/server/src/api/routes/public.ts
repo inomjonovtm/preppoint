@@ -12,6 +12,8 @@ import { track } from '../../services/events';
 import { botToken, botUsername, loadSettings, maintenanceExempt, miniAppShortName, settings } from '../../services/settings';
 import { enabledProviders, planUzs } from '../../services/payments';
 import { planStars } from '../../services/subscription';
+import { legalDoc } from '../../services/legal';
+import { notFound } from '../../lib/errors';
 
 /** Kirishsiz yo'llar: ilova sozlamalari va Telegram orqali kirish. */
 export async function publicRoutes(app: FastifyInstance) {
@@ -29,6 +31,14 @@ export async function publicRoutes(app: FastifyInstance) {
       payMethods: enabledProviders(),
       free: { mocksPerMonth: settings.num('free.mocksPerMonth'), planDays: settings.num('free.planDays') },
     };
+  });
+
+  app.get('/legal/:doc', async (req) => {
+    const { doc } = z.object({ doc: z.string().max(20) }).parse(req.params);
+    await loadSettings();
+    const d = legalDoc(doc);
+    if (!d) throw notFound();
+    return d;
   });
 
   app.post('/auth/telegram', async (req): Promise<AuthTelegramRes> => {
