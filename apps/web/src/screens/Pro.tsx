@@ -1,3 +1,197 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { CheckoutRes, CreateInvoiceRes, OrderStatusRes, PayProvider, PlanId, PremiumPlansRes, SubscriptionInfo } from '@marra/shared';
+import { api } from '../api';
+import { useSession } from '../session';
+import { haptic, openInvoice, openLink } from '../telegram';
+import { BackLink, ErrorBox, Spinner, fmtDayStr, fmtUzs, useApiErrorHandler, useBack } from '../components/ui';
+import { useLoad } from '../hooks';
+
+const PROVIDER: Record<PayProvider, string> = { payme: 'Payme', click: 'Click', uzum: 'Uzum', stars: 'Telegram Stars' };
+const FEATURES: Record<string, string> = {
+  diagnostic: 'Daraja testi',
+  plan_week: 'Rejaning birinchi haftasi',
+  mock_month: "Oyiga 1 ta to'liq mock",
+  plan_full: "Imtihon sanasigacha to'liq reja",
+  mock_unlimited: 'Cheksiz mock testlar',
+  explanations: "Har bir javobga to'g'ri javob va izoh",
+  ai_review: 'IELTS Writing / Speaking — AI bahosi',
+  stats_full: "Mavzular bo'yicha to'liq statistika",
+};
+const PENDING = 'marra.pendingOrder';
+const readPending = () => {
+  try {
+    return localStorage.getItem(PENDING);
+  } catch {
+    return null;
+  }
+};
+const writePending = (id: string | null) => {
+  try {
+    if (id) localStorage.setItem(PENDING, id);
+    else localStorage.removeItem(PENDING);
+  } catch {
+    /* noop */
+  }
+};
+
 export function Pro() {
-  return <div className="screen">Pro</div>;
+  useBack(-1);
+  const { me, refresh } = useSession();
+  const { handle, toast, show } = useApiErrorHandler();
+  const s = useLoad(() => api<PremiumPlansRes>('/premium/plans'), []);
+  const [plan, setPlan] = useState<PlanId>('yearly');
+  const [provider, setProvider] = useState<PayProvider | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [order, setOrder] = useState<string | null>(readPending());
+  const [paid, setPaid] = useState(false);
+
+  useEffect(() => {
+    if (s.data && !provider) setProvider(s.data.providers.find((p) => p !== 'stars') ?? s.data.providers[0] ?? null);
+  }, [s.data, provider]);
+
+  const success = useCallback(async () => {
+    writePending(null);
+    setOrder(null);
+    setPaid(true);
+    haptic('success');
+    await refresh();
+    s.reload();
+  }, [refresh, s]);
+
+  // To'lov sahifasidan qaytganda buyurtma holati tekshiriladi (webhook bir necha soniyada keladi)
+  useEffect(() => {
+    if (!order) return;
+    let stop = false;
+    const started = Date.now();
+    const tick = async () => {
+      if (stop) return;
+      try {
+        const r = await api<OrderStatusRes>(`/premium/orders/${order}`);
+        if (r.status === 'paid') return void success();
+        if (r.status !== 'pending') {
+          writePending(null);
+          setOrder(null);
+          return;
+        }
+      } catch {
+        /* tarmoq — keyingi urinish */
+      }
+      if (Date.now() - started < 15 * 60_000) setTimeout(tick, 3000);
+    };
+    void tick();
+    return () => {
+      stop = true;
+    };
+  }, [order, success]);
+
+  const pay = async () => {
+    if (!s.data || !provider) return;
+    setBusy(true);
+    haptic('tap');
+    try {
+      if (provider === 'stars') {
+        const r = await api<CreateInvoiceRes>('/premium/invoice', { body: { plan, tier: 'pro' } });
+        const st = await openInvoice(r.invoiceLink);
+        if (st === 'paid') {
+          show("To'lov qabul qilindi — Pro bir necha soniyada faollashadi");
+          setTimeout(() => void success(), 2500);
+        }
+      } else {
+        const r = await api<CheckoutRes>('/premium/checkout', { body: { plan, provider, tier: 'pro' } });
+        writePending(r.orderId);
+        setOrder(r.orderId);
+        openLink(r.payUrl);
+      }
+    } catch (e) {
+      handle(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleRenew = async (sub: SubscriptionInfo) => {
+    try {
+      await api(sub.autoRenew ? '/premium/cancel' : '/premium/resume', { body: {} });
+      s.reload();
+      show(sub.autoRenew ? "Avtomatik uzaytirish o'chirildi" : 'Avtomatik uzaytirish yoqildi');
+    } catch (e) {
+      handle(e);
+    }
+  };
+
+  if (s.error) return <div className="screen no-tab"><BackLink /><ErrorBox error={s.error} retry={s.reload} /></div>;
+  if (!s.data) return <Spinner />;
+  const d = s.data;
+  const cur = d.plans.find((p) => p.id === plan)!;
+  const price = provider === 'stars' ? `${cur.prices.stars} Stars` : provider ? fmtUzs(cur.prices[provider]) : '';
+  const sub = d.subscription;
+  // tejash tanlangan usul narxlaridan: yillik / (oylik × 365 / 30)
+  const monthly = d.plans.find((p) => p.id === 'monthly')?.prices;
+  const saving = (y: Record<PayProvider, number>) => (provider && monthly ? Math.max(0, Math.round((1 - y[provider] / ((monthly[provider] * 365) / 30)) * 100)) : 0);
+  return (
+    <div className="screen no-tab">
+      <BackLink />
+      <div className="hi">Marra Pro</div>
+      {(me.isPro || paid) && sub.expiresAt && (
+        <div className="result" style={{ background: 'var(--ielts)', color: '#111' }}>
+          <small>Pro faol</small>
+          <div className="title" style={{ marginTop: 4 }}>{fmtDayStr(sub.expiresAt.slice(0, 10))} gacha</div>
+          {sub.hasStarsSubscription && (
+            <button className="btn btn-ink" style={{ marginTop: 12 }} onClick={() => toggleRenew(sub)}>
+              {sub.autoRenew ? "Avtomatik uzaytirishni o'chirish" : 'Avtomatik uzaytirishni yoqish'}
+            </button>
+          )}
+        </div>
+      )}
+      <div className="card stack8">
+        {d.features.map((f) => (
+          <div key={f.key} className="between small">
+            <span>{FEATURES[f.key] ?? f.key}</span>
+            <span className={`pill${f.min === 'pro' ? ' ink' : ''}`}>{f.min === 'pro' ? 'Pro' : 'Tekin'}</span>
+          </div>
+        ))}
+      </div>
+      {d.providers.length === 0 ? (
+        <div className="card mut">To'lov hozircha mavjud emas. Birozdan so'ng qayta urinib ko'ring.</div>
+      ) : (
+        <>
+          {d.plans.map((p) => (
+            <button key={p.id} className={`plan${plan === p.id ? ' on' : ''}`} onClick={() => (haptic('select'), setPlan(p.id))}>
+              <span className="between">
+                <b>{p.id === 'yearly' ? '1 yil' : '1 oy'}</b>
+                <span className="plan-p">{provider === 'stars' ? `${p.prices.stars} Stars` : provider ? fmtUzs(p.prices[provider]) : ''}</span>
+              </span>
+              <small>{p.id === 'monthly' ? (provider === 'stars' ? 'Har oy avtomatik uzaytiriladi' : '30 kun') : `365 kun${saving(p.prices) > 0 ? ` · ${saving(p.prices)}% tejaysiz` : ''}`}</small>
+            </button>
+          ))}
+          <div className="small mut" style={{ fontWeight: 700 }}>To'lov usuli</div>
+          <div className="chips">
+            {d.providers.map((p) => (
+              <button key={p} className={`chip${provider === p ? ' on' : ''}`} onClick={() => (haptic('select'), setProvider(p))}>{PROVIDER[p]}</button>
+            ))}
+          </div>
+          <button className="btn btn-primary btn-block" disabled={busy || !provider} onClick={pay}>
+            {busy ? 'Ochilmoqda…' : `${price} to'lash`}
+          </button>
+          {order && <div className="card small">To'lov sahifasi ochildi. To'lovni tugatib, shu yerga qayting — Pro o'zi yoqiladi. <button className="back" onClick={() => (writePending(null), setOrder(null))}>Bekor qilish</button></div>}
+          <div className="small mut center">To'lov <a href="/legal/offer">ommaviy oferta</a> shartlari asosida.</div>
+        </>
+      )}
+      {d.receipts.length > 0 && (
+        <>
+          <div className="h">Cheklar</div>
+          {d.receipts.map((r) => (
+            <div key={r.id} className="row-card" style={{ cursor: 'default' }}>
+              <span>
+                <b>{r.plan === 'yearly' ? '1 yil' : r.plan === 'monthly' ? '1 oy' : r.plan} · {r.currency === 'XTR' ? `${r.amount} Stars` : fmtUzs(r.amount)}</b>
+                <span className="sub">№ {r.number} · {PROVIDER[r.provider]} · {fmtDayStr(r.createdAt.slice(0, 10))}</span>
+              </span>
+              <span className={`pill${r.status === 'paid' ? ' lime' : ''}`}>{r.status === 'paid' ? "to'langan" : 'qaytarilgan'}</span>
+            </div>
+          ))}
+        </>
+      )}
+      {toast}
+    </div>
+  );
 }

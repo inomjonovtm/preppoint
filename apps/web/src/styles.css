@@ -123,3 +123,10 @@ h1, h2, h3 { margin: 0; font-family: var(--head); }
 .plan-it .dot { width: 12px; height: 12px; margin-top: 4px; }
 .dot.ink { background: var(--ink); }
 .dot.miss { background: var(--milliy); }
+
+/* Pro */
+.plan { border: 3px solid #fff; background: #fff; border-radius: 28px; padding: 16px 18px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.plan.on { border-color: var(--ink); }
+.plan b { font-size: 16px; }
+.plan small { font-size: 13px; color: var(--mut); }
+.plan-p { font-family: var(--head); font-weight: 800; font-size: 26px; letter-spacing: -1px; }
