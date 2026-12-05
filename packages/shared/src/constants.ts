@@ -48,6 +48,8 @@ export const MIN_AGE = 16;
 export const RATE_LIMITS = {
   auth: [20, 60],
   api: [120, 60],
+  /** Pro to'lovi boshlash (Stars invoys, Click/Payme/Uzum buyurtma) — Davra'dagi `roomCreate` bilan bir xil chegara. */
+  payment: [10, 60],
   /** Test javoblarini saqlash (har 5 soniyada avtomatik). */
   answers: [60, 60],
   /** Speaking ovoz yozuvi yuklash. */
