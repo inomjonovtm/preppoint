@@ -6,7 +6,7 @@
  */
 
 import type { Lang, Tier, PaidTier } from './constants';
-import type { ExamCode } from './exam';
+import type { ExamCode, QuestionType } from './exam';
 import type { PlanItemKind } from './planner';
 
 export interface ApiError {
@@ -250,4 +250,108 @@ export interface TodayRes {
 export interface ExamDateView {
   date: string;
   note: string;
+}
+
+// ───────────────────────────── Testlar va urinishlar ─────────────────────────────
+
+export interface SubjectView {
+  id: string;
+  examCode: ExamCode;
+  slug: string;
+  title: string;
+  testCount: number;
+}
+export interface TestCard {
+  id: string;
+  subjectId: string;
+  title: string;
+  kind: 'diagnostic' | 'mock' | 'practice';
+  minutes: number;
+  questionCount: number;
+  pro: boolean;
+  /** Tekin foydalanuvchi uchun Pro kerak (pro test). */
+  locked: boolean;
+  best: string | null;
+  lastAttemptId: string | null;
+  inProgressAttemptId: string | null;
+}
+/** Test yechilayotganda savol — to'g'ri javob va izohsiz. */
+export interface QuestionPublic {
+  id: string;
+  n: number;
+  type: QuestionType;
+  prompt: string;
+  options: unknown;
+  imageUrl: string | null;
+  points: number;
+}
+export interface SectionPublic {
+  id: string;
+  title: string;
+  minutes: number | null;
+  passage: { title: string; body: string } | null;
+  audioUrl: string | null;
+  questions: QuestionPublic[];
+}
+export interface AttemptView {
+  status: 'in_progress';
+  id: string;
+  testId: string;
+  title: string;
+  kind: 'diagnostic' | 'mock' | 'practice';
+  examCode: ExamCode;
+  deadlineAt: string;
+  serverNow: string;
+  sections: SectionPublic[];
+  answers: Record<string, unknown>;
+}
+export interface AiReviewView {
+  status: 'queued' | 'done' | 'failed' | 'unavailable';
+  reason: string | null;
+  band: number | null;
+  criteria: Record<string, number> | null;
+  summary: string | null;
+  tips: string[];
+  errors: { quote: string; fix: string }[];
+  transcript: string | null;
+}
+export interface ResultQuestion {
+  id: string;
+  n: number;
+  type: QuestionType;
+  prompt: string;
+  options: unknown;
+  /** null — avtomatik tekshirilmaydi (Writing/Speaking). */
+  correct: boolean | null;
+  given: unknown;
+  /** Faqat Pro. */
+  right?: unknown;
+  explanation?: string;
+  ai?: AiReviewView | null;
+}
+export interface ResultView {
+  status: 'submitted';
+  attemptId: string;
+  testId: string;
+  title: string;
+  kind: 'diagnostic' | 'mock' | 'practice';
+  examCode: ExamCode;
+  submittedAt: string;
+  score: { total: number | null; display: string; estimated: boolean; sections: { key: string; title: string; value: number | null; display: string }[] };
+  grade: string | null;
+  target: number | null;
+  correctCount: number;
+  questionCount: number;
+  topics: { topicId: string; title: string; correct: number; total: number }[];
+  questions: ResultQuestion[];
+  /** Tekin: to'g'ri javob va izohlar yopiq. */
+  proLocked: boolean;
+}
+export type AttemptRes = AttemptView | ResultView;
+export interface StatsRes {
+  scores: { date: string; value: number; display: string; kind: string }[];
+  /** Tekin — null (Pro). */
+  topics: { title: string; accuracy: number; total: number }[] | null;
+  streak: number;
+  testsDone: number;
 }

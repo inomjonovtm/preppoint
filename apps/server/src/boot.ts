@@ -2,14 +2,15 @@ import { config } from './config';
 import { buildApp } from './api/app';
 import { ensureBotPolling, getBot, setTodayProvider, startBotPolling, stopBotPolling } from './bot/bot';
 import { todayList } from './services/plans';
-
-setTodayProvider(todayList);
 import { prisma } from './db';
 import { log } from './lib/log';
 import { startJobs } from './worker/jobs';
 import { startNotificationWorker } from './services/notifications';
 import { isMemoryRedis } from './redis';
 import { loadSettings } from './services/settings';
+
+// bot /reja buyrug'i bugungi rejani shu yerdan oladi (bot bazaga bevosita bog'lanmasin)
+setTodayProvider(todayList);
 
 type Stop = () => Promise<void>;
 

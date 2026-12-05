@@ -1,0 +1,120 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { addDaysStr, formatScore, isExamCode, tashkentToday, type AttemptRes, type ResultView, type StatsRes, type SubjectView, type TestCard } from '@marra/shared';
+import { prisma } from '../../db';
+import { badRequest, notFound, rateLimited } from '../../lib/errors';
+import { hit } from '../../lib/rateLimit';
+import { getAttempt, saveAnswers, startAttempt, submitAttempt } from '../../services/attempts';
+import { isProUser } from '../../services/subscription';
+import { scoreOf } from '../../services/goalSummary';
+import { testScope } from '../../services/plans';
+
+const idZ = z.object({ id: z.string().min(1).max(40) });
+const ANSWERS_MAX = 200 * 1024;
+
+export async function testRoutes(app: FastifyInstance) {
+  app.get('/subjects', async (req): Promise<SubjectView[]> => {
+    const { exam } = z.object({ exam: z.enum(['sat', 'ielts', 'milliy']) }).parse(req.query);
+    const rows = await prisma.subject.findMany({ where: { examCode: exam, active: true }, orderBy: { sort: 'asc' }, include: { _count: { select: { tests: { where: { status: 'published' } } } } } });
+    return rows.map((s) => ({ id: s.id, examCode: exam, slug: s.slug, title: s.title, testCount: s._count.tests }));
+  });
+
+  app.get('/tests', async (req): Promise<TestCard[]> => {
+    const q = z.object({ exam: z.enum(['sat', 'ielts', 'milliy']), subject: z.string().max(40).optional(), variant: z.enum(['academic', 'general']).optional() }).parse(req.query);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId } });
+    const pro = isProUser(user);
+    const tests = await prisma.test.findMany({
+      where: testScope({ examCode: q.exam, subjectSlug: q.subject ?? null, variant: q.variant ?? null }),
+      orderBy: [{ kind: 'asc' }, { sort: 'asc' }, { createdAt: 'asc' }],
+      include: { sections: { select: { _count: { select: { questions: true } } } } },
+    });
+    const attempts = await prisma.attempt.findMany({ where: { userId: req.userId, testId: { in: tests.map((t) => t.id) } }, orderBy: { startedAt: 'desc' }, select: { id: true, testId: true, status: true, result: true } });
+    const exam = q.exam;
+    return tests.map((t) => {
+      const mine = attempts.filter((a) => a.testId === t.id);
+      const scores = mine.map((a) => scoreOf(a.result)).filter((v): v is number => v !== null);
+      const best = scores.length ? Math.max(...scores) : null;
+      return {
+        id: t.id,
+        subjectId: t.subjectId,
+        title: t.title,
+        kind: t.kind as TestCard['kind'],
+        minutes: t.minutes,
+        questionCount: t.sections.reduce((s, x) => s + x._count.questions, 0),
+        pro: t.pro,
+        locked: t.pro && !pro,
+        best: best === null ? null : t.kind === 'practice' ? `${Math.round(best)}%` : formatScore(exam, best),
+        lastAttemptId: mine.find((a) => a.status === 'submitted')?.id ?? null,
+        inProgressAttemptId: mine.find((a) => a.status === 'in_progress')?.id ?? null,
+      };
+    });
+  });
+
+  app.post('/tests/:id/start', async (req) => {
+    const { id } = idZ.parse(req.params);
+    const { planItemId } = z.object({ planItemId: z.string().min(1).max(40).optional() }).parse(req.body ?? {});
+    return startAttempt(req.userId, id, planItemId);
+  });
+
+  app.get('/attempts/:id', async (req): Promise<AttemptRes> => getAttempt(idZ.parse(req.params).id, req.userId));
+
+  app.put('/attempts/:id/answers', async (req) => {
+    const { id } = idZ.parse(req.params);
+    if (!(await hit(req.userId, 'answers'))) throw rateLimited();
+    const { answers } = z.object({ answers: z.record(z.string().max(40), z.unknown()) }).parse(req.body);
+    if (JSON.stringify(answers).length > ANSWERS_MAX) throw badRequest('Javoblar juda katta');
+    return saveAnswers(id, req.userId, answers);
+  });
+
+  app.post('/attempts/:id/submit', async (req): Promise<ResultView> => submitAttempt(idZ.parse(req.params).id, req.userId));
+
+  app.get('/stats', async (req): Promise<StatsRes> => {
+    const { goalId } = z.object({ goalId: z.string().min(1).max(40).optional() }).parse(req.query);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId } });
+    const goal = goalId ? await prisma.goal.findFirst({ where: { id: goalId, userId: req.userId } }) : null;
+    if (goalId && !goal) throw notFound('Maqsad topilmadi');
+    const attempts = await prisma.attempt.findMany({
+      where: { userId: req.userId, status: 'submitted', ...(goal ? { goalId: goal.id } : {}) },
+      orderBy: { submittedAt: 'asc' },
+      select: { kind: true, submittedAt: true, result: true, test: { select: { subject: { select: { examCode: true } } } } },
+    });
+    const scores = attempts
+      .filter((a) => a.kind !== 'practice' && scoreOf(a.result) !== null)
+      .map((a) => {
+        const v = scoreOf(a.result)!;
+        const exam = isExamCode(a.test.subject.examCode) ? a.test.subject.examCode : 'milliy';
+        return { date: tashkentToday(a.submittedAt!), value: v, display: formatScore(exam, v), kind: a.kind };
+      });
+    let topics: StatsRes['topics'] = null;
+    if (isProUser(user)) {
+      const agg = new Map<string, { title: string; correct: number; total: number }>();
+      for (const a of attempts) for (const t of ((a.result as { topics?: { topicId: string; title: string; correct: number; total: number }[] } | null)?.topics ?? [])) {
+        const x = agg.get(t.topicId) ?? { title: t.title, correct: 0, total: 0 };
+        x.correct += t.correct;
+        x.total += t.total;
+        agg.set(t.topicId, x);
+      }
+      topics = [...agg.values()].filter((x) => x.total > 0).map((x) => ({ title: x.title, accuracy: Math.round((x.correct / x.total) * 100), total: x.total })).sort((a, b) => a.accuracy - b.accuracy);
+    }
+    // ketma-ket kunlar: bugun (yoki kecha) dan orqaga, har kuni kamida bitta test yakunlangan
+    const days = new Set(attempts.map((a) => tashkentToday(a.submittedAt!)));
+    let streak = 0;
+    let d = days.has(tashkentToday()) ? tashkentToday() : addDaysStr(tashkentToday(), -1);
+    while (days.has(d)) {
+      streak++;
+      d = addDaysStr(d, -1);
+    }
+    return { scores, topics, streak, testsDone: attempts.length };
+  });
+}
+
+/** Test rasmlari va audiolari (kirishsiz: <img>/<audio> sarlavha yubora olmaydi; id taxmin qilinmaydi). */
+export async function mediaRoutes(app: FastifyInstance) {
+  app.get('/media/:id', async (req, reply) => {
+    const { id } = idZ.parse(req.params);
+    const m = await prisma.media.findUnique({ where: { id } });
+    // foydalanuvchi yozgan Speaking audiosi ochiq berilmaydi
+    if (!m || m.ownerId) throw notFound();
+    return reply.header('content-type', m.mime).header('cache-control', 'public, max-age=31536000, immutable').send(Buffer.from(m.bytes));
+  });
+}
