@@ -1,0 +1,52 @@
+{
+  "name": "@marra/server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:db": "tsx scripts/dev-db.ts",
+    "dev:api": "tsx watch --env-file=../../.env src/entry/api.ts",
+    "dev:worker": "tsx watch --env-file=../../.env src/entry/worker.ts",
+    "dev:all": "tsx watch --env-file=../../.env src/entry/all.ts",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "tsx --env-file=../../.env prisma/seed.ts",
+    "db:generate": "prisma generate",
+    "setup:bot": "tsx --env-file=../../.env scripts/setup-bot.ts",
+    "build": "prisma generate && tsup",
+    "start:api": "node dist/api.js",
+    "start:worker": "node dist/worker.js",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:payme": "node scripts/payme-e2e.mjs"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.1.0",
+    "@prisma/client": "6.19.3",
+    "bcryptjs": "^2.4.3",
+    "bullmq": "^5.34.0",
+    "fastify": "^5.6.0",
+    "grammy": "^1.36.0",
+    "ioredis": "^5.4.1",
+    "ioredis-mock": "^8.9.0",
+    "jsonwebtoken": "^9.0.2",
+    "otplib": "^12.0.1",
+    "zod": "^3.25.76",
+    "@marra/shared": "*"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/ioredis-mock": "^8.2.5",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/node": "^22.10.0",
+    "embedded-postgres": "17.5.0-beta.15",
+    "prisma": "6.19.3",
+    "tsup": "^8.3.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.9"
+  }
+}

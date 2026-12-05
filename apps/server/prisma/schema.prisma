@@ -1,0 +1,251 @@
+// Marra — PostgreSQL sxemasi.
+// To'lov va obuna jadvallari (subscriptions, payments, payment_orders, settings, welcome_grants, promo_*)
+// Davra bilan bir xil nom va ustunlarda — ko'chirish skripti (scripts/import-from-davra.ts) shunga tayanadi.
+// Migratsiyalar kodda saqlanadi: `npm run db:migrate`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────── Foydalanuvchilar ─────────────────────────
+
+model User {
+  id           String    @id @default(cuid())
+  telegramId   BigInt    @unique @map("telegram_id")
+  username     String?
+  firstName    String?   @map("first_name")
+  lastName     String?   @map("last_name")
+  fullName     String?   @map("full_name")
+  /// Botda /start da so'raladi (faqat foydalanuvchining o'z kontakti)
+  phone        String?
+  /// Bot ro'yxatdan o'tish bosqichi: phone | later | done (null = boshlanmagan)
+  botStep      String?   @map("bot_step")
+  language     String    @default("uz")
+  isBanned     Boolean   @default(false) @map("is_banned")
+  settings     Json      @default("{}")
+  /// Mini App'dagi 7 qadamli ro'yxatdan o'tish tugagan vaqt
+  onboardedAt  DateTime? @map("onboarded_at")
+  consentAt    DateTime? @map("consent_at")
+  /// Pro tugash vaqti (pro_until bilan doim teng yuritiladi — Davra'dan meros)
+  premiumUntil DateTime? @map("premium_until")
+  proUntil     DateTime? @map("pro_until")
+  botStarted   Boolean   @default(false) @map("bot_started")
+  botBlocked   Boolean   @default(false) @map("bot_blocked")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  lastSeenAt   DateTime? @map("last_seen_at")
+
+  subscriptions    Subscription[]
+  payments         Payment[]
+  orders           PaymentOrder[]
+  promoRedemptions PromoRedemption[]
+  welcomeGrant     WelcomeGrant?
+
+  @@index([lastSeenAt])
+  @@index([createdAt])
+  @@index([premiumUntil])
+  @@index([botStarted, botBlocked])
+  @@map("users")
+}
+
+// ───────────────────────── Obuna, to'lov, sozlamalar (Davra'dan) ─────────────────────────
+
+model Subscription {
+  id               String   @id @default(cuid())
+  userId           String   @map("user_id")
+  provider         String // stars | click | payme | uzum | bonus
+  plan             String // monthly | yearly | bonus
+  tier             String   @default("pro") // pro (eski yozuvlarda «plus» — u ham Pro)
+  source           String? // referral | promo | admin | tournament | quest | spin | welcome
+  status           String // active | cancelled_active | expired | refunded
+  startedAt        DateTime @default(now()) @map("started_at")
+  expiresAt        DateTime @map("expires_at")
+  telegramChargeId String?  @map("telegram_charge_id") // birinchi to'lov charge id (obunani boshqarish uchun)
+  autoRenew        Boolean  @default(false) @map("auto_renew")
+  days             Int      @default(0)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([userId, status])
+  @@index([expiresAt])
+  @@map("subscriptions")
+}
+model WelcomeGrant {
+  telegramId BigInt    @id @map("telegram_id")
+  userId     String?   @unique @map("user_id")
+  days       Int
+  tier       String    @default("pro")
+  /// Sovg'a berilgandan keyingi Pro tugash vaqti
+  expiresAt  DateTime  @map("expires_at")
+  /// Tugashidan oldingi eslatma yuborilgan vaqt
+  remindedAt DateTime? @map("reminded_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([expiresAt])
+  @@map("welcome_grants")
+}
+model Payment {
+  id             String    @id @default(cuid())
+  userId         String    @map("user_id")
+  subscriptionId String?   @map("subscription_id")
+  provider       String // stars | click | payme | uzum
+  providerTxId   String    @unique @map("provider_tx_id") // Stars: telegram_payment_charge_id; mahalliy: "<provider>:<tx id>"
+  plan           String
+  tier           String    @default("pro") // pro (eski yozuvlarda «plus» — u ham Pro)
+  amount         Int
+  currency       String // XTR | UZS
+  status         String // paid | refunded
+  isRecurring    Boolean   @default(false) @map("is_recurring")
+  rawPayload     Json      @map("raw_payload")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  refundedAt     DateTime? @map("refunded_at")
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id])
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("payments")
+}
+model PromoCode {
+  id               String    @id @default(cuid())
+  code             String    @unique
+  rewardType       String    @map("reward_type") // premium_days | cosmetic | xp
+  rewardValue      Int       @default(0) @map("reward_value")
+  rewardCosmeticId String?   @map("reward_cosmetic_id")
+  maxUses          Int       @default(100) @map("max_uses")
+  usedCount        Int       @default(0) @map("used_count")
+  expiresAt        DateTime? @map("expires_at")
+  isActive         Boolean   @default(true) @map("is_active")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  redemptions PromoRedemption[]
+
+  @@map("promo_codes")
+}
+model PromoRedemption {
+  promoId   String   @map("promo_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  promo PromoCode @relation(fields: [promoId], references: [id], onDelete: Cascade)
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([promoId, userId])
+  @@map("promo_redemptions")
+}
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String    @map("password_hash")
+  totpSecret   String    @map("totp_secret")
+  role         String // owner | content | support
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  lastLoginAt  DateTime? @map("last_login_at")
+
+  @@map("admin_users")
+}
+model AuditLog {
+  id        String   @id @default(cuid())
+  actor     String // admin email yoki "system"
+  action    String
+  entity    String
+  entityId  String?  @map("entity_id")
+  data      Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("audit_log")
+}
+model Event {
+  id        BigInt   @id @default(autoincrement())
+  userId    String?  @map("user_id")
+  name      String
+  props     Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([name, createdAt])
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@map("events")
+}
+model PaymentOrder {
+  id           String    @id @default(cuid())
+  userId       String    @map("user_id")
+  provider     String // click | payme | uzum
+  plan         String // monthly | yearly
+  tier         String    @default("pro") // pro (eski yozuvlarda «plus» — u ham Pro)
+  /// so'mda
+  amount       Int
+  status       String    @default("pending") // pending | paid | cancelled | refunded
+  /// To'lov tizimidagi tranzaksiya id si
+  providerTxId String?   @map("provider_tx_id")
+  /// Payme holati: 1 yaratilgan, 2 bajarilgan, -1 / -2 bekor qilingan
+  state        Int       @default(0)
+  reason       Int?
+  createTime   DateTime? @map("create_time")
+  performTime  DateTime? @map("perform_time")
+  cancelTime   DateTime? @map("cancel_time")
+  data         Json      @default("{}")
+  paymentId    String?   @map("payment_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerTxId])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("payment_orders")
+}
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
+model Broadcast {
+  id          String    @id @default(cuid())
+  text        String
+  imageUrl    String?   @map("image_url")
+  /// [{ label, type: url | webapp | deeplink, value }]
+  buttons     Json      @default("[]")
+  /// Auditoriya: { activeDays?, tier?, exam? }
+  segment     Json      @default("{}")
+  status      String    @default("scheduled") // scheduled | sending | done | cancelled
+  scheduledAt DateTime  @map("scheduled_at")
+  startedAt   DateTime? @map("started_at")
+  finishedAt  DateTime? @map("finished_at")
+  total       Int       @default(0)
+  sent        Int       @default(0)
+  failed      Int       @default(0)
+  blocked     Int       @default(0)
+  /// Oxirgi ishlangan foydalanuvchi id si (uzilishdan keyin davom ettirish uchun)
+  cursor      String?
+  createdBy   String    @map("created_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, scheduledAt])
+  @@map("broadcasts")
+}
+model BotContent {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("bot_contents")
+}
