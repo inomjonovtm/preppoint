@@ -11,7 +11,8 @@ export function Landing() {
   useEffect(() => {
     getConfig().then(setCfg).catch(() => setCfg(null));
   }, []);
-  const app = cfg?.botUsername ? `https://t.me/${cfg.botUsername}/${cfg.miniAppShortName || 'app'}` : null;
+  // Mini App qisqa nomi BotFather'da ro'yxatdan o'tmagan bo'lsa — botning o'ziga (u «Ochish» tugmasini beradi)
+  const app = cfg?.botUsername ? (cfg.miniAppShortName ? `https://t.me/${cfg.botUsername}/${cfg.miniAppShortName}` : `https://t.me/${cfg.botUsername}`) : null;
   return (
     <div className="screen no-tab" style={{ justifyContent: 'center', minHeight: '100vh' }}>
       <div className="card stack" style={{ padding: 28 }}>
