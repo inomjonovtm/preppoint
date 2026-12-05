@@ -1,0 +1,196 @@
+/**
+ * REST API shartnomasi. Barcha yo'llar `/api` prefiksi bilan.
+ * Autentifikatsiya: `Authorization: Bearer <JWT>` (POST /api/auth/telegram javobidan).
+ * Xato javobi: HTTP 4xx/5xx + `ApiError`.
+ * To'lov va obuna turlari Davra'dan o'zgarishsiz (docs/PAYMENT_PORT.md).
+ */
+
+import type { Lang, Tier, PaidTier } from './constants';
+import type { ExamCode } from './exam';
+
+export interface ApiError {
+  error: string; // 'unauthorized' | 'banned' | 'pro_required' | 'mock_limit' | 'rate_limited' | 'not_found' | 'bad_request' | 'conflict' | 'finished'
+  message?: string;
+  details?: unknown;
+}
+
+// ───────────────────────────── Auth / Me ─────────────────────────────
+
+export type SubscriptionStatus = 'none' | 'active' | 'cancelled_active' | 'expired' | 'refunded';
+
+export interface SubscriptionInfo {
+  status: SubscriptionStatus;
+  /** Har qanday pullik obuna bor (tier !== 'free'). */
+  isPremium: boolean;
+  /** Joriy daraja: free | pro. */
+  tier: Tier;
+  /** Pro tugash vaqti (ISO). */
+  proExpiresAt: string | null;
+  /** Premium tugash vaqti (ISO) — barcha manbalar (Stars, yillik, bonus) bo'yicha eng kechi. */
+  expiresAt: string | null;
+  /** Stars obunasi avtomatik uzaytiriladimi. */
+  autoRenew: boolean;
+  /** Joriy Stars obunasi bormi (bekor qilish/qayta yoqish tugmasi uchun). */
+  hasStarsSubscription: boolean;
+  plan: 'monthly' | 'yearly' | 'bonus' | null;
+}
+
+export interface UserSettings {
+  notifications: {
+    /** Kunlik reja eslatmasi va mock kuni xabarlari. */
+    reminders: boolean;
+    /** Pro tugashi haqida eslatmalar. */
+    premium: boolean;
+  };
+}
+
+/** Maqsadning qisqa ko'rinishi (Bosh sahifa, profil). */
+export interface GoalSummary {
+  id: string;
+  examCode: ExamCode;
+  subjectSlug: string | null;
+  subjectTitle: string;
+  variant: string | null;
+  target: number;
+  examDate: string;
+  daysLeft: number;
+  lastScore: number | null;
+  lastScoreDisplay: string | null;
+  minutesPerDay: number;
+  studyDays: number[];
+  reminderAt: string;
+  createdAt: string;
+}
+
+export interface Me {
+  id: string;
+  telegramId: string;
+  firstName: string | null;
+  fullName: string | null;
+  phone: string | null;
+  isPro: boolean;
+  proUntil: string | null;
+  subscription: SubscriptionInfo;
+  onboarded: boolean;
+  settings: UserSettings;
+  goals: GoalSummary[];
+  /** Yangi foydalanuvchiga berilgan sovg'a Pro (bo'lsa). */
+  welcomeGift: { days: number; expiresAt: string } | null;
+  ban: { reason: string; until: string | null } | null;
+  createdAt: string;
+}
+
+export interface AuthTelegramReq {
+  initData: string;
+}
+export interface AuthTelegramRes {
+  token: string;
+  expiresIn: number;
+  user: Me;
+  isNew: boolean;
+  startParam: string | null;
+  /** Texnik ishlar paytida ham ilovadan foydalana oladi. */
+  maintenanceBypass?: boolean;
+}
+
+export interface UpdateMeReq {
+  settings?: { notifications?: Partial<UserSettings['notifications']> };
+}
+
+export interface AppConfig {
+  appName: string;
+  botUsername: string;
+  miniAppShortName: string;
+  minAge: number;
+  supportUsername: string | null;
+  /** Texnik ishlar: matn bo'lsa ilova yopiq. */
+  maintenance: string | null;
+  /** Obuna narxlari so'mda (landing va shartlarda). */
+  plansUzs?: { pro: { monthly: number; yearly: number } };
+  plansStars?: { pro: { monthly: number; yearly: number } };
+  payMethods?: PayProvider[];
+  /** Tekin foydalanuvchi chegaralari (Pro oynasida ko'rsatish uchun). */
+  free: { mocksPerMonth: number; planDays: number };
+}
+
+// ───────────────────────────── Premium (Davra'dan) ─────────────────────────────
+
+export type PlanId = 'monthly' | 'yearly';
+export type { Tier, PaidTier, Lang };
+/** To'lov usullari: Telegram Stars va mahalliy to'lov tizimlari. */
+export type PayProvider = 'stars' | 'click' | 'payme' | 'uzum';
+export type LocalPayProvider = Exclude<PayProvider, 'stars'>;
+export interface PremiumPlan {
+  /** Daraja: har doim pro. */
+  tier: PaidTier;
+  /** Muddat: monthly | yearly. */
+  id: PlanId;
+  /** Har bir to'lov usuli uchun narx (Stars — yulduz, qolganlari — so'm). */
+  prices: Record<PayProvider, number>;
+  stars: number;
+  /** Click/Payme/Uzum uchun eng arzon narx (so'm). */
+  uzs: number;
+  days: number;
+  recurring: boolean;
+  /** Oylik narxga nisbatan tejash, %. */
+  savingPercent: number;
+}
+export interface PremiumPlansRes {
+  plans: PremiumPlan[];
+  subscription: SubscriptionInfo;
+  /** Imkoniyatlar jadvali: `min` — qaysi darajadan boshlab ochiq. */
+  features: { key: string; min: Tier }[];
+  /** Yoqilgan to'lov usullari (admin panel → Sozlamalar). */
+  providers: PayProvider[];
+  /** Foydalanuvchining to'lovlari (cheklar), eng yangisi birinchi. */
+  receipts: PaymentReceipt[];
+}
+/** Obuna sahifasidagi to'lov cheki. */
+export interface PaymentReceipt {
+  id: string;
+  /** Qisqa chek raqami (ko'rsatish uchun). */
+  number: string;
+  createdAt: string;
+  provider: PayProvider;
+  tier: PaidTier;
+  plan: string;
+  amount: number;
+  currency: 'UZS' | 'XTR';
+  status: 'paid' | 'refunded';
+  refundedAt: string | null;
+  /** Shu to'lov ochgan obuna davri (bo'lsa). */
+  periodFrom: string | null;
+  periodTo: string | null;
+  /** To'lov tizimidagi tranzaksiya raqami. */
+  txId: string;
+}
+export interface CheckoutReq {
+  tier: PaidTier;
+  plan: PlanId;
+  provider: LocalPayProvider;
+}
+export interface CheckoutRes {
+  orderId: string;
+  /** To'lov tizimi sahifasi — brauzerda ochiladi. */
+  payUrl: string;
+  amount: number;
+}
+export type OrderStatus = 'pending' | 'paid' | 'cancelled' | 'refunded';
+export interface OrderStatusRes {
+  orderId: string;
+  status: OrderStatus;
+}
+export interface CreateInvoiceReq {
+  tier: PaidTier;
+  plan: PlanId;
+}
+export interface CreateInvoiceRes {
+  invoiceLink: string;
+}
+
+export interface RedeemPromoReq {
+  code: string;
+}
+export interface RedeemPromoRes {
+  reward: { type: 'premium_days'; days: number };
+}
