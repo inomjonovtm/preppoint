@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marra — onboarding</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4F1EA;--card:#fff;--ink:#111;--mut:#555;--sat:#2B4BFF;--ielts:#C8F03C;--ieltsd:#9CC400;--mil:#FF6A4D;--neu:#EDEAE2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#E6E2D8;font-family:"DM Sans",sans-serif;color:var(--ink);padding:28px}
+h1{font-family:"Bricolage Grotesque";font-weight:800;font-size:34px;letter-spacing:-1px}
+.lead{color:var(--mut);font-size:16px;margin:8px 0 24px;max-width:760px;line-height:1.5}
+.row{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.step{width:340px}
+.cap{font-weight:700;font-size:14px;margin:0 0 8px 4px;color:var(--mut)}
+.phone{width:340px;height:680px;background:var(--bg);border-radius:30px;overflow:hidden;display:flex;flex-direction:column;border:6px solid #111}
+.tg{background:#fff;display:flex;justify-content:space-between;padding:12px 16px;font-size:14px}
+.tg a{color:var(--sat);font-weight:500}.tg b{font-weight:700}
+.body{padding:16px;display:flex;flex-direction:column;gap:14px;flex:1;overflow:hidden}
+.prog{height:8px;border-radius:999px;background:var(--neu)}.prog i{display:block;height:100%;border-radius:999px;background:var(--ink)}
+.q{font-family:"Bricolage Grotesque";font-weight:800;font-size:28px;letter-spacing:-.8px;line-height:1.02}
+.hint{font-size:14px;color:var(--mut);line-height:1.45}
+.ex{border-radius:28px;padding:18px 20px;display:flex;justify-content:space-between;align-items:flex-end}
+.ex h3{font-family:"Bricolage Grotesque";font-weight:800;font-size:30px;letter-spacing:-1px}
+.ex p{font-size:13px;font-weight:500}
+.sat{background:var(--sat);color:#fff}.ielts{background:var(--ielts)}.mil{background:var(--mil)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:10px 16px;border-radius:999px;background:#fff;font-weight:700;font-size:14px;white-space:nowrap}
+.chip.on{background:var(--mil)}.chip.ink{background:var(--ink);color:#fff}
+.opt{background:#fff;border-radius:22px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px}
+.opt small{display:block;font-weight:400;font-size:13px;color:var(--mut);margin-top:2px}
+.opt.on{outline:2px solid #111}
+.dot{width:22px;height:22px;border-radius:50%;background:var(--neu);flex:none}.opt.on .dot{background:var(--ink)}
+.btn{margin-top:auto;background:var(--ink);color:#fff;border-radius:999px;padding:15px 20px;font-weight:700;font-size:15px;text-align:center}
+.btn.blue{background:var(--sat)}
+.big{font-family:"Bricolage Grotesque";font-weight:800;font-size:54px;letter-spacing:-2px;line-height:1}
+.cal{background:#fff;border-radius:28px;padding:16px}
+.cal .m{display:flex;justify-content:space-between;font-weight:700;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:13px}
+.grid span{padding:7px 0;border-radius:999px}.grid .w{color:var(--mut);font-size:11px}
+.grid .off{background:var(--mil);font-weight:700}.grid .sel{background:var(--ink);color:#fff;font-weight:700}
+.sum{background:var(--mil);border-radius:30px;padding:20px}
+.sum .k{display:flex;gap:18px;margin-top:12px}.sum .k div{font-size:13px;font-weight:500}.sum .k b{display:block;font-family:"Bricolage Grotesque";font-size:28px;letter-spacing:-1px}
+.tl{background:#fff;border-radius:28px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tl div{display:flex;gap:10px;align-items:center;font-size:14px}.tl i{width:14px;height:14px;border-radius:50%;background:var(--mil);flex:none}
+.tl i.n{background:var(--neu)}.tl i.k{background:var(--ink)}
+.notes{margin-top:28px;background:#fff;border-radius:28px;padding:22px 26px;max-width:1100px}
+.notes h2{font-family:"Bricolage Grotesque";font-weight:700;font-size:20px;margin-bottom:10px}
+.notes li{margin:6px 0 6px 18px;line-height:1.5;font-size:15px}
+</style>
+</head>
+<body>
+<h1>Ro'yxatdan o'tish: 7 qadam</h1>
+<p class="lead">Foydalanuvchi mini app'ni birinchi marta ochganda shu savollar chiqadi (misol: Milliy sertifikat, matematika). Har bir qadam bitta ekran, tepada progress chizig'i, «Orqaga» Telegram tugmasi orqali. Oxirida reja tuziladi va daraja testi taklif qilinadi.</p>
+
+<div class="row">
+
+<div class="step"><div class="cap">1 · Imtihon</div><div class="phone">
+<div class="tg"><a>Yopish</a><b>Marra</b><span>···</span></div>
+<div class="body"><div class="prog"><i style="width:14%"></i></div>
+<div class="q">Salom, Umid.<br>Qaysi imtihonga tayyorlanasan?</div>
+<div class="ex sat"><div><h3>SAT</h3><p>Math · Reading &amp; Writing</p></div></div>
+<div class="ex ielts"><div><h3>IELTS</h3><p>Academic yoki General</p></div></div>
+<div class="ex mil"><div><h3>Milliy sertifikat</h3><p>Matematika, ona tili, tarix…</p></div></div>
+<div class="hint">Keyin profilda ikkinchi imtihon qo'shish mumkin.</div>
+</div></div></div>
+
+<div class="step"><div class="cap">2 · Fan (Milliy) / tur (IELTS)</div><div class="phone">
+<div class="tg"><a>Yopish</a><b>Marra</b><span>···</span></div>
+<div class="body"><div class="prog"><i style="width:28%"></i></div>
+<div class="q">Qaysi fandan?</div>
+<div class="hint">Bir nechtasini tanlash mumkin — har biriga alohida reja.</div>
+<div class="chips">
+<span class="chip on">Matematika</span><span class="chip">Ona tili va adabiyot</span><span class="chip">Tarix</span><span class="chip">Ingliz tili</span><span class="chip">Rus tili</span><span class="chip">Fizika</span><span class="chip">Kimyo</span><span class="chip">Biologiya</span><span class="chip">Geografiya</span><span class="chip">Huquq</span>
+</div>
+<div class="btn">Davom etish</div>
+</div></div></div>
+
+<div class="step"><div class="cap">3 · Maqsad</div><div class="phone">
+<div class="tg"><a>Yopish</a><b>Marra</b><span>···</span></div>
+<div class="body"><div class="prog"><i style="width:42%"></i></div>
+<div class="q">Qaysi darajani olmoqchisan?</div>
+<div class="opt on">A+ <small>70 balldan yuqori · grant uchun</small><span class="dot"></span></div>
+<div class="opt">A <small>65–69,9 ball</small><span class="dot"></span></div>
+<div class="opt">B+ <small>60–64,9 ball</small><span class="dot"></span></div>
+<div class="opt">B / C+ <small>50–59,9 ball</small><span class="dot"></span></div>
+<div class="hint">SAT'da: 1000–1600 slayder. IELTS'da: 5.0–9.0 band.</div>
+<div class="btn">Davom etish</div>
+</div></div></div>
+
+<div class="step"><div class="cap">4 · Hozirgi daraja</div><div class="phone">
+<div class="tg"><a>Yopish</a><b>Marra</b><span>···</span></div>
+<div class="body"><div class="prog"><i style="width:56%"></i></div>
+<div class="q">Hozir qaysi darajadasan?</div>
+<div class="opt on">Bilmayman <small>Daraja testi aniqlaydi (25 daqiqa)</small><span class="dot"></span></div>
+<div class="opt">Oldin topshirganman <small>Ballni kiritaman</small><span class="dot"></span></div>
+<div class="opt">Endi boshlayapman <small>Noldan reja</small><span class="dot"></span></div>
+<div class="btn">Davom etish</div>
+</div></div></div>
+
+<div class="step"><div class="cap">5 · Imtihon sanasi</div><div class="phone">
+<div class="tg"><a>Yopish</a><b>Marra</b><span>···</span></div>
+<div class="body"><div class="prog"><i style="width:70%"></i></div>
+<div class="q">Imtihon qachon?</div>
+<div class="cal"><div class="m"><span>‹</span><span>Yanvar 2027</span><span>›</span></div>
+<div class="grid">
+<span class="w">Du</span><span class="w">Se</span><span class="w">Ch</span><span class="w">Pa</span><span class="w">Ju</span><span class="w">Sh</span><span class="w">Ya</span>
+<span></span><span></span><span></span><span></span><span>1</span><span>2</span><span>3</span>
+<span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span class="off">9</span><span>10</span>
+<span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span>
+<span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span class="sel">23</span><span>24</span>
+<span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span>
+</div></div>
+<div class="hint">Rangli kunlar — rasmiy sanalar (admin kiritadi). Istalgan kunni ham tanlash mumkin.</div>
+<div class="btn">Davom etish</div>
+</div></div></div>
+
+<div class="step"><div class="cap">6 · Vaqt va eslatma</div><div class="phone">
+<div class="tg"><a>Yopish</a><b>Marra</b><span>···</span></div>
+<div class="body"><div class="prog"><i style="width:85%"></i></div>
+<div class="q">Kuniga qancha vaqt ajrata olasan?</div>
+<div class="chips"><span class="chip">20 daq</span><span class="chip ink">40 daq</span><span class="chip">60 daq</span><span class="chip">90 daq</span></div>
+<div class="hint" style="font-weight:700;color:#111">Qaysi kunlari?</div>
+<div class="chips"><span class="chip ink">Du</span><span class="chip ink">Se</span><span class="chip ink">Ch</span><span class="chip ink">Pa</span><span class="chip ink">Ju</span><span class="chip ink">Sh</span><span class="chip">Ya</span></div>
+<div class="hint" style="font-weight:700;color:#111">Botda eslatma</div>
+<div class="opt on">Har kuni 19:00 da <small>Bugungi vazifalar ro'yxati keladi</small><span class="dot"></span></div>
+<div class="btn">Rejani tuzish</div>
+</div></div></div>
+
+<div class="step"><div class="cap">7 · Reja tayyor</div><div class="phone">
+<div class="tg"><a>Yopish</a><b>Marra</b><span>···</span></div>
+<div class="body"><div class="prog"><i style="width:100%"></i></div>
+<div class="sum"><div style="font-size:13px;font-weight:500">Milliy sertifikat · Matematika</div>
+<div class="q" style="margin-top:6px">Rejang tayyor</div>
+<div class="k"><div><b>49</b>kun</div><div><b>6</b>mock</div><div><b>40</b>daq/kun</div></div></div>
+<div class="tl">
+<div><i class="k"></i><b>Bugun</b> — daraja testi</div>
+<div><i></i>12-dekabr — 1-mock</div>
+<div><i></i>22-dekabr — 2-mock</div>
+<div><i class="n"></i>… har 7–10 kunda</div>
+<div><i></i>19-yanvar — oxirgi mock</div>
+<div><i class="k"></i>23-yanvar — imtihon</div>
+</div>
+<div class="btn blue">Daraja testini boshlash</div>
+</div></div></div>
+
+</div>
+
+<div class="notes"><h2>Reja qanday tuziladi (mening taklifim)</h2><ul>
+<li>Birinchi kun — daraja testi. Natijasiga ko'ra zaif bo'limlar aniqlanadi.</li>
+<li>To'liq mocklar imtihonga yaqinlashgan sari tez-tez: avval har 10 kunda, oxirgi 3 haftada har 5–7 kunda. Oxirgi mock imtihondan 3–4 kun oldin.</li>
+<li>Mocklar orasidagi kunlar — kunlik vazifalar (15–20 daqiqalik qisqa testlar), ko'proq oxirgi mockda yomon chiqqan mavzulardan. Har mockdan keyin reja qayta moslashadi.</li>
+<li>Vazifa o'tkazib yuborilsa — keyingi kunlarga taqsimlanadi. Sana o'zgarsa — reja qaytadan tuziladi.</li>
+<li>Tekin foydalanuvchi faqat 1-haftani ko'radi, qolgani qulf ostida (Pro).</li>
+</ul></div>
+</body>
+</html>
