@@ -3,6 +3,7 @@ import { publicRoutes } from './public';
 import { payRoutes } from './pay';
 import { meRoutes } from './me';
 import { premiumRoutes } from './premium';
+import { adminRoutes as admin } from './admin';
 import { goalRoutes } from './goals';
 import { mediaRoutes, testRoutes } from './tests';
 
@@ -12,5 +13,5 @@ type RouteModule = (app: FastifyInstance) => Promise<void>;
 export const openRoutes: RouteModule[] = [publicRoutes, payRoutes, mediaRoutes];
 /** Foydalanuvchi tokeni talab qilinadigan yo'llar. */
 export const userRoutes: RouteModule[] = [meRoutes, premiumRoutes, goalRoutes, testRoutes];
-/** `/api/admin` — Task 13 da ulanadi. */
-export const adminRoutes: RouteModule | null = null;
+/** `/api/admin` — admin panel. */
+export const adminRoutes: RouteModule | null = admin;
