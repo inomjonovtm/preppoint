@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { AdminExam, AdminTestFull, AdminTestRow } from '@marra/shared';
+import { Modal, Segmented, Select, Stepper, Toggle } from '../controls';
 import { api } from '../api';
-import { Badge, Button, Card, Field, Loadable, act, examTone, fmtDate, useLoad } from '../ui';
+import { Badge, Button, Card, EXAM_COLOR, Empty, Field, Loadable, PageHead, SearchInput, Table, act, examTone, fmtDate, useLoad } from '../ui';
 
 const KIND: Record<string, string> = { diagnostic: 'Daraja testi', mock: "To'liq mock", practice: 'Mashq' };
 
@@ -11,90 +12,175 @@ export function TestsPage() {
   const [exam, setExam] = useState('');
   const [kind, setKind] = useState('');
   const [status, setStatus] = useState('');
+  const [q, setQ] = useState('');
+  const [creating, setCreating] = useState(false);
   const list = useLoad(() => api<AdminTestRow[]>('/tests', { query: { exam, kind, status } }), [exam, kind, status]);
   const exams = useLoad(() => api<AdminExam[]>('/exams'));
-  const [form, setForm] = useState({ subjectId: '', kind: 'practice', title: '', minutes: 20, pro: false, variant: '' });
-  const subjects = exams.data?.flatMap((e) => e.subjects.map((s) => ({ ...s, examTitle: e.title }))) ?? [];
-  const create = () =>
-    act(async () => {
-      const t = await api<AdminTestFull>('/tests', { body: { ...form, variant: form.variant || null } });
-      nav(`/tests/${t.id}`);
-    });
   return (
     <>
-      <div className="page-h">
-        <h1>Testlar</h1>
-      </div>
-      <Card title="Yangi test">
-        <div className="grid4">
-          <Field label="Fan / bo'lim">
-            <select value={form.subjectId} onChange={(e) => setForm({ ...form, subjectId: e.target.value })}>
-              <option value="">Tanlang</option>
-              {subjects.map((s) => <option key={s.id} value={s.id}>{s.examTitle} · {s.title}</option>)}
-            </select>
-          </Field>
-          <Field label="Turi">
-            <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
-              {Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-          </Field>
-          <Field label="Nomi"><input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
-          <Field label="Vaqt (daqiqa)"><input type="number" min={1} max={600} value={form.minutes} onChange={(e) => setForm({ ...form, minutes: Number(e.target.value) })} /></Field>
-        </div>
-        <div className="row gap12 mt">
-          <label className="row gap8"><input type="checkbox" checked={form.pro} onChange={(e) => setForm({ ...form, pro: e.target.checked })} /> Faqat Pro</label>
-          <select value={form.variant} onChange={(e) => setForm({ ...form, variant: e.target.value })} style={{ width: 200 }}>
-            <option value="">IELTS turi: har ikkisi</option>
-            <option value="academic">Academic</option>
-            <option value="general">General</option>
-          </select>
-          <div className="grow" />
-          <Button kind="ink" disabled={!form.subjectId || !form.title.trim()} onClick={create}>Yaratish</Button>
-        </div>
-      </Card>
-      <Card>
-        <div className="row gap8 wrap">
-          <select value={exam} onChange={(e) => setExam(e.target.value)} style={{ width: 170 }}>
-            <option value="">Barcha imtihonlar</option>
-            <option value="sat">SAT</option>
-            <option value="ielts">IELTS</option>
-            <option value="milliy">Milliy sertifikat</option>
-          </select>
-          <select value={kind} onChange={(e) => setKind(e.target.value)} style={{ width: 170 }}>
-            <option value="">Barcha turlar</option>
-            {Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} style={{ width: 170 }}>
-            <option value="">Har qanday holat</option>
-            <option value="published">Nashr qilingan</option>
-            <option value="draft">Qoralama</option>
-          </select>
+      <PageHead
+        title="Testlar"
+        sub="Daraja testlari, to'liq mocklar va mavzu bo'yicha mashqlar"
+        actions={
+          <Button kind="ink" onClick={() => setCreating(true)}>
+            Yangi test
+          </Button>
+        }
+      />
+      <Card flush>
+        <div className="filters">
+          <Segmented
+            value={exam}
+            onChange={setExam}
+            aria-label="Imtihon"
+            options={[
+              { value: '', label: 'Hammasi' },
+              { value: 'sat', label: 'SAT', tone: 'sat' },
+              { value: 'ielts', label: 'IELTS', tone: 'ielts' },
+              { value: 'milliy', label: 'Milliy', tone: 'milliy' },
+            ]}
+          />
+          <Select value={kind} onChange={setKind} className="w180" aria-label="Turi" options={[{ value: '', label: 'Barcha turlar' }, ...Object.entries(KIND).map(([value, label]) => ({ value, label }))]} />
+          <Segmented
+            value={status}
+            onChange={setStatus}
+            aria-label="Holat"
+            options={[
+              { value: '', label: 'Har qanday' },
+              { value: 'published', label: 'Nashr' },
+              { value: 'draft', label: 'Qoralama' },
+            ]}
+          />
+          <span className="grow" />
+          <SearchInput value={q} onChange={setQ} placeholder="Nomi yoki fan bo'yicha" width={260} />
         </div>
         <Loadable state={list}>
-          {(rows) =>
-            rows.length === 0 ? <div className="empty">Test yo'q</div> : (
-              <div className="table-wrap mt">
-                <table>
-                  <thead><tr><th>Test</th><th>Fan</th><th>Turi</th><th>Savollar</th><th>Holat</th><th>Yechilgan</th><th>O'zgargan</th></tr></thead>
-                  <tbody>
-                    {rows.map((t) => (
-                      <tr key={t.id} className="click" onClick={() => nav(`/tests/${t.id}`)}>
-                        <td><b>{t.title}</b> {t.pro && <Badge tone="ink">Pro</Badge>}</td>
-                        <td><Badge tone={examTone(t.examCode)}>{t.examCode.toUpperCase()}</Badge> {t.subjectTitle}{t.variant ? ` · ${t.variant}` : ''}</td>
-                        <td>{KIND[t.kind]}</td>
-                        <td>{t.questionCount} · {t.minutes} daq</td>
-                        <td>{t.status === 'published' ? <Badge tone="ink">nashr</Badge> : <Badge>qoralama</Badge>}</td>
-                        <td>{t.attempts}</td>
-                        <td>{fmtDate(t.updatedAt)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )
-          }
+          {(rows) => {
+            const s = q.trim().toLowerCase();
+            const shown = s ? rows.filter((t) => `${t.title} ${t.subjectTitle}`.toLowerCase().includes(s)) : rows;
+            return shown.length === 0 ? (
+              <Empty
+                hint={rows.length ? "Filtr yoki qidiruvni o'zgartirib ko'ring." : "Birinchi testni yarating yoki Word/Excel fayldan import qiling."}
+                action={
+                  !rows.length && (
+                    <Button kind="ink" small onClick={() => setCreating(true)}>
+                      Yangi test
+                    </Button>
+                  )
+                }
+              >
+                {rows.length ? 'Hech narsa topilmadi' : "Hali test yo'q"}
+              </Empty>
+            ) : (
+              <Table maxH="calc(100vh - 260px)">
+                <thead>
+                  <tr>
+                    <th>Test</th>
+                    <th>Fan</th>
+                    <th>Turi</th>
+                    <th className="num">Savollar</th>
+                    <th>Holat</th>
+                    <th className="num">Yechilgan</th>
+                    <th>O'zgargan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((t) => (
+                    <tr key={t.id} className="click" tabIndex={0} onClick={() => nav(`/tests/${t.id}`)} onKeyDown={(e) => e.key === 'Enter' && nav(`/tests/${t.id}`)}>
+                      <td>
+                        <b>{t.title}</b> {t.pro && <Badge tone="ink">Pro</Badge>}
+                      </td>
+                      <td>
+                        <span className="cell-ex">
+                          <i className="dot" style={{ background: EXAM_COLOR[t.examCode] }} />
+                          {t.subjectTitle}
+                          {t.variant ? <span className="mut"> · {t.variant}</span> : ''}
+                        </span>
+                      </td>
+                      <td>{KIND[t.kind]}</td>
+                      <td className="num">
+                        {t.questionCount} <span className="mut">· {t.minutes} daq</span>
+                      </td>
+                      <td>{t.status === 'published' ? <Badge tone="ink">nashr</Badge> : <Badge>qoralama</Badge>}</td>
+                      <td className="num">{t.attempts}</td>
+                      <td className="mut">{fmtDate(t.updatedAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            );
+          }}
         </Loadable>
       </Card>
+      <NewTest open={creating} onClose={() => setCreating(false)} exams={exams.data ?? []} onCreated={(id) => nav(`/tests/${id}`)} />
     </>
+  );
+}
+
+function NewTest({ open, onClose, exams, onCreated }: { open: boolean; onClose: () => void; exams: AdminExam[]; onCreated: (id: string) => void }) {
+  const [form, setForm] = useState({ subjectId: '', kind: 'practice', title: '', minutes: 20, pro: false, variant: '' });
+  const subjects = exams.flatMap((e) => e.subjects.map((s) => ({ ...s, examTitle: e.title })));
+  const subject = subjects.find((s) => s.id === form.subjectId);
+  const ok = !!form.subjectId && !!form.title.trim();
+  const create = () =>
+    act(async () => {
+      const t = await api<AdminTestFull>('/tests', { body: { ...form, variant: subject?.examCode === 'ielts' ? form.variant || null : null } });
+      onCreated(t.id);
+    });
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Yangi test"
+      footer={
+        <>
+          <Button kind="well" onClick={onClose}>
+            Bekor qilish
+          </Button>
+          <Button kind="ink" disabled={!ok} onClick={() => void create()}>
+            Yaratish va ochish
+          </Button>
+        </>
+      }
+    >
+      <div className="stack14">
+        <Field label="Fan / bo'lim" group>
+          <Select
+            value={form.subjectId}
+            onChange={(v) => setForm({ ...form, subjectId: v })}
+            searchable
+            aria-label="Fan"
+            options={subjects.map((s) => ({ value: s.id, label: s.title, text: `${s.examTitle} ${s.title}`, hint: s.examTitle, dot: EXAM_COLOR[s.examCode] }))}
+            placeholder="Fanni tanlang"
+          />
+        </Field>
+        <Field label="Nomi">
+          <input data-autofocus value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Masalan: Algebra — mashq 1" />
+        </Field>
+        <Field label="Turi" group>
+          <Segmented value={form.kind} onChange={(v) => setForm({ ...form, kind: v })} aria-label="Turi" options={Object.entries(KIND).map(([value, label]) => ({ value, label }))} />
+        </Field>
+        <div className="row gap16 wrap">
+          <Field label="Vaqt" group>
+            <Stepper value={form.minutes} onChange={(v) => setForm({ ...form, minutes: v })} min={1} max={600} suffix="daqiqa" aria-label="Vaqt, daqiqa" />
+          </Field>
+          {subject?.examCode === 'ielts' && (
+            <Field label="IELTS turi" group>
+              <Segmented
+                value={form.variant}
+                onChange={(v) => setForm({ ...form, variant: v })}
+                aria-label="IELTS turi"
+                options={[
+                  { value: '', label: 'Ikkalasi' },
+                  { value: 'academic', label: 'Academic' },
+                  { value: 'general', label: 'General' },
+                ]}
+              />
+            </Field>
+          )}
+        </div>
+        <Toggle checked={form.pro} onChange={(v) => setForm({ ...form, pro: v })} label="Faqat Pro foydalanuvchilar uchun" />
+      </div>
+    </Modal>
   );
 }

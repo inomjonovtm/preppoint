@@ -1,39 +1,111 @@
 import { useState } from 'react';
 import type { AdminAiUsage } from '@marra/shared';
+import { MonthPicker } from '../controls';
 import { api } from '../api';
-import { Card, Loadable, fmtDate, useLoad } from '../ui';
+import { Card, Empty, Loadable, PageHead, Table, fmtDate, useLoad } from '../ui';
 
 export function AiUsagePage() {
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
   const s = useLoad(() => api<AdminAiUsage>('/ai/usage', { query: { month } }), [month]);
   return (
     <>
-      <div className="page-h">
-        <h1>AI baholash</h1>
-        <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} style={{ width: 180 }} />
-      </div>
+      <PageHead title="AI baholash" sub="Writing va Speaking baholash xarajati" actions={<MonthPicker value={month} onChange={setMonth} aria-label="Oy" />} />
       <Loadable state={s}>
-        {(d) => (
-          <>
-            <div className="grid4">
-              <div className="stat sat"><b>${d.total.toFixed(2)}</b><span>xarajat (chegara ${d.budget})</span></div>
-              <div className="stat"><b>{d.reviews.done}</b><span>baholandi</span></div>
-              <div className="stat"><b>{d.reviews.unavailable}</b><span>baholanmadi (tekin, limit, kalit)</span></div>
-              <div className="stat"><b>{d.reviews.failed}</b><span>xato · navbatda {d.reviews.queued}</span></div>
-            </div>
-            <Card title="Kunlar bo'yicha">
-              {d.byDay.length === 0 ? <div className="empty">Ma'lumot yo'q</div> : <table><tbody>{d.byDay.map((x) => <tr key={x.date}><td>{x.date}</td><td>{x.count} ta</td><td>${x.cost.toFixed(4)}</td></tr>)}</tbody></table>}
-            </Card>
-            <Card title="Oxirgi so'rovlar">
-              <div className="table-wrap">
-                <table>
-                  <thead><tr><th>Vaqt</th><th>Model</th><th>Token (kirish / chiqish)</th><th>Ovoz, s</th><th>Narx</th></tr></thead>
-                  <tbody>{d.rows.map((r) => <tr key={r.id}><td>{fmtDate(r.createdAt)}</td><td>{r.model}</td><td>{r.inputTokens} / {r.outputTokens}</td><td>{Math.round(r.sttSeconds)}</td><td>${r.costUsd.toFixed(4)}</td></tr>)}</tbody>
-                </table>
+        {(d) => {
+          const pct = d.budget ? Math.min(100, (d.total / d.budget) * 100) : 0;
+          const maxDay = Math.max(0.0001, ...d.byDay.map((x) => x.cost));
+          return (
+            <>
+              <div className="grid4">
+                <div className="stat stat-ink">
+                  <span>Xarajat</span>
+                  <b>${d.total.toFixed(2)}</b>
+                  <div className="meter meter-dark" role="meter" aria-valuemin={0} aria-valuemax={d.budget} aria-valuenow={d.total} aria-label="Byudjet">
+                    <i style={{ width: `${pct}%` }} className={pct > 85 ? 'is-hot' : ''} />
+                  </div>
+                  <em>chegara ${d.budget}</em>
+                </div>
+                <div className="stat">
+                  <span>Baholandi</span>
+                  <b>{d.reviews.done}</b>
+                </div>
+                <div className="stat">
+                  <span>Baholanmadi</span>
+                  <b>{d.reviews.unavailable}</b>
+                  <em>tekin, limit yoki kalit yo'q</em>
+                </div>
+                <div className="stat">
+                  <span>Xato</span>
+                  <b>{d.reviews.failed}</b>
+                  <em>navbatda {d.reviews.queued}</em>
+                </div>
               </div>
-            </Card>
-          </>
-        )}
+              <div className="grid2">
+                <Card title="Kunlar bo'yicha" flush>
+                  {d.byDay.length === 0 ? (
+                    <Empty>Bu oyda so'rov yo'q</Empty>
+                  ) : (
+                    <Table maxH={420}>
+                      <thead>
+                        <tr>
+                          <th>Kun</th>
+                          <th className="num">So'rov</th>
+                          <th>Narx</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {d.byDay.map((x) => (
+                          <tr key={x.date}>
+                            <td>{x.date}</td>
+                            <td className="num">{x.count}</td>
+                            <td>
+                              <div className="prog-c">
+                                <div className="meter">
+                                  <i style={{ width: `${(x.cost / maxDay) * 100}%` }} />
+                                </div>
+                                <span className="small">${x.cost.toFixed(4)}</span>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  )}
+                </Card>
+                <Card title="Oxirgi so'rovlar" flush>
+                  {d.rows.length === 0 ? (
+                    <Empty>So'rov yo'q</Empty>
+                  ) : (
+                    <Table maxH={420}>
+                      <thead>
+                        <tr>
+                          <th>Vaqt</th>
+                          <th>Model</th>
+                          <th className="num">Token</th>
+                          <th className="num">Ovoz</th>
+                          <th className="num">Narx</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {d.rows.map((r) => (
+                          <tr key={r.id}>
+                            <td className="mut">{fmtDate(r.createdAt)}</td>
+                            <td className="small">{r.model}</td>
+                            <td className="num small">
+                              {r.inputTokens} / {r.outputTokens}
+                            </td>
+                            <td className="num">{Math.round(r.sttSeconds)} s</td>
+                            <td className="num">${r.costUsd.toFixed(4)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  )}
+                </Card>
+              </div>
+            </>
+          );
+        }}
       </Loadable>
     </>
   );

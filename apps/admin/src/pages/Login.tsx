@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
-import { Button, Card, Field } from '../ui';
+import { Button, Field } from '../ui';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -26,28 +26,40 @@ export function LoginPage() {
   };
   return (
     <div className="login">
-      <Card>
-        <form className="stack" onSubmit={submit}>
-          <h1>
-            marra<span style={{ color: 'var(--sat)' }}>.</span> admin
-          </h1>
-          <Field label="Email">
-            <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+      <div className="login-art" aria-hidden="true">
+        <div className="la la-sat">SAT</div>
+        <div className="la la-ielts">IELTS</div>
+        <div className="la la-mil">Milliy sertifikat</div>
+      </div>
+      <form className="login-card" onSubmit={submit}>
+        <div className="logo logo-dark">
+          marra<span>.</span>
+          <small>admin</small>
+        </div>
+        <div>
+          <h1>Kirish</h1>
+          <p className="mut">Kontent, foydalanuvchilar va to'lovlarni boshqarish</p>
+        </div>
+        <Field label="Email">
+          <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+        </Field>
+        <Field label="Parol">
+          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        </Field>
+        {needTotp && (
+          <Field label="2FA kodi" hint="Autentifikator ilovasidagi 6 xonali kod">
+            <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={totp} onChange={(e) => setTotp(e.target.value.replace(/\D/g, ''))} className="otp" />
           </Field>
-          <Field label="Parol">
-            <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-          </Field>
-          {needTotp && (
-            <Field label="2FA kodi">
-              <input inputMode="numeric" maxLength={6} value={totp} onChange={(e) => setTotp(e.target.value.replace(/\D/g, ''))} />
-            </Field>
-          )}
-          {err && <div className="alert">{err}</div>}
-          <Button type="submit" kind="ink" disabled={busy}>
-            Kirish
-          </Button>
-        </form>
-      </Card>
+        )}
+        {err && (
+          <div className="alert" role="alert">
+            {err}
+          </div>
+        )}
+        <Button type="submit" kind="ink" disabled={busy} className="btn-block">
+          {busy ? 'Tekshirilmoqda…' : 'Kirish'}
+        </Button>
+      </form>
     </div>
   );
 }

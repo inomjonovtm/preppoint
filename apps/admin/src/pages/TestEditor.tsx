@@ -1,134 +1,95 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import type { AdminExam, AdminQuestion, AdminSection, AdminTestFull } from '@marra/shared';
-import { ApiError, api, fileToBase64 } from '../api';
-import { Badge, Button, Card, Field, Rich, Spinner, act, examTone, toast, useLoad } from '../ui';
+import type { AdminExam, AdminTestFull, QuestionType } from '@marra/shared';
+import { confirmDialog } from '../controls';
+import { ApiError, api } from '../api';
+import { leave } from '../guard';
+import { Button, EXAM_TITLE, Spinner, toast, useLoad } from '../ui';
+import { BlockCanvas, QuestionCanvas, TestCanvas } from './editor/Canvas';
+import { blankQuestion, blankSection, changeType, cloneQuestion, keyed, qIssues, strip, testIssues, TYPE_LABEL, type EQ, type ES, type ET } from './editor/model';
+import { Outline } from './editor/Outline';
+import { Side } from './editor/Side';
+import type { DropTarget, Ed, Sel } from './editor/types';
 
-const TYPES: Record<string, string> = { single: 'Bitta javob', multi: "Bir nechta javob", tfng: 'True / False / Not Given', ynng: 'Yes / No / Not Given', short: 'Qisqa javob (matn yoki son)', matching: 'Moslashtirish', writing: 'Writing (AI baholaydi)', speaking: 'Speaking (AI baholaydi)' };
-const LETTERS = 'abcdefghij';
-const SCORE_KEYS: Record<string, string[]> = { sat: ['math', 'rw'], ielts: ['listening', 'reading', 'writing', 'speaking'], milliy: [] };
+/** Taqqoslash uchun: holat (nashr) maydoni hisobga olinmaydi. */
+const snap = (t: ET) => {
+  const { status: _s, ...rest } = strip(t);
+  return JSON.stringify(rest);
+};
 
-const tableToText = (t: { raw: number; scaled: number }[]) => t.map((r) => `${r.raw}:${r.scaled}`).join('\n');
-function textToTable(s: string): { raw: number; scaled: number }[] | null {
-  const rows = s.split(/\n+/).map((l) => l.trim()).filter(Boolean);
-  const out: { raw: number; scaled: number }[] = [];
-  for (const l of rows) {
-    const m = /^(\d+)\s*[:=,;\t ]\s*(\d+(?:\.\d+)?)$/.exec(l);
-    if (!m) return null;
-    out.push({ raw: Number(m[1]), scaled: Number(m[2]) });
-  }
-  return out;
-}
-
-async function upload(file: File): Promise<string> {
-  const r = await api<{ id: string }>('/media', { body: { mime: file.type, data: await fileToBase64(file) } });
-  return r.id;
-}
-
-function QuestionEditor({ q, n, topics, onChange, onRemove, onMove }: { q: AdminQuestion; n: number; topics: { id: string; title: string }[]; onChange: (q: AdminQuestion) => void; onRemove: () => void; onMove: (d: -1 | 1) => void }) {
-  const set = (p: Partial<AdminQuestion>) => onChange({ ...q, ...p });
-  const opts = Array.isArray(q.options) ? (q.options as string[]) : [];
-  const choice = q.type === 'single' || q.type === 'multi';
-  return (
-    <div className="q">
-      <div className="q-h">
-        <span className="q-n">{n}</span>
-        <select value={q.type} onChange={(e) => set({ type: e.target.value, correct: null, options: ['single', 'multi'].includes(e.target.value) ? (opts.length ? opts : ['', '']) : e.target.value === 'matching' ? { left: [''], right: [''] } : e.target.value === 'writing' ? { task: 2 } : [] })} style={{ width: 240 }}>
-          {Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <select value={q.topicId ?? ''} onChange={(e) => set({ topicId: e.target.value || null })} style={{ width: 240 }}>
-          <option value="">Mavzu: —</option>
-          {topics.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-        </select>
-        <input type="number" min={1} max={10} value={q.points} onChange={(e) => set({ points: Number(e.target.value) || 1 })} style={{ width: 70 }} title="Ball" />
-        <div className="grow" />
-        <Button small kind="ghost" onClick={() => onMove(-1)}>Yuqoriga</Button>
-        <Button small kind="ghost" onClick={() => onMove(1)}>Pastga</Button>
-        <Button small kind="danger" onClick={onRemove}>O'chirish</Button>
-      </div>
-      <Field label="Savol matni" hint="**qalin**, *kursiv*, formula: $x^2+1$ yoki $$\frac{a}{b}$$">
-        <textarea value={q.prompt} onChange={(e) => set({ prompt: e.target.value })} />
-      </Field>
-      {q.prompt && <div className="preview"><Rich text={q.prompt} /></div>}
-      <div className="row gap8">
-        <label className="small">
-          Rasm: <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" style={{ width: 'auto', border: 0 }} onChange={async (e) => { const f = e.target.files?.[0]; if (f) await act(async () => set({ mediaId: await upload(f) }), 'Rasm yuklandi'); }} />
-        </label>
-        {q.mediaId && (<><img src={`/api/media/${q.mediaId}`} alt="" style={{ maxHeight: 60, borderRadius: 8 }} /><Button small kind="ghost" onClick={() => set({ mediaId: null })}>Rasmni olib tashlash</Button></>)}
-      </div>
-
-      {choice && (
-        <div className="stack" style={{ gap: 8 }}>
-          {opts.map((o, i) => {
-            const L = LETTERS[i];
-            const checked = q.type === 'single' ? q.correct === L : Array.isArray(q.correct) && (q.correct as string[]).includes(L);
-            return (
-              <div key={i} className="opt">
-                <input type={q.type === 'single' ? 'radio' : 'checkbox'} checked={checked} onChange={() => set({ correct: q.type === 'single' ? L : checked ? ((q.correct as string[]) ?? []).filter((x) => x !== L) : [...(Array.isArray(q.correct) ? (q.correct as string[]) : []), L].sort() })} title="To'g'ri javob" />
-                <span className="l">{L.toUpperCase()}</span>
-                <input value={o} onChange={(e) => set({ options: opts.map((x, j) => (j === i ? e.target.value : x)) })} />
-                <Button small kind="ghost" disabled={opts.length <= 2} onClick={() => set({ options: opts.filter((_, j) => j !== i), correct: null })}>×</Button>
-              </div>
-            );
-          })}
-          {opts.length < 10 && <Button small kind="ghost" onClick={() => set({ options: [...opts, ''] })}>Variant qo'shish</Button>}
-        </div>
-      )}
-      {q.type === 'tfng' && (
-        <select value={String(q.correct ?? '')} onChange={(e) => set({ correct: e.target.value })} style={{ width: 240 }}>
-          <option value="">To'g'ri javob…</option><option value="true">True</option><option value="false">False</option><option value="not_given">Not Given</option>
-        </select>
-      )}
-      {q.type === 'ynng' && (
-        <select value={String(q.correct ?? '')} onChange={(e) => set({ correct: e.target.value })} style={{ width: 240 }}>
-          <option value="">To'g'ri javob…</option><option value="yes">Yes</option><option value="no">No</option><option value="not_given">Not Given</option>
-        </select>
-      )}
-      {q.type === 'short' && (
-        <Field label="To'g'ri javob" hint="Bir nechta to'g'ri variant bo'lsa | bilan: colour|color. Son javoblarda 0.5 = 1/2 = .5 teng hisoblanadi">
-          <input value={Array.isArray(q.correct) ? (q.correct as string[]).join('|') : String(q.correct ?? '')} onChange={(e) => set({ correct: e.target.value.includes('|') ? e.target.value.split('|').map((x) => x.trim()) : e.target.value })} />
-        </Field>
-      )}
-      {q.type === 'matching' && (
-        <Field label="Moslashtirish (JSON)" hint='Variantlar: {"left":["1. …","2. …"],"right":["A …","B …"]}; javob: {"1":"B","2":"A"}'>
-          <div className="grid2">
-            <textarea defaultValue={JSON.stringify(q.options ?? { left: [], right: [] }, null, 1)} onBlur={(e) => { try { set({ options: JSON.parse(e.target.value) }); } catch { toast.error("Variantlar JSON noto'g'ri"); } }} style={{ fontFamily: 'monospace', fontSize: 12 }} />
-            <textarea defaultValue={JSON.stringify(q.correct ?? {}, null, 1)} onBlur={(e) => { try { set({ correct: JSON.parse(e.target.value) }); } catch { toast.error("Javob JSON noto'g'ri"); } }} style={{ fontFamily: 'monospace', fontSize: 12 }} />
-          </div>
-        </Field>
-      )}
-      {q.type === 'writing' && (
-        <select value={String((q.options as { task?: number })?.task ?? 2)} onChange={(e) => set({ options: { task: Number(e.target.value) } })} style={{ width: 240 }}>
-          <option value="1">Task 1 (kamida 150 so'z)</option><option value="2">Task 2 (kamida 250 so'z)</option>
-        </select>
-      )}
-      <Field label="Izoh (Pro foydalanuvchilarga natijada ko'rinadi)">
-        <textarea value={q.explanation} onChange={(e) => set({ explanation: e.target.value })} style={{ minHeight: 60 }} />
-      </Field>
-    </div>
-  );
-}
-
+/**
+ * Test muharriri — uch panel: chapda savollar (bloklar bo'yicha, holat nuqtasi bilan), o'rtada savolning o'zi,
+ * o'ngda sozlamalar va nashrga tayyorlik. Butun daraxt PUT /tests/:id bilan saqlanadi.
+ */
 export function TestEditorPage() {
   const { id } = useParams();
   const nav = useNavigate();
-  const [t, setT] = useState<AdminTestFull | null>(null);
-  const [errs, setErrs] = useState<string[]>([]);
+  const [t, setT] = useState<ET | null>(null);
+  const [saved, setSaved] = useState('');
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [serverErrs, setServerErrs] = useState<string[]>([]);
+  const [sel, setSel] = useState<Sel>({ kind: 'test' });
   const exams = useLoad(() => api<AdminExam[]>('/exams'));
-  useEffect(() => {
-    api<AdminTestFull>(`/tests/${id}`).then(setT).catch((e) => toast.error(e));
-  }, [id]);
-  if (!t) return <Spinner />;
-  const subject = exams.data?.flatMap((e) => e.subjects).find((s) => s.id === t.subjectId);
-  const topics = subject?.topics ?? [];
-  const setSec = (i: number, p: Partial<AdminSection>) => setT({ ...t, sections: t.sections.map((s, j) => (j === i ? { ...s, ...p } : s)) });
-  const count = t.sections.reduce((s, x) => s + x.questions.length, 0);
 
-  const save = async () => {
+  useEffect(() => {
+    api<AdminTestFull>(`/tests/${id}`)
+      .then((full) => {
+        const k = keyed(full);
+        setT(k);
+        setSaved(snap(k));
+        const first = k.sections.find((s) => s.questions.length)?.questions[0];
+        setSel(first ? { kind: 'q', k: first._k } : { kind: 'test' });
+      })
+      .catch((e: Error) => setLoadErr(e.message));
+  }, [id]);
+
+  const cur = useMemo(() => (t ? snap(t) : ''), [t]);
+  const dirty = !!t && cur !== saved;
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+  const tRef = useRef(t);
+  tRef.current = t;
+
+  // Chiqishdan oldin ogohlantirish.
+  useEffect(() => {
+    leave.dirty = () => dirtyRef.current;
+    const before = (e: BeforeUnloadEvent) => {
+      if (!dirtyRef.current) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', before);
+    return () => {
+      leave.dirty = () => false;
+      window.removeEventListener('beforeunload', before);
+    };
+  }, []);
+
+  const save = useCallback(async (): Promise<boolean> => {
+    const sent = tRef.current;
+    if (!sent) return false;
     setSaving(true);
     try {
-      setT(await api<AdminTestFull>(`/tests/${t.id}`, { method: 'PUT', body: t }));
+      const res = await api<AdminTestFull>(`/tests/${sent.id}`, { method: 'PUT', body: strip(sent) });
+      const fresh = keyed(res, sent);
+      const now = tRef.current;
+      if (!now || snap(now) === snap(sent)) {
+        setT({ ...fresh, status: now?.status ?? fresh.status });
+        setSaved(snap(fresh));
+      } else {
+        // Saqlash davomida o'zgartirildi: yangi id'lar qo'shiladi, keyingi o'zgarishlar «saqlanmagan» bo'lib qoladi.
+        const ids = new Map<string, string>();
+        fresh.sections.forEach((s) => {
+          if (s.id) ids.set(s._k, s.id);
+          s.questions.forEach((q) => q.id && ids.set(q._k, q.id));
+        });
+        setT((x) => (x ? { ...x, sections: x.sections.map((s) => ({ ...s, id: s.id ?? ids.get(s._k), questions: s.questions.map((q) => ({ ...q, id: q.id ?? ids.get(q._k) })) })) } : x));
+        setSaved(snap(fresh));
+      }
+      setSavedAt(Date.now());
+      setServerErrs([]);
       toast.ok('Saqlandi');
       return true;
     } catch (e) {
@@ -137,121 +98,237 @@ export function TestEditorPage() {
     } finally {
       setSaving(false);
     }
-  };
-  const publish = async () => {
-    if (!(await save())) return;
-    try {
-      await api(`/tests/${t.id}/publish`, { body: {} });
-      setErrs([]);
-      setT({ ...t, status: 'published' });
-      toast.ok('Nashr qilindi');
-    } catch (e) {
-      setErrs(e instanceof ApiError && Array.isArray(e.details) ? (e.details as string[]) : [(e as Error).message]);
-    }
-  };
+  }, []);
 
-  let n = 0;
-  return (
-    <>
-      <div className="page-h">
-        <div>
-          <h1>{t.title || 'Test'}</h1>
-          <div className="row gap8 mt">
-            <Badge tone={examTone(t.examCode)}>{t.examCode.toUpperCase()}</Badge>
-            <span className="mut small">{subject?.title} · {count} savol</span>
-            {t.status === 'published' ? <Badge tone="ink">nashr qilingan</Badge> : <Badge>qoralama</Badge>}
-          </div>
-        </div>
-        <div className="row gap8">
-          <Button kind="danger" onClick={() => act(() => api(`/tests/${t.id}`, { method: 'DELETE' }), "O'chirildi", "Test o'chirilsinmi?").then((ok) => ok && nav('/tests'))}>O'chirish</Button>
-          {t.status === 'published' && <Button kind="ghost" onClick={() => act(() => api(`/tests/${t.id}/unpublish`, { body: {} }), 'Nashrdan olindi').then((ok) => ok && setT({ ...t, status: 'draft' }))}>Nashrdan olish</Button>}
-          <Button kind="ghost" disabled={saving} onClick={save}>Saqlash</Button>
-          <Button kind="ink" disabled={saving} onClick={publish}>Saqlash va nashr qilish</Button>
-        </div>
+  // Ctrl+S
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (dirtyRef.current) void save();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [save]);
+
+  const issues = useMemo(() => (t ? testIssues(t) : []), [t]);
+  const numOf = useMemo(() => {
+    const m = new Map<string, number>();
+    let n = 0;
+    t?.sections.forEach((s) => s.questions.forEach((q) => m.set(q._k, ++n)));
+    return m;
+  }, [t]);
+
+  if (loadErr)
+    return (
+      <div className="main-pad">
+        <div className="alert">{loadErr}</div>
+        <Button kind="ghost" className="mt" onClick={() => nav('/tests')}>
+          Testlarga qaytish
+        </Button>
       </div>
-      {errs.length > 0 && (
-        <div className="alert">
-          Nashr qilib bo'lmaydi:
-          <ul>{errs.map((e) => <li key={e}>{e}</li>)}</ul>
-        </div>
-      )}
-      <Card title="Asosiy">
-        <div className="grid4">
-          <Field label="Nomi"><input value={t.title} onChange={(e) => setT({ ...t, title: e.target.value })} /></Field>
-          <Field label="Turi">
-            <select value={t.kind} onChange={(e) => setT({ ...t, kind: e.target.value })}>
-              <option value="diagnostic">Daraja testi</option><option value="mock">To'liq mock</option><option value="practice">Mashq</option>
-            </select>
-          </Field>
-          <Field label="Vaqt (daqiqa)" hint="Bo'limlarga vaqt berilsa — ularning yig'indisi"><input type="number" min={1} max={600} value={t.minutes} onChange={(e) => setT({ ...t, minutes: Number(e.target.value) })} /></Field>
-          <Field label="Mashq mavzusi" hint="Reja mashqlari shu bo'yicha tanlanadi">
-            <select value={t.topicId ?? ''} onChange={(e) => setT({ ...t, topicId: e.target.value || null })}>
-              <option value="">—</option>
-              {topics.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
-            </select>
-          </Field>
-        </div>
-        <div className="row gap12 mt">
-          <label className="row gap8"><input type="checkbox" checked={t.pro} onChange={(e) => setT({ ...t, pro: e.target.checked })} /> Faqat Pro</label>
-          {t.examCode === 'ielts' && (
-            <select value={t.variant ?? ''} onChange={(e) => setT({ ...t, variant: e.target.value || null })} style={{ width: 220 }}>
-              <option value="">Academic va General</option><option value="academic">Academic</option><option value="general">General</option>
-            </select>
-          )}
-        </div>
-        <Field label="Umumiy ball jadvali (xom ball:shkala, har qatorda)" hint="Bo'limda alohida jadval bo'lmasa shu ishlatiladi. Bo'sh — foiz (Milliy) yoki chiziqli shkala">
-          <textarea defaultValue={tableToText(t.scoreTable)} onBlur={(e) => { const v = textToTable(e.target.value); if (v) setT({ ...t, scoreTable: v }); else toast.error("Jadval: har qatorda «xom:shkala», masalan 20:560"); }} style={{ fontFamily: 'monospace', fontSize: 13 }} />
-        </Field>
-      </Card>
+    );
+  if (!t) return <Spinner />;
 
-      {t.sections.map((s, si) => (
-        <Card key={s.id ?? `new${si}`} title={`${si + 1}-bo'lim`} actions={t.sections.length > 1 ? <Button small kind="danger" onClick={() => setT({ ...t, sections: t.sections.filter((_, j) => j !== si) })}>Bo'limni o'chirish</Button> : undefined}>
-          <div className="grid3">
-            <Field label="Nomi"><input value={s.title} onChange={(e) => setSec(si, { title: e.target.value })} /></Field>
-            <Field label="Vaqt (daqiqa, ixtiyoriy)"><input type="number" min={1} value={s.minutes ?? ''} onChange={(e) => setSec(si, { minutes: e.target.value ? Number(e.target.value) : null })} /></Field>
-            <Field label="Ball kaliti">
-              <select value={s.scoreKey ?? ''} onChange={(e) => setSec(si, { scoreKey: e.target.value || null })}>
-                <option value="">—</option>
-                {SCORE_KEYS[t.examCode]?.map((k) => <option key={k} value={k}>{k}</option>)}
-              </select>
-            </Field>
-          </div>
-          <div className="grid2 mt">
-            <Field label="Matn (Reading passage) sarlavhasi"><input value={s.passage?.title ?? ''} onChange={(e) => setSec(si, { passage: { title: e.target.value, body: s.passage?.body ?? '' } })} /></Field>
-            <Field label="Bo'lim ball jadvali (xom:shkala)">
-              <textarea defaultValue={tableToText(s.scoreTable)} onBlur={(e) => { const v = textToTable(e.target.value); if (v) setSec(si, { scoreTable: v }); else toast.error("Jadval formati noto'g'ri"); }} style={{ fontFamily: 'monospace', fontSize: 13, minHeight: 60 }} />
-            </Field>
-          </div>
-          <Field label="Matn (passage)"><textarea value={s.passage?.body ?? ''} onChange={(e) => setSec(si, { passage: { title: s.passage?.title ?? '', body: e.target.value } })} style={{ minHeight: s.passage?.body ? 180 : 60 }} /></Field>
-          <div className="row gap8 mt">
-            <label className="small">Audio (Listening): <input type="file" accept="audio/mpeg,audio/ogg,audio/mp4,audio/webm" style={{ width: 'auto', border: 0 }} onChange={async (e) => { const f = e.target.files?.[0]; if (f) await act(async () => setSec(si, { audioMediaId: await upload(f) }), 'Audio yuklandi'); }} /></label>
-            {s.audioMediaId && (<><audio controls src={`/api/media/${s.audioMediaId}`} /><Button small kind="ghost" onClick={() => setSec(si, { audioMediaId: null })}>Olib tashlash</Button></>)}
-          </div>
-          <div className="stack mt">
-            {s.questions.map((q, qi) => (
-              <QuestionEditor
-                key={q.id ?? `n${si}-${qi}`}
-                q={q}
-                n={++n}
-                topics={topics}
-                onChange={(nq) => setSec(si, { questions: s.questions.map((x, j) => (j === qi ? nq : x)) })}
-                onRemove={() => setSec(si, { questions: s.questions.filter((_, j) => j !== qi) })}
-                onMove={(d) => {
-                  const arr = [...s.questions];
-                  const k = qi + d;
-                  if (k < 0 || k >= arr.length) return;
-                  [arr[qi], arr[k]] = [arr[k], arr[qi]];
-                  setSec(si, { questions: arr });
-                }}
-              />
-            ))}
-            <div className="row gap8">
-              <Button kind="ghost" onClick={() => setSec(si, { questions: [...s.questions, { type: 'single', prompt: '', options: ['', '', '', ''], correct: null, explanation: '', topicId: t.topicId, mediaId: null, points: 1 }] })}>Savol qo'shish</Button>
-            </div>
-          </div>
-        </Card>
-      ))}
-      <Button kind="ghost" onClick={() => setT({ ...t, sections: [...t.sections, { title: `${t.sections.length + 1}-bo'lim`, minutes: null, scoreKey: null, scoreTable: [], audioMediaId: null, passage: null, questions: [] }] })}>Bo'lim qo'shish</Button>
-    </>
+  const subject = exams.data?.flatMap((e) => e.subjects).find((s) => s.id === t.subjectId);
+  const topics = subject?.topics ?? [];
+
+  // ── Holatni o'zgartirish yordamchilari ──
+  const mut = (fn: (t: ET) => ET) => setT((x) => (x ? fn(x) : x));
+  const mapSecs = (fn: (s: ES, si: number) => ES) => mut((x) => ({ ...x, sections: x.sections.map(fn) }));
+  const findQ = (k: string, x: ET = t) => {
+    for (const [si, s] of x.sections.entries()) {
+      const qi = s.questions.findIndex((q) => q._k === k);
+      if (qi >= 0) return { si, qi, s, q: s.questions[qi] };
+    }
+    return null;
+  };
+  const setQ = (k: string, p: Partial<EQ>) => mapSecs((s) => (s.questions.some((q) => q._k === k) ? { ...s, questions: s.questions.map((q) => (q._k === k ? { ...q, ...p } : q)) } : s));
+  const insertQ = (sk: string, at: number, q: EQ) => mapSecs((s) => (s._k === sk ? { ...s, questions: [...s.questions.slice(0, at), q, ...s.questions.slice(at)] } : s));
+  const removeQ = (x: ET, k: string): ET => ({ ...x, sections: x.sections.map((s) => ({ ...s, questions: s.questions.filter((q) => q._k !== k) })) });
+  const select = (s: Sel) => {
+    setSel(s);
+    requestAnimationFrame(() => document.querySelector('.ed-cv')?.scrollTo({ top: 0 }));
+  };
+
+  const currentSk = () => {
+    if (sel.kind === 'block') return sel.k;
+    if (sel.kind === 'q') return findQ(sel.k)?.s._k;
+    return t.sections[t.sections.length - 1]?._k;
+  };
+
+  const ed: Ed = {
+    t,
+    topics,
+    examTitle: EXAM_TITLE[t.examCode] ?? t.examCode,
+    subjectTitle: subject?.title ?? '…',
+    sel,
+    select,
+    numOf,
+    issues,
+    serverErrs,
+    qStatus: (k) => {
+      const q = findQ(k)?.q;
+      if (!q) return 'ok';
+      const i = qIssues(q);
+      return i.block.length ? 'warn' : i.soft.length ? 'soft' : 'ok';
+    },
+    findQ: (k) => findQ(k),
+    setTest: (p) => mut((x) => ({ ...x, ...p })),
+    setSec: (k, p) => mapSecs((s) => (s._k === k ? { ...s, ...p } : s)),
+    setQ,
+    setType: (k, type) => {
+      const f = findQ(k);
+      if (!f || f.q.type === type) return;
+      const before = f.q;
+      const next = changeType(before, type);
+      setQ(k, next);
+      const had = Array.isArray(before.options) ? (before.options as unknown[]).some((o) => String(o).trim()) : !!before.options && JSON.stringify(before.options) !== '{}';
+      if (had && JSON.stringify(before.options) !== JSON.stringify(next.options)) toast.undo(`Turi «${TYPE_LABEL[type]}» ga o'zgardi`, () => setQ(k, before));
+    },
+    addQ: (sk, type: QuestionType = 'single') => {
+      const target = sk ?? currentSk() ?? t.sections[0]._k;
+      const s = t.sections.find((x) => x._k === target)!;
+      const after = sel.kind === 'q' && !sk ? findQ(sel.k) : null;
+      const at = after && after.s._k === target ? after.qi + 1 : s.questions.length;
+      const prevQ = after?.q ?? s.questions[s.questions.length - 1];
+      const q = blankQuestion(type, prevQ?.topicId ?? t.topicId);
+      if (prevQ && prevQ.type === type && (type === 'single' || type === 'multi') && Array.isArray(prevQ.options)) q.options = Array.from({ length: Math.max(2, prevQ.options.length) }, () => '');
+      insertQ(target, at, q);
+      select({ kind: 'q', k: q._k });
+      setTimeout(() => (document.querySelector('.cv-body .rf-ta') as HTMLTextAreaElement | null)?.focus(), 30);
+    },
+    dupQ: (k) => {
+      const f = findQ(k);
+      if (!f) return;
+      const c = cloneQuestion(f.q);
+      insertQ(f.s._k, f.qi + 1, c);
+      select({ kind: 'q', k: c._k });
+      toast.ok(`${numOf.get(k)}-savol nusxalandi`);
+    },
+    delQ: (k) => {
+      const f = findQ(k);
+      if (!f) return;
+      const n = numOf.get(k);
+      const neighbour = f.s.questions[f.qi + 1] ?? f.s.questions[f.qi - 1];
+      mut((x) => removeQ(x, k));
+      setSel(neighbour ? { kind: 'q', k: neighbour._k } : { kind: 'block', k: f.s._k });
+      toast.undo(`${n}-savol o'chirildi`, () => {
+        mut((x) => ({ ...x, sections: x.sections.map((s) => (s._k === f.s._k ? { ...s, questions: [...s.questions.slice(0, f.qi), f.q, ...s.questions.slice(f.qi)] } : s)) }));
+        setSel({ kind: 'q', k });
+      });
+    },
+    moveQ: (k, d) =>
+      mut((x) => {
+        const f = findQ(k, x);
+        if (!f) return x;
+        const secs = x.sections.map((s) => ({ ...s, questions: [...s.questions] }));
+        const arr = secs[f.si].questions;
+        const j = f.qi + d;
+        if (j >= 0 && j < arr.length) {
+          [arr[f.qi], arr[j]] = [arr[j], arr[f.qi]];
+        } else {
+          // Blok chegarasida — qo'shni blokka o'tadi.
+          const ns = f.si + d;
+          if (ns < 0 || ns >= secs.length) return x;
+          arr.splice(f.qi, 1);
+          if (d < 0) secs[ns].questions.push(f.q);
+          else secs[ns].questions.unshift(f.q);
+        }
+        return { ...x, sections: secs };
+      }),
+    dropQ: (k, to: DropTarget) =>
+      mut((x) => {
+        const f = findQ(k, x);
+        if (!f || to.qk === k) return x;
+        const without = removeQ(x, k);
+        return {
+          ...without,
+          sections: without.sections.map((s) => {
+            if (s._k !== to.sk) return s;
+            const i = to.qk ? s.questions.findIndex((q) => q._k === to.qk) : -1;
+            const at = to.pos === 'start' || i < 0 ? 0 : to.pos === 'before' ? i : i + 1;
+            return { ...s, questions: [...s.questions.slice(0, at), f.q, ...s.questions.slice(at)] };
+          }),
+        };
+      }),
+    addS: () => {
+      const s = blankSection(t.sections.length + 1);
+      mut((x) => ({ ...x, sections: [...x.sections, s] }));
+      select({ kind: 'block', k: s._k });
+    },
+    delS: (k) => {
+      const si = t.sections.findIndex((s) => s._k === k);
+      if (si < 0) return;
+      if (t.sections.length <= 1) return toast.error("Testda kamida bitta blok bo'lishi kerak");
+      const s = t.sections[si];
+      mut((x) => ({ ...x, sections: x.sections.filter((y) => y._k !== k) }));
+      setSel({ kind: 'test' });
+      toast.undo(`«${s.title}» bloki${s.questions.length ? ` (${s.questions.length} savol)` : ''} o'chirildi`, () => {
+        mut((x) => ({ ...x, sections: [...x.sections.slice(0, si), s, ...x.sections.slice(si)] }));
+        setSel({ kind: 'block', k });
+      });
+    },
+    moveS: (k, d) =>
+      mut((x) => {
+        const i = x.sections.findIndex((s) => s._k === k);
+        const j = i + d;
+        if (i < 0 || j < 0 || j >= x.sections.length) return x;
+        const secs = [...x.sections];
+        [secs[i], secs[j]] = [secs[j], secs[i]];
+        return { ...x, sections: secs };
+      }),
+    save,
+    publish: async () => {
+      if (dirtyRef.current && !(await save())) return;
+      try {
+        await api(`/tests/${t.id}/publish`, { body: {} });
+        setServerErrs([]);
+        mut((x) => ({ ...x, status: 'published' }));
+        toast.ok('Nashr qilindi');
+      } catch (e) {
+        setServerErrs(e instanceof ApiError && Array.isArray(e.details) ? (e.details as string[]) : [(e as Error).message]);
+        toast.error(e);
+      }
+    },
+    unpublish: async () => {
+      try {
+        await api(`/tests/${t.id}/unpublish`, { body: {} });
+        mut((x) => ({ ...x, status: 'draft' }));
+        toast.ok("Nashrdan olindi — o'quvchilarga ko'rinmaydi");
+      } catch (e) {
+        toast.error(e);
+      }
+    },
+    remove: async () => {
+      if (!(await confirmDialog({ title: `«${t.title}» o'chirilsinmi?`, text: "Test, uning bloklari va savollari butunlay o'chadi. Buni qaytarib bo'lmaydi.", ok: "O'chirish", danger: true }))) return;
+      try {
+        await api(`/tests/${t.id}`, { method: 'DELETE' });
+        leave.dirty = () => false;
+        dirtyRef.current = false;
+        toast.ok("Test o'chirildi");
+        nav('/tests');
+      } catch (e) {
+        toast.error(e);
+      }
+    },
+    saving,
+    dirty,
+    savedAt,
+  };
+
+  // Tanlangan savol/blok yo'qolgan bo'lsa — test sozlamalari ko'rsatiladi.
+  const selValid = sel.kind === 'test' || (sel.kind === 'q' ? !!findQ(sel.k) : t.sections.some((s) => s._k === sel.k));
+  const view: Ed = selValid ? ed : { ...ed, sel: { kind: 'test' } };
+
+  return (
+    <div className="ed">
+      <Outline ed={view} />
+      <div className="ed-cv">
+        {view.sel.kind === 'q' ? <QuestionCanvas key={view.sel.k} ed={view} k={view.sel.k} /> : view.sel.kind === 'block' ? <BlockCanvas key={view.sel.k} ed={view} k={view.sel.k} /> : <TestCanvas ed={view} />}
+      </div>
+      <Side ed={view} />
+    </div>
   );
 }

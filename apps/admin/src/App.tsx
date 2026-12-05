@@ -1,7 +1,10 @@
-import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { AdminPermission } from '@marra/shared';
 import { useAuth } from './auth';
-import { Button, Spinner } from './ui';
+import { Modal } from './controls';
+import { canLeave, leave, leaveTo } from './guard';
+import { Empty, Spinner } from './ui';
 import { LoginPage } from './pages/Login';
 import { DashboardPage } from './pages/Dashboard';
 import { UsersPage } from './pages/Users';
@@ -19,10 +22,10 @@ import { AdminsPage } from './pages/Admins';
 import { AuditPage } from './pages/Audit';
 
 const NAV: { sec: string; items: { to: string; label: string; perm: AdminPermission }[] }[] = [
-  { sec: 'Umumiy', items: [{ to: '/dashboard', label: 'Dashboard', perm: 'analytics.read' }] },
   {
-    sec: 'Foydalanuvchilar',
+    sec: '',
     items: [
+      { to: '/dashboard', label: 'Dashboard', perm: 'analytics.read' },
       { to: '/users', label: 'Foydalanuvchilar', perm: 'users.read' },
       { to: '/payments', label: "To'lovlar", perm: 'users.read' },
     ],
@@ -47,38 +50,84 @@ const NAV: { sec: string; items: { to: string; label: string; perm: AdminPermiss
     ],
   },
 ];
+const ROLE: Record<string, string> = { owner: 'egasi', content: 'kontent', support: "qo'llab-quvvatlash" };
 
-function Layout() {
+function SideNav({ onGo }: { onGo?: () => void }) {
   const { me, can, logout } = useAuth();
+  const nav = useNavigate();
   return (
-    <div className="shell">
-      <nav className="side">
-        <div className="logo">
-          marra<span>.</span>
-        </div>
+    <>
+      <div className="logo">
+        marra<span>.</span>
+        <small>admin</small>
+      </div>
+      <nav className="nav" aria-label="Asosiy menyu">
         {NAV.map((s) => {
           const items = s.items.filter((i) => can(i.perm));
           if (!items.length) return null;
           return (
-            <div key={s.sec}>
-              <div className="nav-sec">{s.sec}</div>
+            <div key={s.sec || 'main'} className="nav-g">
+              {s.sec && <div className="nav-sec">{s.sec}</div>}
               {items.map((i) => (
-                <NavLink key={i.to} to={i.to} className={({ isActive }) => `nav-a${isActive ? ' active' : ''}`}>
+                <NavLink
+                  key={i.to}
+                  to={i.to}
+                  className={({ isActive }) => `nav-a${isActive ? ' is-on' : ''}`}
+                  onClick={(e) => {
+                    if (leave.dirty()) {
+                      e.preventDefault();
+                      void leaveTo(nav, i.to).then(() => onGo?.());
+                    } else onGo?.();
+                  }}
+                >
                   {i.label}
                 </NavLink>
               ))}
             </div>
           );
         })}
-        <div className="grow" />
-        <div className="small mut" style={{ padding: '12px 12px 6px' }}>
-          {me?.name} · {me?.role}
-        </div>
-        <Button kind="ghost" small onClick={logout}>
-          Chiqish
-        </Button>
       </nav>
-      <main className="main">
+      <div className="grow" />
+      <div className="me">
+        <span className="me-a" aria-hidden="true">
+          {(me?.name ?? '?').slice(0, 1).toUpperCase()}
+        </span>
+        <div className="me-t">
+          <b>{me?.name}</b>
+          <span>{ROLE[me?.role ?? ''] ?? me?.role}</span>
+        </div>
+        <button type="button" className="me-out" onClick={async () => (await canLeave()) && logout()}>
+          Chiqish
+        </button>
+      </div>
+    </>
+  );
+}
+
+function Layout() {
+  const loc = useLocation();
+  const [drawer, setDrawer] = useState(false);
+  const flush = /^\/tests\/[^/]+/.test(loc.pathname);
+  useEffect(() => setDrawer(false), [loc.pathname]);
+  return (
+    <div className={`shell${flush ? ' shell-flush' : ''}`}>
+      <aside className="side">
+        <SideNav />
+      </aside>
+      <header className="topbar">
+        <button type="button" className="btn btn-well btn-sm" aria-expanded={drawer} onClick={() => setDrawer(true)}>
+          Menyu
+        </button>
+        <div className="logo logo-sm">
+          marra<span>.</span>
+        </div>
+      </header>
+      <Modal open={drawer} onClose={() => setDrawer(false)} side="left" className="drawer">
+        <div className="side side-in">
+          <SideNav onGo={() => setDrawer(false)} />
+        </div>
+      </Modal>
+      <main className={flush ? 'main main-flush' : 'main'} id="main">
         <Outlet />
       </main>
     </div>
@@ -87,7 +136,7 @@ function Layout() {
 
 function Guard({ perm, children }: { perm: AdminPermission; children: JSX.Element }) {
   const { can } = useAuth();
-  return can(perm) ? children : <div className="alert">Bu bo'lim uchun ruxsat yo'q</div>;
+  return can(perm) ? children : <Empty hint="Bu bo'limni ko'rish uchun rolingizda ruxsat yo'q. Egasidan so'rang.">Ruxsat yo'q</Empty>;
 }
 
 const UserDetailKeyed = () => {
@@ -130,7 +179,7 @@ export function App() {
         <Route path="settings" element={<Guard perm="settings.manage"><SettingsPage /></Guard>} />
         <Route path="admins" element={<Guard perm="admins.manage"><AdminsPage /></Guard>} />
         <Route path="audit" element={<Guard perm="audit.read"><AuditPage /></Guard>} />
-        <Route path="*" element={<div className="alert">Sahifa topilmadi</div>} />
+        <Route path="*" element={<Empty hint="Manzil noto'g'ri yoki sahifa ko'chirilgan.">Sahifa topilmadi</Empty>} />
       </Route>
     </Routes>
   );
