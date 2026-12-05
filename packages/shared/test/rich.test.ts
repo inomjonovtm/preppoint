@@ -29,3 +29,12 @@ describe('richToHtml — rasm va jadval', () => {
     expect(richToHtml('| x | y |\n|---|---|\n| 1 | $a$ |', math)).toBe('<table class="rich-table"><thead><tr><th>x</th><th>y</th></tr></thead><tbody><tr><td>1</td><td>[I:a]</td></tr></tbody></table>');
   });
 });
+
+describe('richToHtml — ekranlangan dollar', () => {
+  it('formula ichida \$ (pul belgisi) formulani bo\'lmaydi', () => {
+    expect(richToHtml('narx $\\$50$ edi', math)).toBe('narx [I:\\$50] edi');
+  });
+  it('formula tashqarisida \\$ — oddiy $ belgisi', () => {
+    expect(richToHtml('narxi \\$5, $x$ esa', math)).toBe('narxi $5, [I:x] esa');
+  });
+});

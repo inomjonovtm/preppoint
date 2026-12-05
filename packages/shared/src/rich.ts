@@ -16,14 +16,15 @@ function inline(text: string, breaks = true): string {
     imgs.push(`<img class="rich-img" src="/api/media/${id}" alt="${esc(alt)}" loading="lazy">`);
     return `\u0000${imgs.length - 1}\u0000`;
   });
-  let html = esc(marked).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
+  let html = esc(marked.replace(/\\\$/g, '$')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
   if (breaks) html = html.replace(/\n/g, '<br>');
   return html.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => imgs[Number(i)]);
 }
 
 function textBlock(src: string, renderMath: MathFn, breaks = true): string {
   const out: string[] = [];
-  const re = /\$\$([^$]+?)\$\$|\$([^$\n]+?)\$/g;
+  // \$ — ekranlangan dollar (pul belgisi): formulani ochmaydi/yopmaydi
+  const re = /(?<!\\)\$\$((?:\\\$|[^$])+?)\$\$|(?<!\\)\$((?:\\\$|[^$\n])+?)\$/g;
   let last = 0;
   for (let m = re.exec(src); m; m = re.exec(src)) {
     out.push(inline(src.slice(last, m.index), breaks));
