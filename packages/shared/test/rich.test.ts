@@ -17,3 +17,15 @@ describe('richToHtml', () => {
     expect(richToHtml('narx 5$', math)).toBe('narx 5$');
   });
 });
+
+describe('richToHtml — rasm va jadval', () => {
+  it('![izoh](media:ID) → /api/media/ID rasmi', () => {
+    expect(richToHtml('Chizma: ![uchburchak](media:abc123)', math)).toBe('Chizma: <img class="rich-img" src="/api/media/abc123" alt="uchburchak" loading="lazy">');
+  });
+  it('tashqi manzilli rasm qabul qilinmaydi (matn bo\'lib qoladi)', () => {
+    expect(richToHtml('![x](https://evil.example/a.png)', math)).toBe('![x](https://evil.example/a.png)');
+  });
+  it('markdown jadval', () => {
+    expect(richToHtml('| x | y |\n|---|---|\n| 1 | $a$ |', math)).toBe('<table class="rich-table"><thead><tr><th>x</th><th>y</th></tr></thead><tbody><tr><td>1</td><td>[I:a]</td></tr></tbody></table>');
+  });
+});

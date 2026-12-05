@@ -112,6 +112,10 @@ tr.click:hover td { background: #faf8f3; }
 .opt .l { width: 26px; font-weight: 700; }
 .preview { background: #faf8f3; border-radius: 14px; padding: 10px 12px; font-size: 14px; }
 .rich .katex { font-size: 1.05em; }
+.rich .rich-img { display: block; max-width: 100%; height: auto; margin: 10px 0; border-radius: 12px; border: 1px solid rgba(17,17,17,.08); background: #fff; }
+.rich .rich-table { border-collapse: collapse; margin: 10px 0; font-size: .95em; max-width: 100%; display: block; overflow-x: auto; }
+.rich .rich-table th, .rich .rich-table td { border: 1px solid rgba(17,17,17,.14); padding: 6px 10px; text-align: left; vertical-align: top; }
+.rich .rich-table th { background: #F4F1EA; font-weight: 600; }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .tab { border: 0; background: #fff; border-radius: 999px; padding: 9px 16px; font-weight: 700; cursor: pointer; font-family: var(--body); }
 .tab.on { background: var(--ink); color: #fff; }
