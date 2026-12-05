@@ -1,11 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
-import { isDayStr, type AdminExam, type AdminExamDate, type AdminTestFull, type AdminTestRow, type ImportReport } from '@marra/shared';
+import { isDayStr, type AdminExam, type AdminExamDate, type AdminTestFull, type AdminTestRow, type ImportParseRes, type ImportReport } from '@marra/shared';
 import { prisma } from '../../../db';
 import { conflict, notFound } from '../../../lib/errors';
 import { decodeBase64, storeMedia } from '../../../services/media';
 import { importRows, loadTree, publishTest, saveTree, toFull } from '../../../services/content';
+import { parseImportFile } from '../../../services/docImport';
 import { audit, idParam, mapPrismaError, perm } from './helpers';
 
 const guard = { preHandler: perm('content.write') };
@@ -119,6 +120,14 @@ export async function adminContentRoutes(app: FastifyInstance) {
     const b = z.object({ sectionId: z.string().min(1).max(40), rows: z.array(z.object({ type: z.string().max(20), prompt: z.string().max(20_000), options: z.array(z.string().max(2000)).max(10).default([]), correct: z.string().max(2000).default(''), explanation: z.string().max(10_000).default(''), topic: z.string().max(200).default('') })).min(1).max(500) }).parse(req.body);
     const r = await importRows(b.sectionId, b.rows);
     await audit(req, 'import', 'questions', b.sectionId, { created: r.created, errors: r.errors.length });
+    return r;
+  });
+
+  /** Word (.docx) / Excel (.xlsx) → savol qatorlari (ko'rib chiqish uchun; saqlash — POST /import). Rasmlar media sifatida saqlanadi. */
+  app.post('/import/parse', { ...guard, bodyLimit: 16 * 1024 * 1024 }, async (req): Promise<ImportParseRes> => {
+    const b = z.object({ filename: z.string().trim().min(1).max(255), mime: z.string().max(200).default(''), data: z.string().min(1).max(16 * 1024 * 1024) }).parse(req.body);
+    const r = await parseImportFile(b.filename, b.mime, decodeBase64(b.data));
+    await audit(req, 'parse', 'import', null, { filename: b.filename, rows: r.rows.length, images: r.images });
     return r;
   });
 
