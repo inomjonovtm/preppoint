@@ -1,0 +1,36 @@
+{
+  "name": "marra",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Marra — SAT, IELTS va Milliy sertifikatga tayyorlov platformasi (Telegram Mini App)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:db": "npm run dev:db -w @marra/server",
+    "dev:api": "npm run dev:api -w @marra/server",
+    "dev:worker": "npm run dev:worker -w @marra/server",
+    "dev:all": "npm run dev:all -w @marra/server",
+    "dev:web": "npm run dev -w @marra/web",
+    "dev:admin": "npm run dev -w @marra/admin",
+    "db:migrate": "npm run db:migrate -w @marra/server",
+    "db:seed": "npm run db:seed -w @marra/server",
+    "build": "npm run build -w @marra/server && npm run build -w @marra/web && npm run build -w @marra/admin",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:payme": "npm run test:payme -w @marra/server"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "prisma@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.27.7": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.21.5": true,
+    "@embedded-postgres/windows-x64@17.5.0-beta.15": true
+  }
+}

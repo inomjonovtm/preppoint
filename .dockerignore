@@ -1,0 +1,25 @@
+# Docker build kontekstiga kirmaydigan fayllar (infra/Dockerfile: `COPY . .`).
+node_modules
+**/node_modules
+**/dist
+
+# Sirlar: .env image ichiga tushmasin (konteynerga env_file orqali beriladi)
+.env
+.env.*
+!.env.example
+infra/certbot
+
+# Lokal ma'lumotlar va yordamchi fayllar
+apps/server/.devdb
+**/.devdb
+**/pgdata
+backups
+docs
+.superpowers
+.claude
+.github
+.git
+.gitignore
+*.log
+**/*.log
+.DS_Store
