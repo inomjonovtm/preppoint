@@ -7,6 +7,7 @@
 
 import type { Lang, Tier, PaidTier } from './constants';
 import type { ExamCode } from './exam';
+import type { PlanItemKind } from './planner';
 
 export interface ApiError {
   error: string; // 'unauthorized' | 'banned' | 'pro_required' | 'mock_limit' | 'rate_limited' | 'not_found' | 'bad_request' | 'conflict' | 'finished'
@@ -193,4 +194,60 @@ export interface RedeemPromoReq {
 }
 export interface RedeemPromoRes {
   reward: { type: 'premium_days'; days: number };
+}
+
+// ───────────────────────────── Maqsad va reja ─────────────────────────────
+
+export type GoalBaseline = { type: 'unknown' } | { type: 'score'; value: number } | { type: 'beginner' };
+
+export interface CreateGoalsReq {
+  examCode: ExamCode;
+  /** Milliy: bir nechta fan (har biriga alohida maqsad). SAT/IELTS — berilmaydi. */
+  subjectSlugs?: string[];
+  /** IELTS: academic | general */
+  variant?: 'academic' | 'general';
+  target: number;
+  examDate: string;
+  minutesPerDay: 20 | 40 | 60 | 90;
+  studyDays: number[];
+  reminderAt: string;
+  baseline: GoalBaseline;
+}
+export interface CreateGoalsRes {
+  goals: GoalSummary[];
+}
+export type UpdateGoalReq = Partial<Pick<CreateGoalsReq, 'target' | 'examDate' | 'minutesPerDay' | 'studyDays' | 'reminderAt'>>;
+
+
+export interface PlanItemView {
+  id: string;
+  date: string;
+  kind: PlanItemKind;
+  title: string;
+  minutes: number;
+  status: 'todo' | 'done' | 'missed';
+  testId: string | null;
+  attemptId: string | null;
+  /** Tekin foydalanuvchi uchun Pro kerak. */
+  locked: boolean;
+}
+export interface PlanRes {
+  goal: GoalSummary;
+  items: PlanItemView[];
+  /** Shu sanadan boshlab qulf (tekin); Pro — null. */
+  lockedFrom: string | null;
+}
+export interface TodayGoal {
+  goal: GoalSummary;
+  items: PlanItemView[];
+  /** Keyingi mock sanasi (bo'lsa). */
+  nextMock: string | null;
+}
+export interface TodayRes {
+  date: string;
+  goals: TodayGoal[];
+}
+export interface ExamDateView {
+  date: string;
+  note: string;
 }

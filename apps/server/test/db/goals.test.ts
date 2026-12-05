@@ -1,0 +1,119 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { addDaysStr, tashkentToday } from '@marra/shared';
+import { buildApp } from '../../src/api/app';
+import { prisma } from '../../src/db';
+import { canStartTest } from '../../src/services/access';
+import { api, makeTest, makeUser, resetDb } from './helpers';
+
+let app: FastifyInstance;
+beforeAll(async () => {
+  app = await buildApp();
+});
+afterAll(async () => {
+  await app.close();
+});
+beforeEach(async () => {
+  await resetDb();
+});
+
+const today = () => tashkentToday();
+const goalBody = (over: Record<string, unknown> = {}) => ({
+  examCode: 'milliy',
+  subjectSlugs: ['matematika'],
+  target: 70,
+  examDate: addDaysStr(today(), 40),
+  minutesPerDay: 40,
+  studyDays: [1, 2, 3, 4, 5, 6, 7],
+  reminderAt: '19:00',
+  baseline: { type: 'unknown' },
+  ...over,
+});
+
+describe('POST /api/goals', () => {
+  it("imtihon sanasi bugun yoki o'tgan — 400; 400 kundan uzoq — 400", async () => {
+    const { auth } = await makeUser();
+    expect((await api(app, 'POST', '/api/goals', auth, goalBody({ examDate: today() }))).status).toBe(400);
+    expect((await api(app, 'POST', '/api/goals', auth, goalBody({ examDate: addDaysStr(today(), -3) }))).status).toBe(400);
+    expect((await api(app, 'POST', '/api/goals', auth, goalBody({ examDate: addDaysStr(today(), 401) }))).status).toBe(400);
+  });
+
+  it("ertangi imtihon — 200, shoshilinch reja; foydalanuvchi ro'yxatdan o'tgan deb belgilanadi", async () => {
+    const { user, auth } = await makeUser();
+    await makeTest({ exam: 'milliy', subject: 'matematika', kind: 'diagnostic' });
+    const r = await api(app, 'POST', '/api/goals', auth, goalBody({ examDate: addDaysStr(today(), 1) }));
+    expect(r.status).toBe(200);
+    expect(r.body.goals).toHaveLength(1);
+    const items = await prisma.planItem.findMany({ where: { goalId: r.body.goals[0].id } });
+    expect(items.map((i) => i.kind)).toEqual(['diagnostic']);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).onboardedAt).toBeInstanceOf(Date);
+  });
+
+  it('Milliy 2 fan — 2 ta maqsad; noto\'g\'ri maqsad ball — 400', async () => {
+    const { auth } = await makeUser();
+    const r = await api(app, 'POST', '/api/goals', auth, goalBody({ subjectSlugs: ['matematika', 'tarix'] }));
+    expect(r.status).toBe(200);
+    expect(r.body.goals.map((g: { subjectSlug: string }) => g.subjectSlug).sort()).toEqual(['matematika', 'tarix']);
+    expect((await api(app, 'POST', '/api/goals', auth, goalBody({ examCode: 'ielts', subjectSlugs: undefined, variant: 'academic', target: 9.3 }))).status).toBe(400);
+    expect((await api(app, 'POST', '/api/goals', auth, goalBody({ studyDays: [] }))).status).toBe(400);
+  });
+});
+
+describe('GET /api/plan — tekin va Pro', () => {
+  async function setup(pro: boolean) {
+    const u = await makeUser({ pro });
+    await makeTest({ exam: 'milliy', subject: 'matematika', kind: 'diagnostic' });
+    await makeTest({ exam: 'milliy', subject: 'matematika', kind: 'mock' });
+    await makeTest({ exam: 'milliy', subject: 'matematika', kind: 'practice' });
+    const r = await api(app, 'POST', '/api/goals', u.auth, goalBody());
+    return { ...u, goalId: r.body.goals[0].id as string };
+  }
+
+  it("tekin: 7-kundan keyingi vazifalar qulf, lekin nomi ko'rinadi", async () => {
+    const { auth, goalId } = await setup(false);
+    const r = await api(app, 'GET', `/api/plan?goalId=${goalId}`, auth);
+    expect(r.status).toBe(200);
+    expect(r.body.lockedFrom).toBe(addDaysStr(today(), 7));
+    const late = r.body.items.filter((i: { date: string }) => i.date >= addDaysStr(today(), 7));
+    expect(late.length).toBeGreaterThan(0);
+    expect(late.every((i: { locked: boolean; title: string }) => i.locked && i.title.length > 0)).toBe(true);
+    expect(r.body.items.filter((i: { date: string }) => i.date < addDaysStr(today(), 7)).every((i: { locked: boolean }) => !i.locked)).toBe(true);
+  });
+
+  it('Pro: qulf yo\'q', async () => {
+    const { auth, goalId } = await setup(true);
+    const r = await api(app, 'GET', `/api/plan?goalId=${goalId}`, auth);
+    expect(r.body.lockedFrom).toBeNull();
+    expect(r.body.items.every((i: { locked: boolean }) => !i.locked)).toBe(true);
+  });
+
+  it("boshqa foydalanuvchining rejasi ko'rinmaydi", async () => {
+    const { goalId } = await setup(false);
+    const other = await makeUser();
+    expect((await api(app, 'GET', `/api/plan?goalId=${goalId}`, other.auth)).status).toBe(404);
+  });
+
+  it('maqsad sanasi o\'zgarsa reja qayta tuziladi', async () => {
+    const { auth, goalId } = await setup(true);
+    const newDate = addDaysStr(today(), 12);
+    expect((await api(app, 'PATCH', `/api/goals/${goalId}`, auth, { examDate: newDate })).status).toBe(200);
+    const items = await prisma.planItem.findMany({ where: { goalId } });
+    expect(items.every((i) => i.date < newDate)).toBe(true);
+  });
+});
+
+describe('canStartTest — tekin mock chegarasi', () => {
+  it("daraja testi doim ochiq; shu oyda 1-mock ok, 2-mock — mock_limit; keyingi oy — ok; Pro test — pro_required", async () => {
+    const { user } = await makeUser();
+    const diag = await makeTest({ exam: 'sat', subject: 'math', kind: 'diagnostic' });
+    const mock = await makeTest({ exam: 'sat', subject: 'math', kind: 'mock' });
+    const proTest = await makeTest({ exam: 'sat', subject: 'math', kind: 'practice', pro: true });
+    const now = new Date('2026-12-10T10:00:00Z');
+    expect(await canStartTest(user, diag, null, now)).toEqual({ ok: true });
+    expect(await canStartTest(user, mock, null, now)).toEqual({ ok: true });
+    await prisma.attempt.create({ data: { userId: user.id, testId: mock.id, kind: 'mock', startedAt: now, deadlineAt: now } });
+    expect(await canStartTest(user, mock, null, now)).toEqual({ ok: false, reason: 'mock_limit' });
+    expect(await canStartTest(user, mock, null, new Date('2027-01-02T10:00:00Z'))).toEqual({ ok: true });
+    expect(await canStartTest(user, proTest, null, now)).toEqual({ ok: false, reason: 'pro_required' });
+  });
+});

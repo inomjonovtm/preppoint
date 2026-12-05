@@ -1,0 +1,39 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { tashkentToday, type CreateGoalsRes, type ExamDateView, type GoalSummary, type PlanRes, type TodayRes } from '@marra/shared';
+import { prisma } from '../../db';
+import { createGoals, deleteGoal, updateGoal } from '../../services/goals';
+import { planView, todayView } from '../../services/plans';
+
+export async function goalRoutes(app: FastifyInstance) {
+  app.post('/goals', async (req): Promise<CreateGoalsRes> => createGoals(req.userId, req.body));
+
+  app.patch('/goals/:id', async (req): Promise<GoalSummary> => {
+    const { id } = z.object({ id: z.string().min(1).max(40) }).parse(req.params);
+    return updateGoal(req.userId, id, req.body);
+  });
+
+  app.delete('/goals/:id', async (req) => {
+    const { id } = z.object({ id: z.string().min(1).max(40) }).parse(req.params);
+    await deleteGoal(req.userId, id);
+    return { ok: true };
+  });
+
+  app.get('/plan', async (req): Promise<PlanRes> => {
+    const { goalId } = z.object({ goalId: z.string().min(1).max(40) }).parse(req.query);
+    return planView(req.userId, goalId);
+  });
+
+  app.get('/today', async (req): Promise<TodayRes> => todayView(req.userId));
+
+  /** Rasmiy imtihon sanalari (onboarding kalendari uchun) — bugundan keyingilar. */
+  app.get('/exam-dates', async (req): Promise<ExamDateView[]> => {
+    const { exam, subject } = z.object({ exam: z.enum(['sat', 'ielts', 'milliy']), subject: z.string().max(40).optional() }).parse(req.query);
+    const rows = await prisma.examDate.findMany({
+      where: { examCode: exam, date: { gt: tashkentToday() }, ...(subject ? { OR: [{ subjectSlug: null }, { subjectSlug: subject }] } : {}) },
+      orderBy: { date: 'asc' },
+      take: 60,
+    });
+    return rows.map((r) => ({ date: r.date, note: r.note }));
+  });
+}

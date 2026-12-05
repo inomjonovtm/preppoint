@@ -1,6 +1,9 @@
 import { config } from './config';
 import { buildApp } from './api/app';
-import { ensureBotPolling, getBot, startBotPolling, stopBotPolling } from './bot/bot';
+import { ensureBotPolling, getBot, setTodayProvider, startBotPolling, stopBotPolling } from './bot/bot';
+import { todayList } from './services/plans';
+
+setTodayProvider(todayList);
 import { prisma } from './db';
 import { log } from './lib/log';
 import { startJobs } from './worker/jobs';
