@@ -1,0 +1,26 @@
+.player .timer { font-family: var(--head); font-weight: 800; font-size: 24px; letter-spacing: -0.5px; }
+.player .timer.warn { color: var(--bad); }
+.p-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 6px; }
+.p-grid button { border: 0; height: 34px; border-radius: 999px; background: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
+.p-grid button.a { background: var(--ink); color: #fff; }
+.p-grid button.f { background: var(--milliy); color: #111; }
+.p-grid button.c { outline: 2px solid var(--ink); outline-offset: 1px; }
+.p-q { font-size: 17px; line-height: 1.5; font-weight: 500; }
+.p-img { max-width: 100%; border-radius: 22px; background: #fff; }
+.p-opt { border: 0; background: #fff; border-radius: 22px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; text-align: left; font-size: 15px; cursor: pointer; min-height: 56px; width: 100%; }
+.p-opt .l { width: 30px; height: 30px; border-radius: 50%; background: var(--neu); display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+.p-opt.on { background: var(--ink); color: #fff; }
+.p-opt.on .l { background: var(--ielts); color: #111; }
+.p-match { background: #fff; border-radius: 22px; padding: 10px 12px 10px 16px; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.p-match select { border: 0; background: var(--neu); border-radius: 999px; padding: 10px 14px; font-weight: 700; min-height: 44px; }
+.p-write { width: 100%; min-height: 320px; border: 2px solid var(--neu); border-radius: 22px; padding: 14px 16px; font-size: 15px; line-height: 1.55; background: #fff; resize: vertical; }
+.p-write:focus { outline: none; border-color: var(--ink); }
+.p-passage { font-size: 15px; line-height: 1.6; }
+.seg { display: flex; background: #fff; border-radius: 999px; padding: 4px; }
+.seg button { flex: 1; border: 0; background: transparent; padding: 10px 0; border-radius: 999px; font-weight: 700; font-size: 14px; cursor: pointer; min-height: 44px; }
+.seg button.on { background: var(--ink); color: #fff; }
+.p-nav { margin-top: auto; }
+.btn.flagged { background: var(--milliy); border-color: var(--milliy); }
+.big-timer { font-family: var(--head); font-weight: 800; font-size: 44px; letter-spacing: -1px; }
+.input { width: 100%; border: 2px solid var(--neu); background: #fff; border-radius: 22px; padding: 14px 16px; font-size: 17px; }
+.input:focus { outline: none; border-color: var(--ink); }
