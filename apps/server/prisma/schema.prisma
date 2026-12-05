@@ -44,6 +44,8 @@ model User {
   orders           PaymentOrder[]
   promoRedemptions PromoRedemption[]
   welcomeGrant     WelcomeGrant?
+  goals            Goal[]
+  attempts         Attempt[]
 
   @@index([lastSeenAt])
   @@index([createdAt])
@@ -248,4 +250,267 @@ model BotContent {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("bot_contents")
+}
+
+// ───────────────────────── Imtihonlar va test bazasi ─────────────────────────
+
+/// sat | ielts | milliy
+model Exam {
+  code     String    @id
+  title    String
+  sort     Int       @default(0)
+  subjects Subject[]
+
+  @@map("exams")
+}
+
+/// SAT bo'limi (math, rw), IELTS moduli (listening…) yoki Milliy sertifikat fani
+model Subject {
+  id       String  @id @default(cuid())
+  examCode String  @map("exam_code")
+  slug     String
+  title    String
+  sort     Int     @default(0)
+  active   Boolean @default(true)
+
+  exam   Exam    @relation(fields: [examCode], references: [code], onDelete: Cascade)
+  topics Topic[]
+  tests  Test[]
+
+  @@unique([examCode, slug])
+  @@map("subjects")
+}
+
+model Topic {
+  id        String     @id @default(cuid())
+  subjectId String     @map("subject_id")
+  title     String
+  sort      Int        @default(0)
+  subject   Subject    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  questions Question[]
+
+  @@index([subjectId])
+  @@map("topics")
+}
+
+model Test {
+  id         String   @id @default(cuid())
+  subjectId  String   @map("subject_id")
+  /// diagnostic | mock | practice
+  kind       String
+  title      String
+  /// umumiy vaqt (daqiqa); bo'limlarda alohida berilmagan bo'lsa
+  minutes    Int
+  pro        Boolean  @default(false)
+  /// draft | published
+  status     String   @default("draft")
+  /// IELTS: academic | general
+  variant    String?
+  /// Mashq testi bog'langan mavzu (reja mashqlari uchun)
+  topicId    String?  @map("topic_id")
+  /// Xom ball → shkala: [{ raw, scaled }] (SAT bo'lim, IELTS L/R). SAT da bo'limlar uchun alohida — TestSection.scoreTable
+  scoreTable Json     @default("[]") @map("score_table")
+  sort       Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  subject  Subject       @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  sections TestSection[]
+  attempts Attempt[]
+
+  @@index([subjectId, kind, status])
+  @@map("tests")
+}
+
+model TestSection {
+  id           String   @id @default(cuid())
+  testId       String   @map("test_id")
+  title        String
+  sort         Int      @default(0)
+  /// Bo'lim vaqti (daqiqa); bo'sh — testning umumiy vaqti ichida
+  minutes      Int?
+  /// SAT: math | rw — bo'lim balli shu kalit bo'yicha jamlanadi; IELTS: listening | reading | writing | speaking
+  scoreKey     String?  @map("score_key")
+  scoreTable   Json     @default("[]") @map("score_table")
+  audioMediaId String?  @map("audio_media_id")
+  passageId    String?  @map("passage_id")
+
+  test      Test       @relation(fields: [testId], references: [id], onDelete: Cascade)
+  passage   Passage?   @relation(fields: [passageId], references: [id], onDelete: SetNull)
+  questions Question[]
+
+  @@index([testId])
+  @@map("test_sections")
+}
+
+model Passage {
+  id       String        @id @default(cuid())
+  title    String
+  /// Markdown
+  body     String
+  sections TestSection[]
+
+  @@map("passages")
+}
+
+model Question {
+  id          String  @id @default(cuid())
+  sectionId   String  @map("section_id")
+  sort        Int     @default(0)
+  /// single | multi | tfng | ynng | short | matching | writing | speaking
+  type        String
+  /// Markdown + KaTeX ($...$)
+  prompt      String
+  /// single/multi: ["A matn", "B matn", …]; matching: { left: [...], right: [...] }
+  options     Json    @default("[]")
+  /// single: "b"; multi: ["a","c"]; tfng: "true|false|not_given"; short: "12" yoki ["colour","color"]; matching: { "1": "B" }
+  correct     Json    @default("null")
+  explanation String  @default("")
+  topicId     String? @map("topic_id")
+  mediaId     String? @map("media_id")
+  points      Int     @default(1)
+
+  section TestSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  topic   Topic?      @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  @@index([sectionId, sort])
+  @@map("questions")
+}
+
+model Media {
+  id        String   @id @default(cuid())
+  /// image | audio
+  kind      String
+  mime      String
+  bytes     Bytes
+  sha256    String   @unique
+  /// Foydalanuvchi yozgan Speaking audiosi bo'lsa — egasi (faqat u ko'ra oladi)
+  ownerId   String?  @map("owner_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("media")
+}
+
+/// Rasmiy imtihon sanalari (admin kiritadi) — onboarding kalendarida belgilanadi
+model ExamDate {
+  id          String  @id @default(cuid())
+  examCode    String  @map("exam_code")
+  subjectSlug String? @map("subject_slug")
+  date        String
+  note        String  @default("")
+
+  @@index([examCode, date])
+  @@map("exam_dates")
+}
+
+// ───────────────────────── Maqsad, reja, urinishlar ─────────────────────────
+
+model Goal {
+  id            String   @id @default(cuid())
+  userId        String   @map("user_id")
+  examCode      String   @map("exam_code")
+  subjectSlug   String?  @map("subject_slug")
+  variant       String?
+  target        Float
+  examDate      String   @map("exam_date")
+  minutesPerDay Int      @map("minutes_per_day")
+  studyDays     Int[]    @map("study_days")
+  reminderAt    String   @map("reminder_at")
+  /// { type: 'unknown' } | { type: 'score', value } | { type: 'beginner' }
+  baseline      Json     @default("{}")
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items PlanItem[]
+
+  @@index([userId, active])
+  @@map("goals")
+}
+
+model PlanItem {
+  id        String  @id @default(cuid())
+  goalId    String  @map("goal_id")
+  date      String
+  /// diagnostic | mock | practice | review
+  kind      String
+  testId    String? @map("test_id")
+  topicId   String? @map("topic_id")
+  minutes   Int
+  /// todo | done | missed
+  status    String  @default("todo")
+  attemptId String? @map("attempt_id")
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId, date])
+  @@map("plan_items")
+}
+
+model Attempt {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  testId      String    @map("test_id")
+  goalId      String?   @map("goal_id")
+  planItemId  String?   @map("plan_item_id")
+  /// mock testlar oylik limitini hisoblash uchun (test turi o'zgarsa ham)
+  kind        String
+  /// in_progress | submitted
+  status      String    @default("in_progress")
+  startedAt   DateTime  @default(now()) @map("started_at")
+  deadlineAt  DateTime  @map("deadline_at")
+  submittedAt DateTime? @map("submitted_at")
+  /// questionId → javob
+  answers     Json      @default("{}")
+  /// Natija (ResultView ning saqlanadigan qismi)
+  result      Json?
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  test      Test       @relation(fields: [testId], references: [id], onDelete: Cascade)
+  aiReviews AiReview[]
+
+  @@index([userId, startedAt])
+  @@index([userId, kind, startedAt])
+  @@map("attempts")
+}
+
+model AiReview {
+  id           String   @id @default(cuid())
+  attemptId    String   @map("attempt_id")
+  questionId   String   @map("question_id")
+  /// writing | speaking
+  kind         String
+  /// queued | done | failed | unavailable
+  status       String   @default("queued")
+  /// unavailable sababi: free | off | daily | budget | no_key
+  reason       String?
+  audioMediaId String?  @map("audio_media_id")
+  transcript   String?
+  result       Json?
+  costUsd      Float    @default(0) @map("cost_usd")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  attempt Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@index([status, createdAt])
+  @@map("ai_reviews")
+}
+
+model AiUsage {
+  id           String   @id @default(cuid())
+  userId       String   @map("user_id")
+  reviewId     String   @map("review_id")
+  model        String
+  inputTokens  Int      @default(0) @map("input_tokens")
+  outputTokens Int      @default(0) @map("output_tokens")
+  sttSeconds   Float    @default(0) @map("stt_seconds")
+  costUsd      Float    @map("cost_usd")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@map("ai_usage")
 }
