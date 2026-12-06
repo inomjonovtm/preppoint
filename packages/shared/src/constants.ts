@@ -47,6 +47,8 @@ export const MIN_AGE = 16;
 /** [so'rovlar soni, oyna soniyalarda] — foydalanuvchi bo'yicha. */
 export const RATE_LIMITS = {
   auth: [20, 60],
+  // kirish: IP bo'yicha faqat yuqori chegara — operator NAT'i ortida yuzlab foydalanuvchi bitta IP'da (asosiy cheklov — Telegram id bo'yicha)
+  authIp: [3000, 60],
   api: [120, 60],
   /** Pro to'lovi boshlash (Stars invoys, Click/Payme/Uzum buyurtma) — Davra'dagi `roomCreate` bilan bir xil chegara. */
   payment: [10, 60],

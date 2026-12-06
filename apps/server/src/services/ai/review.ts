@@ -90,6 +90,8 @@ export async function processQueuedReviews(graders: Graders = defaultGraders(), 
       } else {
         if (!isSpeakingAnswer(answer)) throw new Error('speaking answer missing');
         const media = await prisma.media.findUniqueOrThrow({ where: { id: answer.mediaId } });
+        // faqat foydalanuvchining o'zi yozgan audio (begona yoki savol audiosini baholatib bo'lmaydi)
+        if (media.ownerId !== r.attempt.userId) throw new Error('speaking media is not owned by the user');
         sttSeconds = Math.min(900, Math.max(1, answer.seconds));
         const tr = await graders.transcribe(Buffer.from(media.bytes), media.mime);
         transcript = tr.text;

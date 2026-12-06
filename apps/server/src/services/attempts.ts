@@ -23,6 +23,9 @@ import { regeneratePlan } from './plans';
 import { settingJson } from './settings';
 import { isProUser } from './subscription';
 import { track } from './events';
+import { log } from '../lib/log';
+
+export const ABANDONED_MSG = 'Test vaqti tugadi. Birorta javob berilmagani uchun natija saqlanmadi';
 
 /** Muddat tugagach javoblar yana shuncha vaqt qabul qilinadi (tarmoq kechikishi). */
 export const GRACE_MS = 30_000;
@@ -93,7 +96,11 @@ export function computeResult(t: FullTest, answers: Record<string, unknown>, aiB
       const type = q.type as QuestionType;
       if (type === 'writing' || type === 'speaking') {
         marks[q.id] = null;
-        if (aiBands[q.id] !== undefined) sec.manual.push(aiBands[q.id]);
+        if (aiBands[q.id] !== undefined) {
+          sec.manual.push(aiBands[q.id]);
+          // IELTS Writing: Task 2 bandi Task 1 dan ikki baravar og'ir
+          if (type === 'writing' && Number((q.options as { task?: unknown } | null)?.task) !== 1) sec.manual.push(aiBands[q.id]);
+        }
         continue;
       }
       const ok = gradeAnswer(type, q.correct, answers[q.id]);
@@ -217,6 +224,7 @@ export async function submitAttempt(attemptId: string, userId: string): Promise<
   const [t, user] = await Promise.all([loadTest(a.testId), prisma.user.findUniqueOrThrow({ where: { id: userId } })]);
   if (!t) throw notFound('Test topilmadi');
   const pro = isProUser(user);
+  if (a.status === 'abandoned') throw new HttpError(410, 'abandoned', ABANDONED_MSG);
   if (a.status === 'in_progress') {
     const result = computeResult(t, (a.answers ?? {}) as Record<string, unknown>);
     const done = await prisma.attempt.updateMany({ where: { id: a.id, status: 'in_progress' }, data: { status: 'submitted', submittedAt: new Date(), result: result as unknown as Prisma.InputJsonValue } });
@@ -256,7 +264,13 @@ export async function closeExpired(a: Attempt): Promise<'abandoned' | 'submitted
 export async function closeExpiredAttempts(limit = 200): Promise<{ abandoned: number; submitted: number }> {
   const due = await prisma.attempt.findMany({ where: { status: 'in_progress', deadlineAt: { lt: new Date(Date.now() - GRACE_MS) } }, orderBy: { deadlineAt: 'asc' }, take: limit });
   const out = { abandoned: 0, submitted: 0 };
-  for (const a of due) out[await closeExpired(a)]++;
+  for (const a of due) {
+    try {
+      out[await closeExpired(a)]++;
+    } catch (err) {
+      log.warn({ err, attempt: a.id }, 'close expired attempt failed');
+    }
+  }
   return out;
 }
 
@@ -267,7 +281,7 @@ export async function startAttempt(userId: string, testId: string, planItemId?: 
   if (open && !expired(open)) return attemptView(open, t);
   if (open) await closeExpired(open);
 
-  const item = planItemId ? await prisma.planItem.findFirst({ where: { id: planItemId, goal: { userId } }, include: { goal: { select: { createdAt: true, id: true } } } }) : null;
+  const item = planItemId ? await prisma.planItem.findFirst({ where: { id: planItemId, testId, goal: { userId } }, include: { goal: { select: { createdAt: true, id: true } } } }) : null;
   const check = await canStartTest(user, t, item);
   if (!check.ok) throw new HttpError(402, check.reason, check.reason === 'mock_limit' ? 'Bu oy uchun tekin mock tugadi' : 'Pro kerak');
   // maqsad: reja elementidan yoki shu imtihon/fan bo'yicha faol maqsad
@@ -286,7 +300,7 @@ export async function getAttempt(attemptId: string, userId: string): Promise<Att
   const a = await prisma.attempt.findFirst({ where: { id: attemptId, userId } });
   if (!a) throw notFound('Urinish topilmadi');
   if (a.status === 'in_progress' && expired(a) && (await closeExpired(a)) === 'submitted') return submitAttempt(a.id, userId);
-  if (a.status === 'abandoned' || (a.status === 'in_progress' && expired(a))) throw new HttpError(410, 'abandoned', "Test vaqti tugadi. Birorta javob berilmagani uchun natija saqlanmadi");
+  if (a.status === 'abandoned' || (a.status === 'in_progress' && expired(a))) throw new HttpError(410, 'abandoned', ABANDONED_MSG);
   const t = await loadTest(a.testId);
   if (!t) throw notFound('Test topilmadi');
   if (a.status === 'in_progress') return attemptView(a, t);
@@ -302,7 +316,7 @@ export async function saveAnswers(attemptId: string, userId: string, answers: Re
     if (a.status === 'in_progress') await closeExpired(a);
     throw new HttpError(409, 'finished', 'Test yakunlangan', { attemptId: a.id });
   }
-  const merged = { ...((a.answers ?? {}) as Record<string, unknown>), ...answers };
-  await prisma.attempt.updateMany({ where: { id: a.id, status: 'in_progress' }, data: { answers: merged as Prisma.InputJsonValue } });
+  // atomik birlashtirish: parallel saqlashlar (savol almashganda, Speaking yuklash) bir-birining javobini o'chirmasin
+  await prisma.$executeRaw`UPDATE attempts SET answers = COALESCE(answers, '{}'::jsonb) || ${JSON.stringify(answers)}::jsonb WHERE id = ${a.id} AND status = 'in_progress'`;
   return { savedAt: new Date().toISOString() };
 }

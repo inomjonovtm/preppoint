@@ -285,6 +285,14 @@ async function finishAndDeliver(api: Api, chat: Chat, user: User, att: string, o
   let view: ResultView;
   try {
     view = await submitAttempt(att, user.id);
+  } catch (err) {
+    // vaqti o'tgan, birorta javob berilmagan — natija yo'q; holatni tozalab, qisqa xabar
+    if (err instanceof HttpError && err.code === 'abandoned') {
+      await clearState(user.telegramId, att);
+      await api.sendMessage(chat, t('quiz_abandoned'), { reply_markup: new InlineKeyboard().text(t('btn_more'), encodeCb({ op: 'tm' })) });
+      return;
+    }
+    throw err;
   } finally {
     submittingFromBot.delete(att);
   }
@@ -693,6 +701,7 @@ async function showResult(ctx: Context, user: User, att: string, toast: (s?: str
     view = await getAttempt(att, user.id);
   } catch (err) {
     if (err instanceof HttpError && err.status === 404) return toast(t('quiz_stale'));
+    if (err instanceof HttpError && err.code === 'abandoned') return toast(t('quiz_abandoned'));
     throw err;
   }
   await toast();

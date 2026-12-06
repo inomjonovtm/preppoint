@@ -44,7 +44,7 @@ export async function publicRoutes(app: FastifyInstance) {
   app.post('/auth/telegram', async (req): Promise<AuthTelegramRes> => {
     // IP bo'yicha cheklov yumshoq: bitta operator NAT'i ortida minglab foydalanuvchi bo'lishi mumkin.
     // Qat'iy cheklov — tekshirilgan Telegram foydalanuvchi id si bo'yicha (pastda).
-    if (!(await hit(`ip:${req.ip}`, 'api'))) throw rateLimited();
+    if (!(await hit(`authip:${req.ip}`, 'authIp'))) throw rateLimited();
     const { initData } = z.object({ initData: z.string().min(1).max(4096) }).parse(req.body);
 
     let parsed: ParsedInitData;

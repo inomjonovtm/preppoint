@@ -24,7 +24,7 @@ vi.mock('../../src/services/notifications', () => ({
 }));
 
 import { getBot } from '../../src/bot/bot';
-import { submitAttempt } from '../../src/services/attempts';
+import { closeExpiredAttempts, submitAttempt } from '../../src/services/attempts';
 
 type Call = { method: string; payload: Record<string, any> };
 let bot: Bot;
@@ -229,6 +229,22 @@ describe('botda test yechish', () => {
     expect(done.status).toBe('submitted');
     expect(Object.keys(done.answers as object)).toHaveLength(1); // kechikkan javob saqlanmadi
     expect(texts().at(-1)).toContain('Vaqt tugadi');
+  });
+
+  it("javobsiz qoldirilib vaqti o'tgan test: ishchi «abandoned» qiladi, bot qotmaydi — qisqa xabar, keyin /test ishlaydi", async () => {
+    const { user } = await makeUser();
+    const tg = Number(user.telegramId);
+    const test = await botTest();
+    const a = await startViaBot(tg, test.id);
+    await prisma.attempt.update({ where: { id: a.id }, data: { deadlineAt: new Date(Date.now() - 3600_000) } });
+    await closeExpiredAttempts();
+    expect((await prisma.attempt.findUniqueOrThrow({ where: { id: a.id } })).status).toBe('abandoned');
+    await bot.handleUpdate(msg(tg, '/test'));
+    expect(allOutput()).toContain('natija saqlanmadi');
+    calls.length = 0;
+    await bot.handleUpdate(msg(tg, '/test'));
+    expect(allOutput()).not.toContain('nimadir xato');
+    expect(allOutput()).not.toContain('natija saqlanmadi');
   });
 
   it('ilovada yakunlansa — natija botga ham keladi (bir marta)', async () => {

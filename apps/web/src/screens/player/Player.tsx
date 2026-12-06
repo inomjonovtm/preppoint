@@ -62,6 +62,7 @@ export function Player() {
   const [gone, setGone] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const dirty = useRef<Set<string>>(new Set());
+  const autoFailed = useRef(false);
   const answersRef = useRef(answers);
   answersRef.current = answers;
   const [i, setI] = useState(() => readStore<number>(K.pos(attemptId), 0));
@@ -108,7 +109,9 @@ export function Player() {
   const idx = Math.max(0, Math.min(i, flat.length - 1));
 
   // ── Avtosaqlash: o'zgargan javoblar 5 soniyada bir, sahifa yashirilganda va savol almashganda ──
-  const save = useCallback(async () => {
+  // saqlashlar ketma-ket: bir vaqtda ikki PUT bo'lmasin, yakunlash oxirgisini kutsin
+  const chain = useRef<Promise<boolean>>(Promise.resolve(true));
+  const saveNow = useCallback(async () => {
     if (!a || !dirty.current.size || finished.current) return true;
     const keys = [...dirty.current];
     const payload = Object.fromEntries(keys.map((k) => [k, answersRef.current[k]]));
@@ -125,6 +128,11 @@ export function Player() {
       return false;
     }
   }, [a, goResult]);
+  const save = useCallback(() => {
+    const run = chain.current.then(saveNow, saveNow);
+    chain.current = run.catch(() => false);
+    return run;
+  }, [saveNow]);
 
   useEffect(() => {
     const t = setInterval(() => void save(), SAVE_MS);
@@ -147,6 +155,12 @@ export function Player() {
       haptic('success');
       goResult(r.attemptId);
     } catch (e) {
+      if (e instanceof ApiError && e.code === 'abandoned') {
+        finished.current = true;
+        closingConfirmation(false);
+        return setGone(e.message);
+      }
+      autoFailed.current = true; // vaqt tugaganda avtomatik yakunlash xato bersa — qayta-qayta urinmasin
       setSubmitting(false);
       handle(e);
     }
@@ -154,7 +168,7 @@ export function Player() {
 
   const left = a ? Math.max(0, Date.parse(a.deadlineAt) - (now + offset)) : 1;
   useEffect(() => {
-    if (a && left <= 0 && !finished.current && !submitting) {
+    if (a && left <= 0 && !finished.current && !submitting && !autoFailed.current) {
       show('Vaqt tugadi — test yakunlanmoqda');
       void submit();
     }

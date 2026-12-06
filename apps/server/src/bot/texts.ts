@@ -100,6 +100,7 @@ const uz = {
   quiz_busy: 'Bir lahza…',
   quiz_stale: 'Bu tugma eskirgan.',
   quiz_finished_toast: 'Test yakunlangan.',
+  quiz_abandoned: 'Test vaqti tugadi. Birorta javob berilmagani uchun natija saqlanmadi.',
   quiz_time_up: 'Vaqt tugadi — test avtomatik yakunlandi.',
   quiz_result: "<b>Natija</b> · {title}\n\nBall: <b>{score}</b>\nTo'g'ri javoblar: {correct} / {count}\nSarflangan vaqt: {time}",
   quiz_grade: 'Daraja: <b>{grade}</b>',
