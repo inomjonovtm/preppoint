@@ -4,7 +4,7 @@ import { badRequest, notFound } from '../lib/errors';
 import { grantBonusDays } from './subscription';
 import { track } from './events';
 
-/** Promokod: Pro kunlari (Davra'dagi mexanizm; kosmetika va XP mukofotlari Marra'da yo'q). */
+/** Promokod: Pro kunlari (Davra'dagi mexanizm; kosmetika va XP mukofotlari PrepPoint'da yo'q). */
 export async function redeemPromo(userId: string, rawCode: string): Promise<RedeemPromoRes> {
   const code = rawCode.trim().toUpperCase();
   if (!/^[A-Z0-9_-]{3,32}$/.test(code)) throw badRequest("Promokod noto'g'ri");

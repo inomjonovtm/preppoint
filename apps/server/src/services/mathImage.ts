@@ -406,7 +406,7 @@ export function renderQuestionCard(prompt: string, options: string[] = []): Card
 export function warmMath(): void {
   try {
     mathBox('x^2+\\frac{1}{2}', false);
-    wordBox('Marra');
+    wordBox('PrepPoint');
   } catch {
     /* faqat isitish */
   }

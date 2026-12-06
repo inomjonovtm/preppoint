@@ -804,7 +804,7 @@ export interface CenterJoinReq {
 }
 
 // ───────────────────────────── AI Speaking (AI imtihonchi, faqat Pro) ─────────────────────────────
-// Marra'ning o'z AI imtihonchisi: savolni ovoz bilan beradi (TTS), nomzod ovoz bilan javob beradi (STT), oxirida
+// PrepPoint'ning o'z AI imtihonchisi: savolni ovoz bilan beradi (TTS), nomzod ovoz bilan javob beradi (STT), oxirida
 // rasmiy rubrika bo'yicha baho va o'zbekcha hisobot. Yo'llar: /api/speaking/* (apps/server/src/api/routes/speaking.ts).
 // Xatolar: 402 pro_required · 503 ai_unavailable (details.reason: off | no_key | budget | session_cap)
 // · 429 daily_limit · 409 active_session (details.id) / stale_turn / busy / not_active · 502 ai_failed / stt_failed.
@@ -813,7 +813,7 @@ export type SpeakingExam = 'ielts' | 'cefr';
 /** active — javob kutilmoqda · grading — baholanmoqda · done — baho tayyor · failed — baholash xatosi · abandoned — tashlab ketilgan. */
 export type SpeakingStatus = 'active' | 'grading' | 'done' | 'failed' | 'abandoned';
 
-/** Rasm kartasi. Hozircha Marra rasm yaratmaydi: matnli tavsif («Rasm tavsifi»); admin rasm yuklasa `url`. */
+/** Rasm kartasi. Hozircha PrepPoint rasm yaratmaydi: matnli tavsif («Rasm tavsifi»); admin rasm yuklasa `url`. */
 export interface SpeakingImage {
   title: string;
   /** Ingliz tilida, 2–4 gapli jonli tavsif. */

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Marra watchdog: har daqiqada sayt, API va server resurslarini tekshiradi.
+# PrepPoint watchdog: har daqiqada sayt, API va server resurslarini tekshiradi.
 # Muammo 2 marta ketma-ket takrorlansa — egasiga Telegram'da xabar; tiklanganda — «tiklandi» xabari.
 # Har bir nosozlik /var/log/marra-watchdog.log ga yoziladi (uzilishlar tarixi).
 #
@@ -41,7 +41,7 @@ send() {
 if [ "${1:-}" = "--test" ]; then
   r=$(curl -s -m 15 "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
     --data-urlencode "chat_id=${ALERT_CHAT_ID:-}" \
-    --data-urlencode "text=🔔 Marra kuzatuv tizimi yoqildi. Sayt, API, disk va xotira har daqiqada tekshiriladi. Biror narsa ishlamay qolsa — shu yerga xabar keladi, tiklanganda ham.")
+    --data-urlencode "text=🔔 PrepPoint kuzatuv tizimi yoqildi. Sayt, API, disk va xotira har daqiqada tekshiriladi. Biror narsa ishlamay qolsa — shu yerga xabar keladi, tiklanganda ham.")
   echo "$r" | grep -o '"ok":[a-z]*'
   exit 0
 fi
@@ -56,7 +56,7 @@ check() {
       since=$(cat "$f.down"); dur=$(( $(date +%s) - since ))
       rm -f "$f.down"
       echo "$(now) RECOVERED $name after ${dur}s" >> "$LOG"
-      send "✅ Marra: ${label} tiklandi (uzilish ~$(( (dur + 59) / 60 )) daqiqa davom etdi)."
+      send "✅ PrepPoint: ${label} tiklandi (uzilish ~$(( (dur + 59) / 60 )) daqiqa davom etdi)."
     fi
     echo 0 > "$f.fails"
   else
@@ -64,7 +64,7 @@ check() {
     echo "$(now) FAIL $name ($fails) $detail" >> "$LOG"
     if [ "$fails" -eq 2 ] && [ ! -f "$f.down" ]; then
       date +%s > "$f.down"
-      send "🔴 Marra: ${label} ishlamayapti. ${detail}"
+      send "🔴 PrepPoint: ${label} ishlamayapti. ${detail}"
     fi
   fi
 }
@@ -102,7 +102,7 @@ case "$rtc" in
         elif [ "$(abs $left)" -le 2 ]; then
           echo "$(now) CLOCK fixed ${diff}s" >> "$LOG"
           check clock "Server soati" 1 ""
-          [ "$(abs $diff)" -ge 60 ] && send "🕒 Marra: server soati ~$(( ($(abs $diff) + 59) / 60 )) daqiqaga adashgan edi, o'zi to'g'rilandi. Odatda bu provayder serverni to'xtatib turganini bildiradi."
+          [ "$(abs $diff)" -ge 60 ] && send "🕒 PrepPoint: server soati ~$(( ($(abs $diff) + 59) / 60 )) daqiqaga adashgan edi, o'zi to'g'rilandi. Odatda bu provayder serverni to'xtatib turganini bildiradi."
         else
           check clock "Server soati" 0 "Farq ${diff} s, tuzatib bo'lmadi"
         fi

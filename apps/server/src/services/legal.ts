@@ -34,7 +34,7 @@ function offer(): string {
     : "So'mdagi to'lov — bir martalik, avtomatik uzaytirilmaydi.";
   return `${operator}Oxirgi tahrir: ${UPDATED}.
 
-1. Xizmat. Marra — SAT, IELTS va Milliy sertifikat imtihonlariga tayyorlanish uchun Telegram Mini App: daraja testi, imtihon sanasigacha kunlik reja, mock testlar, natijalar tahlili. Tekin rejada daraja testi, rejaning birinchi kunlari va oyiga belgilangan miqdordagi mock test mavjud.
+1. Xizmat. PrepPoint — SAT, IELTS va Milliy sertifikat imtihonlariga tayyorlanish uchun Telegram Mini App: daraja testi, imtihon sanasigacha kunlik reja, mock testlar, natijalar tahlili. Tekin rejada daraja testi, rejaning birinchi kunlari va oyiga belgilangan miqdordagi mock test mavjud.
 
 2. Pro obuna. Bir oy (30 kun): ${m}. Bir yil (365 kun): ${y}. ${renew} To'lov usullari: ${payList().join(', ')}. Amaldagi narxlar doim ilovadagi «Pro» sahifasida ko'rsatiladi. Pro: imtihon sanasigacha to'liq reja, cheksiz mock testlar, javoblarga izohlar, IELTS Writing va Speaking uchun AI bahosi, to'liq statistika.
 
@@ -42,11 +42,11 @@ function offer(): string {
 
 4. AI baholash. IELTS Writing va Speaking javoblariga sun'iy intellekt beradigan baho taxminiy va rasmiy imtihon natijasi o'rnini bosmaydi. Talaffuz bahosi ovozni matnga o'girish asosida taxminan beriladi.
 
-5. Test materiallari. Ilovadagi savollar Marra tomonidan tayyorlangan mashq materiallari; ular rasmiy SAT (College Board), IELTS (British Council, IDP, Cambridge) yoki DTM materiallari emas va bu tashkilotlar bilan bog'liq emas.
+5. Test materiallari. Ilovadagi savollar PrepPoint tomonidan tayyorlangan mashq materiallari; ular rasmiy SAT (College Board), IELTS (British Council, IDP, Cambridge) yoki DTM materiallari emas va bu tashkilotlar bilan bog'liq emas.
 
 6. Foydalanish qoidalari. Foydalanuvchi ${MIN_AGE} yoshdan katta bo'lishi yoki ota-onasi roziligiga ega bo'lishi kerak. Hisobni boshqalarga berish, test materiallarini ko'chirib tarqatish, xizmatni buzishga urinish taqiqlanadi — bunday hollarda hisob bloklanishi mumkin.
 
-7. Javobgarlik. Marra imtihon natijasini kafolatlamaydi. Xizmat «borligicha» taqdim etiladi; texnik ishlar paytida vaqtincha ishlamasligi mumkin.
+7. Javobgarlik. PrepPoint imtihon natijasini kafolatlamaydi. Xizmat «borligicha» taqdim etiladi; texnik ishlar paytida vaqtincha ishlamasligi mumkin.
 
 8. Aloqa: ${contact()}.`;
 }

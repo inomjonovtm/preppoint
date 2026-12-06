@@ -2,7 +2,7 @@
  * Platforma standart qiymatlari. Server ularni .env yoki admin sozlamalari orqali o'zgartira oladi.
  */
 
-export const APP_NAME = 'Marra';
+export const APP_NAME = 'PrepPoint';
 
 /**
  * Interfeys faqat o'zbekcha. `Lang` turi to'lov kodi (Davra'dan o'zgarishsiz ko'chirilgan: Payme sahifasi tili,

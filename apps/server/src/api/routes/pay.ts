@@ -60,7 +60,7 @@ function paymeDetail(o: PaymentOrder): { detail: unknown } | undefined {
   const code = settings.str('pay.payme.mxik').trim();
   const package_code = settings.str('pay.payme.packageCode').trim();
   if (!code || !package_code) return undefined;
-  const title = `Marra Pro (${o.plan === 'yearly' ? '1 yil' : '1 oy'})`;
+  const title = `PrepPoint Pro (${o.plan === 'yearly' ? '1 yil' : '1 oy'})`;
   return { detail: { receipt_type: 0, items: [{ title, price: o.amount * 100, count: 1, code, package_code, vat_percent: settings.num('pay.payme.vat') }] } };
 }
 const paymeTx = (o: PaymentOrder) => ({ create_time: ms(o.createTime), perform_time: ms(o.performTime), cancel_time: ms(o.cancelTime), transaction: o.id, state: o.state, reason: o.reason });

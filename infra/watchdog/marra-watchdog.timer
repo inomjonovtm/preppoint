@@ -1,5 +1,5 @@
 [Unit]
-Description=Marra watchdog har daqiqada
+Description=PrepPoint watchdog har daqiqada
 
 [Timer]
 OnBootSec=2min

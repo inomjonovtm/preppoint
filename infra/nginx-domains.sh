@@ -1,5 +1,5 @@
 #!/bin/sh
-# Marra: nginx konteyneri ishga tushganda (docker-entrypoint.d) domenlar konfiguratsiyasini yozadi.
+# PrepPoint: nginx konteyneri ishga tushganda (docker-entrypoint.d) domenlar konfiguratsiyasini yozadi.
 #   DOMAIN       — asosiy domen (TLS sertifikati /etc/letsencrypt/live/$DOMAIN/ da; Mini App shu yerda ochiladi)
 #   DOMAINS      — ixtiyoriy, vergul bilan: sayt TO'G'RIDAN-TO'G'RI ochiladigan qo'shimcha nomlar (masalan www.<domen>)
 #   OLD_DOMAINS  — ixtiyoriy, vergul bilan: eski domenlar. Ulardagi har qanday so'rov asosiy domenga yo'li bilan

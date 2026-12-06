@@ -25,12 +25,12 @@ export { openAppKeyboard } from './ui';
 export { createStarsInvoice, refundStars, setStarSubscriptionCanceled, stopStarsRenewal } from './payments';
 
 /**
- * Marra boti (faqat shaxsiy chat):
+ * PrepPoint boti (faqat shaxsiy chat):
  *  /start — salom, telefon raqami (faqat o'z kontakti, «Keyinroq» mumkin), pastki menyu;
  *    ?start=test_<id> | result_<id> | dq_<post>_<harf> | ref_<kod> | tests | plan | results | review | pro;
  *  /test — botda test yechish (bot/quiz.ts); /takrorlash — xatolar daftari (bot/review.ts); /reja — bugungi reja;
  *  /natijalar — so'nggi natijalar; /taklif — taklif havolasi (bot/referral.ts); /pro — obuna; /yordam;
- *  /boglanish — Marra jamoasiga yozish (bot/support.ts); /paysupport — o'sha oqim, «To'lov» mavzusi (Stars talabi).
+ *  /boglanish — PrepPoint jamoasiga yozish (bot/support.ts); /paysupport — o'sha oqim, «To'lov» mavzusi (Stars talabi).
  *  Murojaatlar guruhi (bot.supportChatId) — admin «Reply» bilan javob beradi (bot/support.ts).
  *  To'lov: pre_checkout_query, successful_payment, refunded_payment — bot/payments.ts (o'zgarishsiz).
  * Productionda webhook rejimida (secret_token tekshiriladi), devda polling.

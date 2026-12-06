@@ -173,7 +173,7 @@ export async function adminRoutes(app: FastifyInstance) {
       const totpSecret = authenticator.generateSecret();
       await prisma.adminUser.update({ where: { id: a.id }, data: { totpSecret } });
       await audit(req, 'totp_reset', 'admin', a.id);
-      return { totpSecret, otpauthUrl: authenticator.keyuri(a.email, 'Marra Admin', totpSecret), enforced: config.ADMIN_2FA };
+      return { totpSecret, otpauthUrl: authenticator.keyuri(a.email, 'PrepPoint Admin', totpSecret), enforced: config.ADMIN_2FA };
     });
 
     // ── Adminlar (faqat owner) ──
@@ -197,7 +197,7 @@ export async function adminRoutes(app: FastifyInstance) {
       const admin = accountRow(a);
       // TOTP siri baribir saqlanadi — keyinroq ADMIN_2FA yoqilsa ishlatiladi; faqat yoqilganda ko'rsatamiz
       if (!config.ADMIN_2FA) return { admin, twoFactor: false };
-      return { admin, twoFactor: true, totpSecret, otpauthUrl: authenticator.keyuri(a.email, 'Marra Admin', totpSecret) };
+      return { admin, twoFactor: true, totpSecret, otpauthUrl: authenticator.keyuri(a.email, 'PrepPoint Admin', totpSecret) };
     });
 
     secured.patch('/admins/:id', { preHandler: perm('admins.manage') }, async (req) => {

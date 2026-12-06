@@ -189,7 +189,7 @@ export async function adminCenterRoutes(app: FastifyInstance) {
     await audit(req, 'create', 'admin', a.id, { email: a.email, role: 'center', centerId: id });
     const admin = accountRow(a);
     if (!config.ADMIN_2FA) return { admin, twoFactor: false };
-    return { admin, twoFactor: true, totpSecret, otpauthUrl: authenticator.keyuri(a.email, 'Marra Admin', totpSecret) };
+    return { admin, twoFactor: true, totpSecret, otpauthUrl: authenticator.keyuri(a.email, 'PrepPoint Admin', totpSecret) };
   });
 
   // ───────────── Markaz admini: faqat o'z markazi ─────────────

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom';
 
 /**
- * Marra admin boshqaruvlari — brauzerning tayyor elementlari o'rniga (select, radio, checkbox, sana, fayl).
+ * PrepPoint admin boshqaruvlari — brauzerning tayyor elementlari o'rniga (select, radio, checkbox, sana, fayl).
  * Hammasi klaviatura bilan ishlaydi va aria rollariga ega. Soya va gradient yo'q.
  */
 

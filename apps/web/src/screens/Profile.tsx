@@ -173,7 +173,7 @@ function ReferralCard() {
   const d = r.data;
   if (!d || !d.enabled || !d.link) return null;
   const days = d.rewardDays || 0;
-  const text = `Marra'da imtihonga birga tayyorlanaylik — shu havola orqali kirsangiz, ikkalamizga ${days} kun Pro sovg'a.`;
+  const text = `PrepPoint'da imtihonga birga tayyorlanaylik — shu havola orqali kirsangiz, ikkalamizga ${days} kun Pro sovg'a.`;
   const share = () => {
     haptic('tap');
     openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(d.link)}&text=${encodeURIComponent(text)}`);
@@ -186,7 +186,7 @@ function ReferralCard() {
   return (
     <section className="ref" aria-labelledby="ref-t">
       <h2 id="ref-t" className="ref-t">Do'stni taklif qiling — ikkalangizga {days} kun Pro</h2>
-      <p>Do'stingiz havolangiz orqali Marra'ga qo'shilsa, sizga ham, unga ham {days} kun Pro beriladi.</p>
+      <p>Do'stingiz havolangiz orqali PrepPoint'ga qo'shilsa, sizga ham, unga ham {days} kun Pro beriladi.</p>
       <div className="ref-link">
         <span aria-label="Taklif havolasi">{d.link.replace(/^https?:\/\//, '')}</span>
         <button type="button" className="ref-copy" onClick={copy}><IcCopy size={16} />Nusxalash</button>
@@ -318,7 +318,7 @@ export function Profile() {
         <Link to="/pro" className="rowi">
           <span className="ii lime" aria-hidden><IcStar /></span>
           <span>
-            <span className="tt">{me.isPro ? 'Marra Pro' : 'Marra Pro olish'}</span>
+            <span className="tt">{me.isPro ? 'PrepPoint Pro' : 'PrepPoint Pro olish'}</span>
             <span className="ss">{proDate ? `${proDate}gacha · cheklar va boshqaruv` : "To'liq reja, cheksiz mock, izohlar"}</span>
           </span>
           <span className="val"><Chevron /></span>
@@ -381,7 +381,7 @@ export function Profile() {
           <span className="val"><Chevron /></span>
         </Link>
       </div>
-      <p className="ver">Marra · v{VERSION}</p>
+      <p className="ver">PrepPoint · v{VERSION}</p>
     </>
   );
 

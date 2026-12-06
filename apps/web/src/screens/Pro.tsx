@@ -134,7 +134,7 @@ export function Pro() {
       <div className="pro-grid no-rise">
         <div className="pro-col st">
           <div className="pro-hero">
-            <h1 className="t">Marra <i>Pro</i></h1>
+            <h1 className="t">PrepPoint <i>Pro</i></h1>
             <p>Imtihon sanasigacha to'liq reja, cheksiz mock testlar, har bir javobga izoh va AI baholash.</p>
           </div>
           {(me.isPro || paid) && sub.expiresAt && (

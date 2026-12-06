@@ -1,5 +1,5 @@
 /**
- * Bog'lanish: foydalanuvchi — Marra jamoasi yozishmasi (chat ko'rinishida).
+ * Bog'lanish: foydalanuvchi — PrepPoint jamoasi yozishmasi (chat ko'rinishida).
  * Yangi murojaat mavzu bilan ochiladi; ochiq murojaatga yozilgan xabar shu murojaatga qo'shiladi.
  * Javoblar o'qilganini localStorage'da saqlaymiz — profildagi «Bog'lanish» belgisi shundan.
  */
@@ -94,7 +94,7 @@ function Thread({ t, showHead }: { t: SupportThread; showHead: boolean }) {
           <Fragment key={`${m.at}-${i}`}>
             {sep && <div className="su-day"><span>{dayLabel(day)}</span></div>}
             <div className={`su-msg ${m.author}`}>
-              {m.author === 'admin' && <b className="su-who">Marra jamoasi</b>}
+              {m.author === 'admin' && <b className="su-who">PrepPoint jamoasi</b>}
               <p>{m.text}</p>
               <time dateTime={m.at}>{clock(m.at)}</time>
             </div>
@@ -203,7 +203,7 @@ export function Support() {
       <BackLink />
       <header className="su-h">
         <h1 className="page-t">
-          <small>Marra jamoasi</small>
+          <small>PrepPoint jamoasi</small>
           Bog'lanish
         </h1>
         {tgLink && (

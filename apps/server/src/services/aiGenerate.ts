@@ -30,7 +30,7 @@ const obj = (props: Record<string, unknown>) => ({ type: 'object', properties: p
 const SCHEMA = obj({ questions: { type: 'array', items: obj({ prompt: str, options: { type: 'array', items: str }, correct: str, explanation: str }) } });
 const outZ = z.object({ questions: z.array(z.object({ prompt: z.string(), options: z.array(z.string()), correct: z.string(), explanation: z.string() })) });
 
-const SYSTEM = `You are a senior item writer for Marra, an exam-prep platform for the Digital SAT, IELTS and Uzbekistan's National Certificate (Milliy sertifikat). You write original, exam-authentic practice questions. Return only the JSON object required by the schema.
+const SYSTEM = `You are a senior item writer for PrepPoint, an exam-prep platform for the Digital SAT, IELTS and Uzbekistan's National Certificate (Milliy sertifikat). You write original, exam-authentic practice questions. Return only the JSON object required by the schema.
 
 Quality bar:
 - Match the real exam's style, scope and difficulty for the given section and topic. Every question must have exactly one defensible answer key (or, for multiple choice, an unambiguous set). Double-check every calculation and fact before answering.

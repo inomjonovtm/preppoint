@@ -16,7 +16,7 @@ import { addHomeButton, clip, shortDate, t } from './ui';
 import type { BotTextKey } from './texts';
 
 /**
- * «📞 Bog'lanish» — foydalanuvchi Marra jamoasiga bot orqali yozadi (services/support.ts murojaatlari).
+ * «📞 Bog'lanish» — foydalanuvchi PrepPoint jamoasiga bot orqali yozadi (services/support.ts murojaatlari).
  *
  * Oqim: menyu tugmasi yoki /boglanish → mavzu (inline) → «Xabaringizni yozing» → matn yoki izohli rasm →
  * supportWrite → tasdiq (#qisqa id, javob muddati). /paysupport — to'g'ridan-to'g'ri «To'lov» mavzusi.
@@ -152,7 +152,7 @@ export async function showThreads(ctx: Context, user: User): Promise<void> {
   await respond(ctx, truncateHtml(`${t('support_threads_head')}\n\n${blocks.join('\n\n')}`, MAX_TEXT), kb);
 }
 
-/** Admin javobi foydalanuvchiga: «📞 Marra jamoasi javobi», «Javob yozish» va «Murojaatni yopish». */
+/** Admin javobi foydalanuvchiga: «📞 PrepPoint jamoasi javobi», «Javob yozish» va «Murojaatni yopish». */
 export function formatSupportReply(ticketId: string, text: string): { text: string; keyboard: InlineKeyboard } {
   const keyboard = new InlineKeyboard().text(t('btn_support_reply'), encodeCb({ op: 'sr', id: ticketId })).text(t('btn_support_close'), encodeCb({ op: 'sc', id: ticketId }));
   return { text: truncateHtml(t('support_reply', { id: shortTicket(ticketId), text: escapeHtml(text) }), MAX_TEXT), keyboard };

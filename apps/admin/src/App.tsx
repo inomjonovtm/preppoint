@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Logo } from './logo';
 import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { AdminPermission } from '@marra/shared';
 import { useAuth } from './auth';
@@ -116,7 +117,7 @@ function SideNav({ onGo, center }: { onGo?: () => void; center?: boolean }) {
   return (
     <>
       <div className="logo">
-        marra<span>.</span>
+        <Logo size={28} light />
         <small>{center ? 'markaz' : 'admin'}</small>
       </div>
       {center && (
@@ -199,7 +200,7 @@ function Layout({ center }: { center?: boolean }) {
           Menyu
         </button>
         <div className="logo logo-sm">
-          marra<span>.</span>
+          <Logo size={24} light />
         </div>
         {center && <span className="topbar-c">{me?.centerName}</span>}
       </header>

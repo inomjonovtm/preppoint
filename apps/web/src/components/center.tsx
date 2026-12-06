@@ -134,7 +134,7 @@ function JoinSheet({ prefill, onClose, onDone }: { prefill?: Partial<CenterDraft
   return (
     <Sheet onClose={onClose} label="O'quv markazi" className="cn-sheet">
       <div className="title">O'quv markazi</div>
-      <p className="mut cn-lead">Marra bilan hamkor markazda o'qisangiz, markazingizni tanlang.</p>
+      <p className="mut cn-lead">PrepPoint bilan hamkor markazda o'qisangiz, markazingizni tanlang.</p>
       <CenterFields draft={draft} onChange={setDraft} />
       {draft.center && (
         <button type="button" className="btn btn-ink btn-block" disabled={!centerDraftOk(draft) || busy} onClick={send}>
@@ -200,7 +200,7 @@ export function CenterCard() {
           <p className="cn-card-p">
             {m?.status === 'removed'
               ? `«${m.centerName}» sizni o'quvchilar ro'yxatidan chiqargan. Boshqa markazda o'qisangiz — tanlang.`
-              : "Marra bilan hamkor markazda o'qiysizmi? Markazingizni tanlang — administrator tasdiqlagach, 30 kunlik Pro berishi mumkin."}
+              : "PrepPoint bilan hamkor markazda o'qiysizmi? Markazingizni tanlang — administrator tasdiqlagach, 30 kunlik Pro berishi mumkin."}
           </p>
           <button type="button" className="btn btn-ink btn-sm" onClick={() => (haptic('tap'), setJoin({}))}>Markazni tanlash</button>
         </>

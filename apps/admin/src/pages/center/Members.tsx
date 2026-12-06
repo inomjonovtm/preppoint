@@ -22,9 +22,9 @@ const hasGrant = (m: AdminCenterMemberRow) => !!m.grantEndsAt && new Date(m.gran
 
 /** Pro berish xatolari (server kodlari: no_seats, contract_expired, center_inactive, already_granted, not_approved). */
 const GRANT_ERR: Record<string, string> = {
-  no_seats: "Bo'sh Pro o'rin qolmadi. Amaldagi Pro tugashini kuting yoki o'rinlar sonini oshirish haqida Marra bilan gaplashing.",
-  contract_expired: "Shartnoma muddati tugagan — Pro berib bo'lmaydi. Shartnomani yangilash uchun Marra bilan bog'laning.",
-  center_inactive: "Markaz hozir o'chirilgan — Pro berib bo'lmaydi. Marra bilan bog'laning.",
+  no_seats: "Bo'sh Pro o'rin qolmadi. Amaldagi Pro tugashini kuting yoki o'rinlar sonini oshirish haqida PrepPoint bilan gaplashing.",
+  contract_expired: "Shartnoma muddati tugagan — Pro berib bo'lmaydi. Shartnomani yangilash uchun PrepPoint bilan bog'laning.",
+  center_inactive: "Markaz hozir o'chirilgan — Pro berib bo'lmaydi. PrepPoint bilan bog'laning.",
   already_granted: "Bu o'quvchida markaz bergan amaldagi Pro bor. U tugagach qayta berish mumkin.",
   not_approved: "O'quvchi hali tasdiqlanmagan — avval tasdiqlang.",
 };

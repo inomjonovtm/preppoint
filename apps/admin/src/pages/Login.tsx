@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Logo } from '../logo';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { Button, Field } from '../ui';
@@ -33,7 +34,7 @@ export function LoginPage() {
       </div>
       <form className="login-card" onSubmit={submit}>
         <div className="logo logo-dark">
-          marra<span>.</span>
+          <Logo size={30} />
           <small>admin</small>
         </div>
         <div>

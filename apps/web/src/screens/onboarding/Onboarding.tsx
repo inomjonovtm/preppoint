@@ -3,6 +3,7 @@
  * Test bepul; natija va shaxsiy reja — Pro. Ikkinchi yo'nalish faqat Pro (tekin foydalanuvchiga qulf oynasi).
  */
 import { useEffect, useMemo, useState } from 'react';
+import { LogoMark } from '../../components/logo';
 import { useNavigate } from 'react-router-dom';
 import {
   DEFAULT_MILLIY_GRADES,
@@ -264,7 +265,7 @@ export function Onboarding() {
         ) : step === 'exam' && me.onboarded ? (
           <button type="button" className="ob-back" onClick={() => nav(-1)} aria-label="Orqaga"><IcBack /></button>
         ) : (
-          <span className="ob-logo" aria-hidden>marra<i>.</i></span>
+          <span className="ob-logo" aria-hidden><LogoMark size={30} /></span>
         )}
         <div className="ob-prog" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={idx + 1} aria-label={`${idx + 1}-qadam, jami ${steps.length}`}>
           {steps.map((s, i) => <i key={s} className={i < idx ? 'd' : i === idx ? 'c' : ''} />)}
@@ -483,7 +484,7 @@ export function Onboarding() {
             <header className="ob-h">
               <small>O'quv markazi</small>
               <h1>O'quv markazida o'qiysizmi?</h1>
-              <p>Marra bilan hamkor markaz o'quvchilari markaz orqali 30 kunlik Pro olishi mumkin.</p>
+              <p>PrepPoint bilan hamkor markaz o'quvchilari markaz orqali 30 kunlik Pro olishi mumkin.</p>
             </header>
             <div className="stack8" role="radiogroup" aria-label="O'quv markazi">
               {([false, true] as const).map((v) => (

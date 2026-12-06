@@ -114,9 +114,9 @@ export async function maybeRewardReferral(userId: string): Promise<void> {
       kind: 'admin_message',
       text: {
         i18n: {
-          uz: "Do'stingiz <b>{name}</b> Marra'da birinchi maqsadini qo'ydi — sizga <b>{days} kunlik Pro</b> qo'shildi. Rahmat!",
-          ru: 'Ваш друг <b>{name}</b> поставил первую цель в Marra — вам добавлено <b>{days} дн. Pro</b>. Спасибо!',
-          en: 'Your friend <b>{name}</b> set their first goal in Marra — you got <b>{days} days of Pro</b>. Thank you!',
+          uz: "Do'stingiz <b>{name}</b> PrepPoint'da birinchi maqsadini qo'ydi — sizga <b>{days} kunlik Pro</b> qo'shildi. Rahmat!",
+          ru: 'Ваш друг <b>{name}</b> поставил первую цель в PrepPoint — вам добавлено <b>{days} дн. Pro</b>. Спасибо!',
+          en: 'Your friend <b>{name}</b> set their first goal in PrepPoint — you got <b>{days} days of Pro</b>. Thank you!',
         },
       },
       params: { name: user.firstName || "do'stingiz", days },

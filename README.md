@@ -1,7 +1,7 @@
-# Marra
+# PrepPoint
 
 Imtihonga tayyorlov Telegram Mini App: SAT, IELTS va Milliy sertifikat. Foydalanuvchi imtihon, maqsad, sana va
-jadvalni tanlaydi; Marra kunlik vazifalar va mock testlardan iborat reja tuzadi. Testlarni ilovada ham, botda ham
+jadvalni tanlaydi; PrepPoint kunlik vazifalar va mock testlardan iborat reja tuzadi. Testlarni ilovada ham, botda ham
 yechish mumkin. To'lov: Payme, Click, Uzum, Telegram Stars (Pro obuna).
 
 ## Tuzilma
@@ -89,7 +89,7 @@ Orqaga qaytish: `.env.bak-<vaqt>` ni `.env` ga ko'chirib `docker compose up -d n
 
 ### Davra'dan ko'chish (bir marta)
 
-Payme kassasi `https://davragame.uz/api/pay/payme` ga bog'langan, Marra shu manzilni ishlatadi. To'lov
+Payme kassasi `https://davragame.uz/api/pay/payme` ga bog'langan, PrepPoint shu manzilni ishlatadi. To'lov
 sozlamalari va Payme tranzaksiyalari Davra bazasidan ko'chiriladi (obunalar ko'chirilmaydi):
 
 ```sh
@@ -100,7 +100,7 @@ docker network disconnect marra_default davra-postgres-1
 
 ### Orqaga qaytish
 
-Marra'ni to'xtatib, Davra'ni qayta yoqish (ikkala bazaning ma'lumotlari saqlanib qoladi):
+PrepPoint'ni to'xtatib, Davra'ni qayta yoqish (ikkala bazaning ma'lumotlari saqlanib qoladi):
 
 ```sh
 cd ~/marra && docker compose down

@@ -3,6 +3,7 @@
  * Test yechish, onboarding va huquqiy hujjatlar qobiqsiz (to'liq kenglikda) ochiladi.
  */
 import { useEffect, type ReactNode } from 'react';
+import { Logo } from './logo';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import type { ExamCode } from '@marra/shared';
 import { useSession } from '../session';
@@ -53,7 +54,7 @@ function Sidebar() {
   const proLine = me.isPro && me.proUntil ? `${fmtDayStr(me.proUntil.slice(0, 10))}gacha faol` : "To'liq reja va cheksiz mock";
   return (
     <aside className="sidebar" aria-label="Asosiy menyu">
-      <Link to="/" className="sb-logo" aria-label="Marra — bosh sahifa">marra<i>.</i></Link>
+      <Link to="/" className="sb-logo" aria-label="PrepPoint — bosh sahifa"><Logo size={30} light /></Link>
       <nav className="sb-nav">
         {item('/', 'Bugun', <IcHome />, p === '/')}
         {item(goal ? `/plan/${goal.id}` : '/onboarding', 'Reja', <IcPlan />, p.startsWith('/plan/'))}
@@ -76,7 +77,7 @@ function Sidebar() {
         })}
       </div>
       <Link to="/pro" className={`sb-pro${me.isPro ? ' on' : ''}`}>
-        <b>{me.isPro ? 'Marra Pro' : 'Marra Pro olish'}</b>
+        <b>{me.isPro ? 'PrepPoint Pro' : 'PrepPoint Pro olish'}</b>
         <span>{proLine}</span>
       </Link>
     </aside>

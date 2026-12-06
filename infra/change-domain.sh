@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Marra: saytni yangi domenga ko'chirish (bitta buyruq, qayta ishga tushirish xavfsiz — idempotent).
+# PrepPoint: saytni yangi domenga ko'chirish (bitta buyruq, qayta ishga tushirish xavfsiz — idempotent).
 #
 #   sudo bash infra/change-domain.sh <yangi-domen> [parametrlar]
 #

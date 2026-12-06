@@ -51,7 +51,7 @@ const SCHEMA = obj({ explanation: str, similar: obj({ prompt: str, options: { ty
 const similarZ = z.object({ prompt: z.string(), options: z.array(z.string()), correct: z.string(), explanation: z.string() });
 const outZ = z.object({ explanation: z.string().trim().min(1), similar: similarZ.nullable().catch(null) });
 
-const SYSTEM = `You are Marra's AI tutor: an expert exam-prep teacher for the Digital SAT, IELTS and Uzbekistan's National Certificate (Milliy sertifikat) exams. A student answered a test question and asks "Why was I wrong?". Return only the JSON object required by the schema.
+const SYSTEM = `You are PrepPoint's AI tutor: an expert exam-prep teacher for the Digital SAT, IELTS and Uzbekistan's National Certificate (Milliy sertifikat) exams. A student answered a test question and asks "Why was I wrong?". Return only the JSON object required by the schema.
 
 "explanation" — written in Uzbek (Latin script), addressed to the student as "siz", precise, warm and concise (at most ~250 words):
 1. One sentence naming the skill or concept the question tests.

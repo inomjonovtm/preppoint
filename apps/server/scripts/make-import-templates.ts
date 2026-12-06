@@ -36,7 +36,7 @@ async function shapes() {
 
 async function makeXlsx(img: Awaited<ReturnType<typeof shapes>>): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Marra';
+  wb.creator = 'PrepPoint';
   wb.created = DATE;
   wb.modified = DATE;
   const ws = wb.addWorksheet('Savollar', { views: [{ state: 'frozen', ySplit: 1 }] });
@@ -129,7 +129,7 @@ function picture(rid: string, px: number): string {
 
 async function makeDocx(img: Awaited<ReturnType<typeof shapes>>): Promise<Buffer> {
   const body = [
-    para(run("Marra — savollarni import qilish namunasi", { b: true, size: 32 })),
+    para(run("PrepPoint — savollarni import qilish namunasi", { b: true, size: 32 })),
     para(run("Har bir savol raqam bilan boshlanadi («1.» yoki «1)»). Variantlar alohida qatorda: «A) …», «B) …» (A. va a) ham bo'ladi)."), run('', {})),
     para(run("Keyin «Javob: B» (bir nechta bo'lsa «Javob: A, C»), ixtiyoriy «Izoh: …», «Mavzu: …» va «Turi: …» — single, multi, tfng, ynng, short.")),
     para(run("Formulalarni Word tenglamasi (Qo'shish → Tenglama) yoki $…$ ko'rinishida yozing. Rasmni savol yoki variant ichiga qo'ying — variantdagi rasm rasmli javob bo'ladi.")),

@@ -1,9 +1,9 @@
 /**
- * Davra'dan Marra'ga bir martalik ko'chirish (faqat to'lov qismi):
+ * Davra'dan PrepPoint'ga bir martalik ko'chirish (faqat to'lov qismi):
  *  - `pay.*` sozlamalari (Payme/Click/Uzum kalitlari, narxlar, MXIK) va qo'llab-quvvatlash akkaunti —
- *    Marra'da hali o'rnatilmagan bo'lsa;
+ *    PrepPoint'da hali o'rnatilmagan bo'lsa;
  *  - to'lov tizimida tranzaksiyasi bor buyurtmalar (o'sha id bilan: Payme `account.order_id`, CheckTransaction va
- *    GetStatement ularni topa olsin). Egalari Telegram ID bo'yicha Marra foydalanuvchisiga bog'lanadi;
+ *    GetStatement ularni topa olsin). Egalari Telegram ID bo'yicha PrepPoint foydalanuvchisiga bog'lanadi;
  *    yo'q bo'lsa — oddiy yozuv yaratiladi (Pro berilmaydi: Davra obunalari ko'chirilmaydi).
  * Takror ishga tushirish xavfsiz.
  *

@@ -12,7 +12,7 @@ import type { BotTextKey } from './texts';
 
 /**
  * Telegram Stars to'lovi — Davra `bot/bot.ts` dagi ishlovchilar va API funksiyalari, mantig'i o'zgarishsiz
- * (docs/PAYMENT_PORT.md). Farq: `checkAchievements` chaqiruvi yo'q; invoys narxi nomi «Marra Pro».
+ * (docs/PAYMENT_PORT.md). Farq: `checkAchievements` chaqiruvi yo'q; invoys narxi nomi «PrepPoint Pro».
  */
 
 const t = (lang: Lang, key: BotTextKey, params?: Record<string, string | number>) => fillText(botText(lang, key), params);
@@ -129,7 +129,7 @@ export async function createStarsInvoice(userId: string, plan: PlanId, lang: Lan
     description: t(lang, 'invoice_desc_pro').slice(0, 255),
     payload: JSON.stringify(payload),
     currency: 'XTR',
-    prices: [{ label: `Marra ${name}`, amount }],
+    prices: [{ label: `PrepPoint ${name}`, amount }],
     ...(plan === 'monthly' ? { subscription_period: config.STARS_SUBSCRIPTION_PERIOD_SEC } : {}),
   });
 }

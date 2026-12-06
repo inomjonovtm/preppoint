@@ -81,7 +81,7 @@ export function BotPage() {
       />
       {tab === 'broadcast' ? (
         <>
-          <Card title="Yangi xabar" sub="Oddiy matn; ostida «Marra'ni ochish» tugmasi bo'ladi">
+          <Card title="Yangi xabar" sub="Oddiy matn; ostida «PrepPoint'ni ochish» tugmasi bo'ladi">
             <div className="stack14">
               <Field label="Matn" hint={`${text.length} / 3500`}>
                 <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={3500} rows={5} placeholder="Xabar matni" />

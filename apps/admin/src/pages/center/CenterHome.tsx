@@ -22,7 +22,7 @@ export function CenterHomePage() {
   return (
     <>
       <PageHead title={center.name} sub={[center.city, center.address].filter(Boolean).join(' · ') || "Hamkor o'quv markazi"} />
-      {inactive && <div className="alert">Markaz hozir o'chirilgan: yangi so'rovlar kelmaydi va Pro berib bo'lmaydi. Marra bilan bog'laning.</div>}
+      {inactive && <div className="alert">Markaz hozir o'chirilgan: yangi so'rovlar kelmaydi va Pro berib bo'lmaydi. PrepPoint bilan bog'laning.</div>}
       <div className="grid4">
         <Link to="/center/members?tab=approved" className="stat stat-ink stat-link">
           <span>O'quvchilar</span>
