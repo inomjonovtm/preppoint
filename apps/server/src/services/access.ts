@@ -32,7 +32,7 @@ export async function canStartTest(user: TierUser, test: { id: string; kind: str
   if (test.kind === 'mock') {
     const month = tashkentMonth(now);
     const from = tashkentDayStartOf(`${month}-01`);
-    const used = await prisma.attempt.count({ where: { userId: user.id, kind: 'mock', startedAt: { gte: from, lte: now } } });
+    const used = await prisma.attempt.count({ where: { userId: user.id, kind: 'mock', status: { not: 'abandoned' }, startedAt: { gte: from, lte: now } } });
     if (used >= settings.num('free.mocksPerMonth')) return { ok: false, reason: 'mock_limit' };
   }
   return { ok: true };

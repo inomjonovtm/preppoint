@@ -4,6 +4,7 @@ import { addDaysStr, tashkentToday } from '@marra/shared';
 import { buildApp } from '../../src/api/app';
 import { prisma } from '../../src/db';
 import { api, makeTest, makeUser, resetDb } from './helpers';
+import { closeExpiredAttempts } from '../../src/services/attempts';
 
 let app: FastifyInstance;
 beforeAll(async () => {
@@ -115,5 +116,45 @@ describe('test yechish', () => {
     const r = await api(app, 'POST', `/api/tests/${t.id}/start`, u.auth, {});
     expect(r.status).toBe(402);
     expect(r.body.error).toBe('pro_required');
+  });
+
+  it("javobsiz tashlab ketilgan urinish 0 ball bilan yakunlanmaydi — «abandoned», qayta boshlash yangi urinish beradi", async () => {
+    const { auth, test, attempt } = await started(true);
+    await prisma.attempt.update({ where: { id: attempt.id }, data: { deadlineAt: new Date(Date.now() - 120_000) } });
+    const again = await api(app, 'POST', `/api/tests/${test.id}/start`, auth, {});
+    expect(again.status).toBe(200);
+    expect(again.body.id).not.toBe(attempt.id);
+    const old = await prisma.attempt.findUniqueOrThrow({ where: { id: attempt.id } });
+    expect(old.status).toBe('abandoned');
+    expect(old.result).toBeNull();
+    const g = await api(app, 'GET', `/api/attempts/${attempt.id}`, auth);
+    expect(g.status).toBe(410);
+    expect(g.body.error).toBe('abandoned');
+  });
+
+  it("vaqti o'tgan urinishlarni ishchi yopadi: javobsiz — abandoned, javobli — submitted, muddati o'tmagan — tegilmaydi", async () => {
+    const a = await started(true);
+    const b = await started(true);
+    const c = await started(true);
+    const q = b.attempt.sections[0].questions;
+    await api(app, 'PUT', `/api/attempts/${b.attempt.id}/answers`, b.auth, { answers: { [q[0].id]: 'a' } });
+    await prisma.attempt.updateMany({ where: { id: { in: [a.attempt.id, b.attempt.id] } }, data: { deadlineAt: new Date(Date.now() - 120_000) } });
+    const r = await closeExpiredAttempts();
+    expect(r).toEqual({ abandoned: 1, submitted: 1 });
+    const st = async (id: string) => (await prisma.attempt.findUniqueOrThrow({ where: { id } })).status;
+    expect(await st(a.attempt.id)).toBe('abandoned');
+    expect(await st(b.attempt.id)).toBe('submitted');
+    expect(await st(c.attempt.id)).toBe('in_progress');
+  });
+
+  it("javobsiz tashlab ketilgan mock tekin oylik limitni yemaydi", async () => {
+    const u = await makeUser();
+    const mock = await makeTest({ exam: 'sat', subject: 'math', kind: 'mock', n: 2 });
+    const first = await api(app, 'POST', `/api/tests/${mock.id}/start`, u.auth, {});
+    expect(first.status).toBe(200);
+    await prisma.attempt.update({ where: { id: first.body.id }, data: { deadlineAt: new Date(Date.now() - 120_000) } });
+    await closeExpiredAttempts();
+    const second = await api(app, 'POST', `/api/tests/${mock.id}/start`, u.auth, {});
+    expect(second.status).toBe(200);
   });
 });

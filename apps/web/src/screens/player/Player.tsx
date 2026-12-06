@@ -59,6 +59,7 @@ export function Player() {
   const wide = useMedia('(min-width: 900px)');
   const [a, setA] = useState<AttemptView | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [gone, setGone] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const dirty = useRef<Set<string>>(new Set());
   const answersRef = useRef(answers);
@@ -96,7 +97,10 @@ export function Player() {
         setOffset(Date.parse(r.serverNow) - Date.now());
         closingConfirmation(true);
       })
-      .catch((e: Error) => setErr(e.message));
+      .catch((e: Error) => {
+        if (e instanceof ApiError && e.code === 'abandoned') setGone(e.message);
+        else setErr(e.message);
+      });
     return () => closingConfirmation(false);
   }, [attemptId, goResult]);
 
@@ -266,6 +270,16 @@ export function Player() {
     el.addEventListener('pointercancel', end);
   };
 
+  if (gone)
+    return (
+      <div className="screen no-tab" style={{ justifyContent: 'center', minHeight: '100vh' }}>
+        <div className="card stack" style={{ padding: 24 }}>
+          <h2 className="title">Vaqt tugadi</h2>
+          <p style={{ opacity: 0.7 }}>{gone}</p>
+          <button className="btn btn-primary" onClick={() => nav('/tests', { replace: true })}>Testlarga qaytish</button>
+        </div>
+      </div>
+    );
   if (err) return <div className="screen no-tab"><ErrorBox error={err} retry={() => location.reload()} /></div>;
   if (!a || !flat.length) return <Spinner />;
 

@@ -234,12 +234,38 @@ export async function submitAttempt(attemptId: string, userId: string): Promise<
 
 const expired = (a: Attempt, now = Date.now()) => a.deadlineAt.getTime() + GRACE_MS < now;
 
+const answered = (v: unknown) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0) && !(typeof v === 'object' && !Array.isArray(v) && Object.keys(v as object).length === 0);
+const hasAnyAnswer = (answers: unknown) => Object.values((answers ?? {}) as Record<string, unknown>).some(answered);
+
+/**
+ * Muddati o'tgan urinishni yopish. Birorta javob berilmagan bo'lsa — «abandoned»: 0 ball yozilmaydi, reja qayta
+ * tuzilmaydi, statistika va tekin mock limitiga kirmaydi (foydalanuvchi testni ochib, chiqib ketgan). Aks holda
+ * odatdagidek yakunlanadi.
+ */
+export async function closeExpired(a: Attempt): Promise<'abandoned' | 'submitted'> {
+  if (!hasAnyAnswer(a.answers)) {
+    const r = await prisma.attempt.updateMany({ where: { id: a.id, status: 'in_progress' }, data: { status: 'abandoned' } });
+    if (r.count) track(a.userId, 'test_abandoned', { kind: a.kind });
+    return 'abandoned';
+  }
+  await submitAttempt(a.id, a.userId);
+  return 'submitted';
+}
+
+/** Ishchi: vaqti (+ imtiyoz) o'tgan barcha ochiq urinishlarni yopadi — natija va reja foydalanuvchi qaytmasa ham yangilanadi. */
+export async function closeExpiredAttempts(limit = 200): Promise<{ abandoned: number; submitted: number }> {
+  const due = await prisma.attempt.findMany({ where: { status: 'in_progress', deadlineAt: { lt: new Date(Date.now() - GRACE_MS) } }, orderBy: { deadlineAt: 'asc' }, take: limit });
+  const out = { abandoned: 0, submitted: 0 };
+  for (const a of due) out[await closeExpired(a)]++;
+  return out;
+}
+
 export async function startAttempt(userId: string, testId: string, planItemId?: string): Promise<AttemptView> {
   const [t, user] = await Promise.all([loadTest(testId), prisma.user.findUniqueOrThrow({ where: { id: userId } })]);
   if (!t || t.status !== 'published') throw notFound('Test topilmadi');
   const open = await prisma.attempt.findFirst({ where: { userId, testId, status: 'in_progress' }, orderBy: { startedAt: 'desc' } });
   if (open && !expired(open)) return attemptView(open, t);
-  if (open) await submitAttempt(open.id, userId);
+  if (open) await closeExpired(open);
 
   const item = planItemId ? await prisma.planItem.findFirst({ where: { id: planItemId, goal: { userId } }, include: { goal: { select: { createdAt: true, id: true } } } }) : null;
   const check = await canStartTest(user, t, item);
@@ -259,7 +285,8 @@ export async function startAttempt(userId: string, testId: string, planItemId?: 
 export async function getAttempt(attemptId: string, userId: string): Promise<AttemptView | ResultView> {
   const a = await prisma.attempt.findFirst({ where: { id: attemptId, userId } });
   if (!a) throw notFound('Urinish topilmadi');
-  if (a.status === 'in_progress' && expired(a)) return submitAttempt(a.id, userId);
+  if (a.status === 'in_progress' && expired(a) && (await closeExpired(a)) === 'submitted') return submitAttempt(a.id, userId);
+  if (a.status === 'abandoned' || (a.status === 'in_progress' && expired(a))) throw new HttpError(410, 'abandoned', "Test vaqti tugadi. Birorta javob berilmagani uchun natija saqlanmadi");
   const t = await loadTest(a.testId);
   if (!t) throw notFound('Test topilmadi');
   if (a.status === 'in_progress') return attemptView(a, t);
@@ -272,7 +299,7 @@ export async function saveAnswers(attemptId: string, userId: string, answers: Re
   const a = await prisma.attempt.findFirst({ where: { id: attemptId, userId } });
   if (!a) throw notFound('Urinish topilmadi');
   if (a.status !== 'in_progress' || expired(a)) {
-    if (a.status === 'in_progress') await submitAttempt(a.id, userId);
+    if (a.status === 'in_progress') await closeExpired(a);
     throw new HttpError(409, 'finished', 'Test yakunlangan', { attemptId: a.id });
   }
   const merged = { ...((a.answers ?? {}) as Record<string, unknown>), ...answers };

@@ -5,6 +5,7 @@ import { keys, redis } from '../redis';
 import { log } from '../lib/log';
 import { tashkentDate, tashkentHour } from '../lib/util';
 import { expireSubscriptions } from '../services/subscription';
+import { closeExpiredAttempts } from '../services/attempts';
 import { notify } from '../services/notifications';
 import { processQueuedReviews } from '../services/ai/review';
 import { remindersTick } from '../services/reminders';
@@ -106,6 +107,8 @@ export const JOBS: Job[] = [
   { name: 'expire-orders', everyMs: 60 * 60_000, run: expireOrders },
   { name: 'cleanup', everyMs: 30 * 60_000, run: cleanup },
   { name: 'ban-cache-resync', everyMs: 5 * 60_000, run: banCacheResync },
+  // vaqti o'tgan testlar: javobli — yakunlanadi (natija botga ham boradi), javobsiz — «abandoned»
+  { name: 'close-expired-attempts', everyMs: 60_000, run: () => closeExpiredAttempts() },
   // IELTS Writing/Speaking AI baholash navbati
   { name: 'ai-reviews', everyMs: 10_000, run: () => processQueuedReviews() },
   // kunlik reja eslatmasi, yarim tunda vazifalarni siljitish, mock kuni va imtihon arafasi xabarlari

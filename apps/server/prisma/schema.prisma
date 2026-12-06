@@ -456,7 +456,7 @@ model Attempt {
   planItemId  String?   @map("plan_item_id")
   /// mock testlar oylik limitini hisoblash uchun (test turi o'zgarsa ham)
   kind        String
-  /// in_progress | submitted
+  /// in_progress | submitted | abandoned (vaqti o'tgan, birorta javob berilmagan — natija yozilmaydi)
   status      String    @default("in_progress")
   startedAt   DateTime  @default(now()) @map("started_at")
   deadlineAt  DateTime  @map("deadline_at")
