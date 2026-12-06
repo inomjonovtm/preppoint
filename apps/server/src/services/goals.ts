@@ -5,6 +5,8 @@ import { badRequest, notFound } from '../lib/errors';
 import { track } from './events';
 import { regeneratePlan } from './plans';
 import { toGoalSummary } from './goalSummary';
+import { maybeRewardReferral } from './referral';
+import { log } from '../lib/log';
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Soat HH:MM ko\'rinishida');
 const studyDays = z
@@ -65,6 +67,8 @@ export async function createGoals(userId: string, raw: unknown): Promise<CreateG
   }
   await prisma.user.updateMany({ where: { id: userId, onboardedAt: null }, data: { onboardedAt: new Date() } });
   track(userId, 'goal_created', { exam: b.examCode, subjects: slugs.length });
+  // taklif mukofoti: birinchi maqsad (idempotent; xatosi maqsad yaratishni buzmasin)
+  await maybeRewardReferral(userId).catch((err) => log.warn({ err, userId }, 'referral reward failed'));
   return { goals: await Promise.all(created.map((g) => toGoalSummary(g))) };
 }
 

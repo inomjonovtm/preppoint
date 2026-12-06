@@ -10,6 +10,7 @@ import '../../services/ai/review';
 import { isProUser } from '../../services/subscription';
 import { scoreOf } from '../../services/goalSummary';
 import { testScope } from '../../services/plans';
+import { computeStreak } from '../../services/streak';
 
 const idZ = z.object({ id: z.string().min(1).max(40) });
 const ANSWERS_MAX = 200 * 1024;
@@ -106,15 +107,17 @@ export async function testRoutes(app: FastifyInstance) {
       }
       topics = [...agg.values()].filter((x) => x.total > 0).map((x) => ({ title: x.title, accuracy: Math.round((x.correct / x.total) * 100), total: x.total })).sort((a, b) => a.accuracy - b.accuracy);
     }
-    // ketma-ket kunlar: bugun (yoki kecha) dan orqaga, har kuni kamida bitta test yakunlangan
-    const days = new Set(attempts.map((a) => tashkentToday(a.submittedAt!)));
-    let streak = 0;
-    let d = days.has(tashkentToday()) ? tashkentToday() : addDaysStr(tashkentToday(), -1);
-    while (days.has(d)) {
-      streak++;
-      d = addDaysStr(d, -1);
-    }
-    return { scores, topics, streak, testsDone: attempts.length };
+    // faol kunlar (Toshkent): test yakunlangan yoki xatolar daftarida javob berilgan — foydalanuvchi bo'yicha (maqsad filtrisiz)
+    const today = tashkentToday();
+    const days = await prisma.$queryRaw<{ d: string }[]>`
+      SELECT DISTINCT to_char(submitted_at + interval '5 hours', 'YYYY-MM-DD') AS d FROM attempts WHERE user_id = ${req.userId} AND status = 'submitted' AND submitted_at IS NOT NULL
+      UNION
+      SELECT DISTINCT to_char(created_at + interval '5 hours', 'YYYY-MM-DD') AS d FROM events WHERE user_id = ${req.userId} AND name = 'review_answer'`;
+    const active = days.map((r) => r.d);
+    const s = computeStreak(active, today);
+    const from = addDaysStr(today, -27);
+    const recent = (d: string) => d >= from && d <= today;
+    return { scores, topics, streak: s.streak, testsDone: attempts.length, freezesLeft: s.freezesLeft, activeDays: active.filter(recent).sort(), frozenDays: s.frozenDays.filter(recent) };
   });
 }
 

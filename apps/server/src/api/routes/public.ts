@@ -14,6 +14,17 @@ import { enabledProviders, planUzs } from '../../services/payments';
 import { planStars } from '../../services/subscription';
 import { legalDoc } from '../../services/legal';
 import { notFound } from '../../lib/errors';
+import { verifyUserToken } from '../../auth/jwt';
+import { attachReferrer } from '../../services/referral';
+import { prisma } from '../../db';
+
+/** Ilova xatosi hisoboti: hajm cheklangan; stack saqlashda qisqartiriladi. */
+const clientErrorZ = z.object({
+  message: z.string().trim().min(1).max(2000),
+  stack: z.string().max(50_000).optional(),
+  url: z.string().max(2000).optional(),
+});
+const STACK_KEEP = 4000;
 
 /** Kirishsiz yo'llar: ilova sozlamalari va Telegram orqali kirish. */
 export async function publicRoutes(app: FastifyInstance) {
@@ -41,6 +52,22 @@ export async function publicRoutes(app: FastifyInstance) {
     return d;
   });
 
+  /** Mini App'dagi JS xatolari (kirishsiz; IP bo'yicha cheklangan). Token bo'lsa foydalanuvchi ham yoziladi. */
+  app.post('/client-error', { bodyLimit: 64 * 1024 }, async (req) => {
+    if (!(await hit(`ce:${req.ip}`, 'clientError'))) throw rateLimited();
+    const b = clientErrorZ.parse(req.body);
+    const h = req.headers.authorization;
+    const userId = h?.startsWith('Bearer ') ? verifyUserToken(h.slice(7))?.sub ?? null : null;
+    await prisma.event.create({
+      data: {
+        userId,
+        name: 'client_error',
+        props: { message: b.message, stack: (b.stack ?? '').slice(0, STACK_KEEP), url: b.url ?? '', ua: String(req.headers['user-agent'] ?? '').slice(0, 300) },
+      },
+    });
+    return { ok: true };
+  });
+
   app.post('/auth/telegram', async (req): Promise<AuthTelegramRes> => {
     // IP bo'yicha cheklov yumshoq: bitta operator NAT'i ortida minglab foydalanuvchi bo'lishi mumkin.
     // Qat'iy cheklov — tekshirilgan Telegram foydalanuvchi id si bo'yicha (pastda).
@@ -62,6 +89,8 @@ export async function publicRoutes(app: FastifyInstance) {
     const { user, isNew } = await findOrCreateTelegramUser(parsed.user);
     if (user.isBanned) await syncBanCache(user.id, true);
     if (isNew) track(user.id, 'signup', { via: 'app' });
+    // taklif havolasi (startapp=ref_<kod>): attachReferrer o'zi faqat yangi hisobni (24 soat, maqsadsiz) bog'laydi
+    if (parsed.startParam?.startsWith('ref_')) await attachReferrer(user.id, parsed.startParam).catch((err) => req.log.warn({ err }, 'attach referrer failed'));
     track(user.id, 'session', { startParam: parsed.startParam ?? '' });
     // Bloklangan foydalanuvchi ham token oladi: klient blok ekranini ko'rsatadi, boshqa yo'llar 403 qaytaradi.
     return {

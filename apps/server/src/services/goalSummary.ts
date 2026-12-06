@@ -15,14 +15,60 @@ export async function subjectTitleOf(goal: Pick<Goal, 'examCode' | 'subjectSlug'
   return s?.title ?? goal.subjectSlug;
 }
 
+/** Bashorat: so'nggi natijalardan ko'pi bilan shunchasi trendga kiradi. */
+const PREDICT_WINDOW = 6;
+/** Kunlik trend so'nish koeffitsiyenti: uzoq muddatda o'sish ~1/(1−φ) ≈ 33 kunlik trend bilan cheklanadi. */
+const PREDICT_DAMPING = 0.97;
+/** Joriy balldan ortiq (yoki kam) bashorat qilinmaydi. */
+const PREDICT_CAP: Record<ExamCode, number> = { sat: 150, ielts: 1, milliy: 15 };
+
+function clampToScale(exam: ExamCode, v: number): number {
+  const s = EXAMS.find((e) => e.code === exam)!.scale;
+  const c = Math.min(s.max, Math.max(s.min, v));
+  if (exam === 'sat') return Math.min(s.max, Math.max(s.min, Math.round(c / 10) * 10));
+  if (exam === 'ielts') return Math.min(s.max, Math.max(s.min, Math.round(c * 2) / 2));
+  return Math.round(c * 10) / 10;
+}
+
+/**
+ * Imtihon kuniga bashorat: so'nggi natijalar bo'yicha chiziqli trend (eng kichik kvadratlar), so'ndirilgan holda
+ * oxirgi natija kunidan imtihon kunigacha davom ettiriladi. Natija joriy ball ± chegara va imtihon shkalasi bilan
+ * cheklanadi. 2 tadan kam natija — null.
+ */
+export function predictScore(exam: ExamCode, history: { date: string; value: number }[], examDate: string, _today = tashkentToday()): number | null {
+  const pts = history.filter((h) => Number.isFinite(h.value)).slice(-PREDICT_WINDOW);
+  if (pts.length < 2) return null;
+  const first = pts[0].date;
+  const xs = pts.map((p) => diffDays(first, p.date));
+  const ys = pts.map((p) => p.value);
+  const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+  const my = ys.reduce((a, b) => a + b, 0) / ys.length;
+  const sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+  const slope = sxx > 0 ? xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / sxx : 0;
+  const lastX = xs[xs.length - 1];
+  const base = my + slope * (lastX - mx);
+  const h = Math.max(0, diffDays(pts[pts.length - 1].date, examDate));
+  const phi = PREDICT_DAMPING;
+  const gain = slope * ((phi * (1 - phi ** h)) / (1 - phi));
+  const current = ys[ys.length - 1];
+  const cap = PREDICT_CAP[exam];
+  const raw = Math.min(current + cap, Math.max(current - cap, base + gain));
+  return clampToScale(exam, raw);
+}
+
 export async function toGoalSummary(goal: Goal, today = tashkentToday()): Promise<GoalSummary> {
-  const last = await prisma.attempt.findFirst({
+  const history = await prisma.attempt.findMany({
     where: { goalId: goal.id, status: 'submitted', kind: { in: ['mock', 'diagnostic'] } },
-    orderBy: { submittedAt: 'desc' },
-    select: { result: true },
+    orderBy: { submittedAt: 'asc' },
+    select: { result: true, submittedAt: true },
   });
   const exam: ExamCode = isExamCode(goal.examCode) ? goal.examCode : 'milliy';
-  const lastScore = scoreOf(last?.result);
+  const scores = history.flatMap((a) => {
+    const v = scoreOf(a.result);
+    return v === null || !a.submittedAt ? [] : [{ date: tashkentToday(a.submittedAt), value: v }];
+  });
+  const lastScore = scoreOf(history[history.length - 1]?.result);
+  const predicted = predictScore(exam, scores, goal.examDate, today);
   return {
     id: goal.id,
     examCode: exam,
@@ -34,6 +80,8 @@ export async function toGoalSummary(goal: Goal, today = tashkentToday()): Promis
     daysLeft: Math.max(0, diffDays(today, goal.examDate)),
     lastScore,
     lastScoreDisplay: lastScore === null ? null : formatScore(exam, lastScore),
+    predicted,
+    predictedDisplay: predicted === null ? null : formatScore(exam, predicted),
     minutesPerDay: goal.minutesPerDay,
     studyDays: goal.studyDays,
     reminderAt: goal.reminderAt,

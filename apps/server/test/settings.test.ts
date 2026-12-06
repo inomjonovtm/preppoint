@@ -26,7 +26,7 @@ describe('Sozlamalar ro\'yxati', () => {
     expect(SETTING_BY_KEY['bot.requirePhone'].default).toBe(false);
   });
   it('o\'yin davridan qolgan sozlamalar yo\'q', () => {
-    expect(SETTINGS.every((s) => !/^(economy|game|zakovat|shop|referral|access|gate)\./.test(s.key))).toBe(true);
+    expect(SETTINGS.every((s) => !/^(economy|game|zakovat|shop|access|gate)\./.test(s.key))).toBe(true);
   });
   it('Davra to\'lov kalitlari nomlari o\'zgarmagan (ko\'chirish skripti shularni oladi)', () => {
     for (const k of ['pay.payme.enabled', 'pay.payme.merchantId', 'pay.payme.key', 'pay.payme.test', 'pay.payme.testers', 'pay.payme.mxik', 'pay.payme.packageCode', 'pay.payme.vat', 'pay.payme.proMonthly', 'pay.payme.proYearly', 'pay.stars.proMonthly', 'pay.click.secretKey', 'pay.uzum.password']) {

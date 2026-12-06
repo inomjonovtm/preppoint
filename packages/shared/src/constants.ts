@@ -58,4 +58,12 @@ export const RATE_LIMITS = {
   upload: [30, 3600],
   /** Ilova xatolari hisoboti. */
   clientError: [30, 3600],
+  /** Xatolar daftari javoblari. */
+  review: [120, 60],
+  /** Lug'at kartochkasi baholash. */
+  vocab: [240, 60],
+  /** Savol shikoyati. */
+  report: [20, 3600],
+  /** AI ustoz so'rovi (kunlik limit alohida — ai.tutorDailyLimit). */
+  tutor: [10, 60],
 } as const satisfies Record<string, readonly [number, number]>;

@@ -308,4 +308,14 @@ export interface AiGenerateRes {
   costUsd: number;
   questionIds: string[];
 }
+/** GET /admin/client-errors?page= → Paged<AdminClientErrorRow> (ilovadagi JS xatolari, eng yangisi birinchi). */
+export interface AdminClientErrorRow {
+  id: string;
+  createdAt: string;
+  userId: string | null;
+  message: string;
+  stack: string;
+  url: string;
+  userAgent: string;
+}
 

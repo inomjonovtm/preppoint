@@ -11,6 +11,7 @@ import {
   type AttemptView,
   type ExamCode,
   type GradeThreshold,
+  type QuestionPublic,
   type QuestionType,
   type ResultView,
   type ScoreRow,
@@ -37,8 +38,13 @@ const testInclude = {
 type FullTest = Prisma.TestGetPayload<{ include: typeof testInclude }>;
 
 export const loadTest = (id: string) => prisma.test.findUnique({ where: { id }, include: testInclude });
-const mediaUrl = (id: string | null) => (id ? `/api/media/${id}` : null);
+export const mediaUrl = (id: string | null) => (id ? `/api/media/${id}` : null);
 const examOf = (t: FullTest): ExamCode => (isExamCode(t.subject.examCode) ? t.subject.examCode : 'milliy');
+
+/** Savolning ochiq ko'rinishi — to'g'ri javob va izohsiz (test yechish, xatolar daftari). */
+export function questionPublic(q: { id: string; type: string; prompt: string; options: unknown; mediaId: string | null; points: number }, n: number): QuestionPublic {
+  return { id: q.id, n, type: q.type as QuestionType, prompt: q.prompt, options: q.options, imageUrl: mediaUrl(q.mediaId), points: q.points };
+}
 
 /** Davom etayotgan urinish — savollar to'g'ri javob va izohsiz. */
 function attemptView(a: Attempt, t: FullTest): AttemptView {
@@ -59,7 +65,7 @@ function attemptView(a: Attempt, t: FullTest): AttemptView {
       minutes: s.minutes,
       passage: s.passage ? { title: s.passage.title, body: s.passage.body } : null,
       audioUrl: mediaUrl(s.audioMediaId),
-      questions: s.questions.map((q) => ({ id: q.id, n: ++n, type: q.type as QuestionType, prompt: q.prompt, options: q.options, imageUrl: mediaUrl(q.mediaId), points: q.points })),
+      questions: s.questions.map((q) => questionPublic(q, ++n)),
     })),
   };
 }
