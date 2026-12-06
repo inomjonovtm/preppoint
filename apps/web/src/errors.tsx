@@ -59,6 +59,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
           <button type="button" className="btn btn-primary btn-block" onClick={() => location.reload()}>
             Qayta yuklash
           </button>
+          <button type="button" className="btn btn-outline btn-block" onClick={() => location.assign('/support')}>
+            Bog'lanish — muammoni yozish
+          </button>
         </div>
       </div>
     );

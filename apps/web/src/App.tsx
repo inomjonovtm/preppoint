@@ -16,9 +16,11 @@ import { Profile } from './screens/Profile';
 import { Pro } from './screens/Pro';
 import { Review } from './screens/Review';
 import { Vocab, VocabSession } from './screens/Vocab';
+import { Support } from './screens/Support';
+import { SpeakingHome, SpeakingSession } from './screens/Speaking';
 import { Shell } from './components/shell';
 
-/** Bot havolasidagi startapp parametri: result_<id>, pro, plan. */
+/** Bot havolasidagi startapp parametri: result_<id>, pro, support (murojaat javobi), center (markaz xabari). */
 function StartParamRouter() {
   const { takeStart } = useSession();
   const nav = useNavigate();
@@ -27,6 +29,9 @@ function StartParamRouter() {
     if (!s) return;
     if (s.startsWith('result_')) nav(`/result/${s.slice(7)}`);
     else if (s === 'pro') nav('/pro');
+    else if (s === 'support') nav('/support');
+    else if (s === 'center') nav('/profile');
+    else if (s.startsWith('speaking_')) nav(`/speaking/${s.slice(9)}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return null;
@@ -55,9 +60,12 @@ function Authed() {
           <Route path="/review" element={<Review />} />
           <Route path="/vocab" element={<Vocab />} />
           <Route path="/vocab/:deckId" element={<VocabSession />} />
+          <Route path="/support" element={<Support />} />
+          <Route path="/speaking" element={<SpeakingHome />} />
         </Route>
         <Route path="/onboarding/*" element={<Onboarding />} />
         <Route path="/play/:attemptId" element={<Player />} />
+        <Route path="/speaking/:id" element={<SpeakingSession />} />
         <Route path="/legal/:doc" element={<Legal />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

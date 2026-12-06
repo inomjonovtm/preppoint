@@ -1,16 +1,27 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { DEFAULT_MILLIY_GRADES, addDaysStr, milliyGrade, tashkentToday, type ExamDateView, type GoalSummary, type Me, type ReferralRes, type UserSettings } from '@marra/shared';
+import { DEFAULT_MILLIY_GRADES, addDaysStr, cefrLevel, cefrLevelLabel, milliyGrade, tashkentToday, type ExamDateView, type GoalSummary, type Me, type ReferralRes, type UserSettings } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic, openLink, openTelegramLink } from '../telegram';
-import { EXAM_SHORT, SecHead, fmtDayStr, useApiErrorHandler, useBack, weekdayShort } from '../components/ui';
+import { EXAM_SHORT, SecHead, fmtDayStr, useApiErrorHandler, useBack, usePaywall, weekdayShort } from '../components/ui';
 import { ConfirmSheet, DateField, Sheet, TimeField, TimePicker } from '../components/controls';
 import { Chevron, IcBell, IcChat, IcClock, IcCopy, IcDoc, IcLock, IcPhone, IcPlus, IcShare, IcStar } from '../components/icons';
 import { useLoad, useMedia } from '../hooks';
 import { Portal } from '../components/learn';
+import { CenterCard } from '../components/center';
+import { useSupportUnread } from './Support';
+import './profile.css';
 
 const VERSION = '2.0';
+
+/** Maqsad ko'rinishi: Milliy — fan va daraja, IELTS — band, CEFR — daraja, SAT — ball. */
+function goalTarget(g: GoalSummary): string {
+  if (g.examCode === 'milliy') return `${g.subjectTitle} · ${milliyGrade(g.target, DEFAULT_MILLIY_GRADES) ?? g.target}`;
+  if (g.examCode === 'ielts') return g.target.toFixed(1);
+  if (g.examCode === 'cefr') return cefrLevelLabel(cefrLevel(g.target));
+  return String(g.target);
+}
 
 function GoalEditor({ g, onClose, onSaved }: { g: GoalSummary; onClose: () => void; onSaved: () => void }) {
   const { handle, toast } = useApiErrorHandler();
@@ -206,6 +217,8 @@ export function Profile() {
   const { me, config, refresh, exam } = useSession();
   const wide = useMedia('(min-width: 1024px)');
   const { handle, toast, show } = useApiErrorHandler();
+  const paywall = usePaywall();
+  const unread = useSupportUnread();
   const [edit, setEdit] = useState<GoalSummary | null>(null);
   const [promo, setPromo] = useState('');
   const [busyPromo, setBusyPromo] = useState(false);
@@ -277,12 +290,19 @@ export function Profile() {
     <>
       {me.goals.map((g) => (
         <button key={g.id} type="button" className={`goal-c ${g.examCode}`} onClick={() => (haptic('tap'), setEdit(g))} aria-label={`${g.subjectTitle} maqsadini tahrirlash`}>
-          <b>{EXAM_SHORT[g.examCode]} · {g.examCode === 'milliy' ? `${g.subjectTitle} · ${milliyGrade(g.target, DEFAULT_MILLIY_GRADES) ?? g.target}` : g.examCode === 'ielts' ? g.target.toFixed(1) : g.target}</b>
+          <b>{EXAM_SHORT[g.examCode] ?? g.examCode.toUpperCase()} · {goalTarget(g)}</b>
           <small>{g.examCode === 'ielts' && g.variant ? `${g.variant === 'general' ? 'General' : 'Academic'} · ` : ''}{fmtDayStr(g.examDate)} · {g.daysLeft} kun · {g.minutesPerDay} daq/kun</small>
           <span className="edit">Tahrirlash</span>
         </button>
       ))}
-      <Link to="/onboarding" className="add-goal"><IcPlus size={18} />Maqsad qo'shish</Link>
+      {me.isPro || !me.goals.length ? (
+        <Link to="/onboarding" className="add-goal"><IcPlus size={18} />Maqsad qo'shish</Link>
+      ) : (
+        <button type="button" className="add-goal" onClick={() => paywall('direction_pro')}>
+          <IcPlus size={18} />Yangi yo'nalish qo'shish<span className="pf-pro">Pro</span>
+        </button>
+      )}
+      <CenterCard />
       <ReferralCard />
     </>
   );
@@ -339,16 +359,17 @@ export function Profile() {
   const help = (
     <>
       <div className="group">
-        {config.supportUsername && (
-          <button type="button" className="rowi" onClick={() => openLink(`https://t.me/${config.supportUsername}`)}>
-            <span className="ii" aria-hidden><IcChat /></span>
-            <span>
-              <span className="tt">Savol yoki taklif</span>
-              <span className="ss">@{config.supportUsername}</span>
-            </span>
-            <span className="val"><Chevron /></span>
-          </button>
-        )}
+        <Link to="/support" className="rowi" aria-label={unread ? `Bog'lanish — ${unread} ta yangi javob` : undefined}>
+          <span className="ii" aria-hidden><IcChat /></span>
+          <span>
+            <span className="tt">Bog'lanish</span>
+            <span className="ss">{unread ? 'Murojaatingizga javob keldi' : "Savol, muammo yoki taklif — shu yerda yozing"}</span>
+          </span>
+          <span className="val">
+            {unread > 0 && <em className="pf-badge">{unread > 9 ? '9+' : unread}</em>}
+            <Chevron />
+          </span>
+        </Link>
         <Link to="/legal/offer" className="rowi">
           <span className="ii" aria-hidden><IcDoc /></span>
           <span className="tt">Ommaviy oferta</span>
@@ -399,6 +420,7 @@ export function Profile() {
                 onClick={() => setTab(i)}
               >
                 {t}
+                {i === 2 && unread > 0 && <span className="pf-dot" aria-label="yangi javob" />}
               </button>
             ))}
           </div>

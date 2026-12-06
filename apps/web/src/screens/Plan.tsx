@@ -1,14 +1,63 @@
 import { useEffect } from 'react';
-import { useParams } from 'react-router-dom';
-import { isoWeekday, tashkentToday, type PlanItemView, type PlanRes } from '@marra/shared';
+import { useNavigate, useParams } from 'react-router-dom';
+import { addDaysStr, isoWeekday, tashkentToday, type GoalSummary, type PlanItemView, type PlanRes } from '@marra/shared';
 import { api } from '../api';
-import { BackLink, EXAM_SHORT, ErrorBox, MONTH_NAMES, SecHead, Spinner, fmtDayStr, useBack, usePaywall } from '../components/ui';
+import { useSession } from '../session';
+import { haptic } from '../telegram';
+import { BackLink, EXAM_SHORT, ErrorBox, MONTH_NAMES, SecHead, Spinner, fmtDayStr, fmtUzs, useBack, usePaywall, weekdayShort } from '../components/ui';
 import { CountUp, Fill } from '../components/motion';
 import { useLoad } from '../hooks';
 import { fullDay, useOpenItem } from './Home';
+import './plan.css';
 
 const KIND: Record<string, string> = { diagnostic: 'Daraja testi', mock: "To'liq mock", practice: 'Mashq', review: 'Takrorlash' };
 const WEEKDAY_FULL = ['', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba', 'yakshanba'];
+// namuna hafta: har o'quv kuni uchun bloklar kengligi (%) — matn yo'q, faqat shakl
+const BARS = [[92, 64, 40], [78, 52], [86, 70, 34], [60, 88], [94, 46, 58], [72, 40], [84, 62, 30]];
+
+/** Tekin foydalanuvchi: reja yopiq — kelasi 7 kunning xira namunasi va Pro taklifi. */
+function LockedPlan({ goal }: { goal: GoalSummary }) {
+  const nav = useNavigate();
+  const { config } = useSession();
+  const today = tashkentToday();
+  const days = Array.from({ length: 7 }, (_, i) => addDaysStr(today, i));
+  const study = new Set(goal.studyDays);
+  const price = config.plansUzs?.pro.monthly ? fmtUzs(config.plansUzs.pro.monthly) : null;
+  return (
+    <section className="pg-gate" aria-labelledby="pg-gate-t">
+      <div className="pg-week" aria-hidden>
+        {days.map((d, i) => {
+          const on = study.has(isoWeekday(d));
+          return (
+            <div key={d} className={`pg-col${on ? '' : ' off'}${i === 0 ? ' today' : ''}`}>
+              <span className="pg-wd">{weekdayShort(isoWeekday(d))}</span>
+              <b className="pg-dn">{Number(d.slice(8, 10))}</b>
+              <div className="pg-bars">
+                {on ? BARS[i].map((w, k) => <i key={k} className={k === 0 ? 'a' : ''} style={{ width: `${w}%` }} />) : <i className="rest" />}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="pg-panel">
+        <span className="pg-tag">Pro</span>
+        <h2 id="pg-gate-t">Imtihongacha shaxsiy reja</h2>
+        <p>
+          {goal.daysLeft} kun, kuniga {goal.minutesPerDay} daqiqa, haftasiga {goal.studyDays.length} kun — reja shu jadvalga va daraja testingiz natijasiga qarab tuziladi.
+          Pro bilan ochiladi.
+        </p>
+        <ul>
+          <li>Kunma-kun vazifalar: zaif mavzular birinchi</li>
+          <li>Har hafta to'liq mock va ball dinamikasi</li>
+          <li>Botda kunlik eslatma, o'tkazib yuborilgani ko'chadi</li>
+        </ul>
+        <button type="button" className="btn btn-lime btn-block" onClick={() => (haptic('tap'), nav('/pro'))}>
+          Rejani ochish{price ? ` · ${price} / oy` : ''}
+        </button>
+      </div>
+    </section>
+  );
+}
 
 export function Plan() {
   useBack('/');
@@ -38,6 +87,20 @@ export function Plan() {
   for (const i of open_) byDay.set(i.date, [...(byDay.get(i.date) ?? []), i]);
   const lockedDays = new Set(locked.map((i) => i.date)).size;
   const label = goal.examCode === 'milliy' ? goal.subjectTitle : EXAM_SHORT[goal.examCode];
+  if (s.data.locked) {
+    return (
+      <div className="screen no-tab st">
+        <BackLink to="/" />
+        <div className="page-h">
+          <h1 className="page-t">
+            <small>{label} · imtihon {fullDay(goal.examDate).toLowerCase()}</small>
+            Reja
+          </h1>
+        </div>
+        <LockedPlan goal={goal} />
+      </div>
+    );
+  }
   const pct = items.length ? (done / items.length) * 100 : 0;
   const hasToday = byDay.has(today);
   return (

@@ -1,0 +1,6 @@
+/* Profil qo'shimchalari: Pro belgisi, o'qilmagan javoblar, CEFR maqsad kartasi. */
+.add-goal .pf-pro { font: 800 11px var(--body); background: var(--ink); color: #fff; padding: 3px 8px; border-radius: 999px; letter-spacing: 0.3px; }
+.pf-badge { font-style: normal; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--milliy); color: #111; font: 800 12px var(--body); display: inline-grid; place-items: center; }
+.pf-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--milliy); margin-left: 5px; vertical-align: 2px; }
+.goal-c.cefr { background: var(--ink); color: #fff; }
+.goal-c.cefr .edit { background: rgba(255, 255, 255, 0.16); }

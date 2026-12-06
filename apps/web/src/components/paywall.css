@@ -1,0 +1,4 @@
+/* Qulf oynasi: Pro nimani ochishi — qisqa ro'yxat. */
+.pw-points { list-style: none; margin: 0; padding: 14px 16px; background: var(--bg); border-radius: 20px; display: flex; flex-direction: column; gap: 10px; }
+.pw-points li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.pw-points li::before { content: ''; width: 22px; height: 22px; border-radius: 50%; background: var(--ielts) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 14px no-repeat; }

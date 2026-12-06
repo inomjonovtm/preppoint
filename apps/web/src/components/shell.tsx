@@ -7,12 +7,12 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import type { ExamCode } from '@marra/shared';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
-import { EXAM_SHORT, fmtDayStr } from './ui';
+import { EXAM_SHORT, fmtDayStr, usePaywall } from './ui';
 import { IcCards, IcHome, IcPlan, IcRepeat, IcStats, IcTests, IcUser } from './icons';
 import { useReviewSummary } from './learn';
 
-const EXAMS: ExamCode[] = ['sat', 'ielts', 'milliy'];
-const EXAM_LONG: Record<ExamCode, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy sertifikat' };
+const EXAMS: ExamCode[] = ['sat', 'ielts', 'milliy', 'cefr'];
+const EXAM_LONG: Record<ExamCode, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy sertifikat', cefr: 'CEFR Multilevel' };
 
 /** Tanlangan imtihonning (birinchi) maqsadi — «Reja» shunga olib boradi. */
 export function useActiveGoal() {
@@ -25,10 +25,12 @@ export function useSwitchExam() {
   const { me, setExam } = useSession();
   const nav = useNavigate();
   const loc = useLocation();
+  const paywall = usePaywall();
   return (e: ExamCode) => {
     haptic('select');
     const g = me.goals.find((x) => x.examCode === e);
-    if (!g) return nav('/onboarding');
+    // yangi yo'nalish — faqat Pro
+    if (!g) return me.goals.length && !me.isPro ? paywall('direction_pro') : nav('/onboarding');
     setExam(e);
     if (loc.pathname.startsWith('/plan/')) nav(`/plan/${g.id}`, { replace: true });
   };

@@ -5,6 +5,7 @@ import { richToHtml, type ExamCode } from '@marra/shared';
 import { backButton, haptic } from '../telegram';
 import { ApiError, PaywallError } from '../api';
 import { Sheet } from './controls';
+import './paywall.css';
 
 export const Spinner = () => <div className="spinner" role="status" aria-label="Yuklanmoqda" />;
 
@@ -51,7 +52,7 @@ export function SecHead({ title, children, id }: { title: ReactNode; children?: 
     </div>
   );
 }
-export const EXAM_SHORT: Record<ExamCode, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy' };
+export const EXAM_SHORT: Record<ExamCode, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy', cefr: 'CEFR' };
 
 /** Savol/izoh matni → HTML (KaTeX bilan). */
 export const richHtml = (text: string) => richToHtml(text, (tex, display) => katex.renderToString(tex, { displayMode: display, throwOnError: false }));
@@ -62,16 +63,55 @@ export function Rich({ text, className }: { text: string; className?: string }) 
 
 // ── Qulf oynasi (Pro) ──
 
-export type PaywallReason = 'pro_required' | 'mock_limit' | 'plan_locked' | 'explanations' | 'ai' | 'stats' | 'tutor';
-const PAYWALL: Record<PaywallReason, { title: string; text: string }> = {
-  pro_required: { title: 'Bu test Pro uchun', text: "Pro bilan barcha testlar, to'liq reja, izohlar va AI baholash ochiladi." },
-  mock_limit: { title: 'Bu oy uchun tekin mock tugadi', text: "Tekin rejada oyiga bitta to'liq mock. Pro bilan — cheksiz mock, izohlar va AI baholash." },
-  plan_locked: { title: "Rejaning qolgan qismi — Pro'da", text: "Imtihon sanasigacha to'liq reja: har hafta mock va zaif mavzular bo'yicha mashqlar." },
+export type PaywallReason =
+  | 'pro_required'
+  | 'mock_limit'
+  | 'practice_limit'
+  | 'plan_locked'
+  | 'placement_result'
+  | 'direction_pro'
+  | 'explanations'
+  | 'ai'
+  | 'stats'
+  | 'tutor';
+/** Qulf oynasi matni: nima yopiq va Pro aynan nimani ochadi (`points` — qisqa ro'yxat). */
+const PAYWALL: Record<PaywallReason, { title: string; text: string; points?: string[] }> = {
+  pro_required: {
+    title: 'Bu test Pro uchun',
+    text: "Pro bilan barcha mashq va mock testlar ochiladi — har biridan keyin ball, to'g'ri javoblar va izohlar bilan.",
+    points: ['Barcha testlar, cheklovsiz', "To'g'ri javob va izoh har savolda", 'Imtihongacha shaxsiy reja'],
+  },
+  mock_limit: {
+    title: 'Tekin mock tugadi',
+    text: "Tekin rejada to'liq mock soni cheklangan. Pro bilan haqiqiy imtihon sharoitida xohlagancha mock yechasiz.",
+    points: ["Cheksiz to'liq mock", "Ball va har bo'lim bo'yicha tahlil", 'Writing va Speaking uchun AI baholash'],
+  },
+  practice_limit: {
+    title: 'Bugungi tekin mashqlar tugadi',
+    text: "Tekin rejada kuniga bir nechta mashq, natijada faqat to'g'ri yoki noto'g'ri ko'rinadi. Ertaga yana ochiladi — yoki Pro bilan hozir davom eting.",
+    points: ['Cheksiz mashq', "To'g'ri javob va tushuntirish", 'Zaif mavzular statistikasi'],
+  },
+  plan_locked: {
+    title: "Shaxsiy reja — Pro'da",
+    text: "Imtihon sanangizgacha kunma-kun reja: daraja testingiz natijasiga qarab mavzular, har hafta mock va zaif joylar bo'yicha mashq.",
+    points: ['Har kuni aniq vazifalar, tanlagan vaqtingizga', 'Haftalik mock va ball dinamikasi', 'Botda kunlik eslatma'],
+  },
+  placement_result: {
+    title: "Daraja testi natijasi — Pro'da",
+    text: "Test bepul edi, javoblaringiz saqlandi. Pro bilan ballingiz, bo'limlar bo'yicha darajangiz va har savol izohi ochiladi — shu asosida shaxsiy reja tuziladi.",
+    points: ["Ball va bo'limlar bo'yicha daraja", 'Xatolar izohi bilan', 'Natijaga mos shaxsiy reja'],
+  },
+  direction_pro: {
+    title: "Yangi yo'nalish — Pro",
+    text: "Tekin rejada bitta yo'nalish. Pro bilan bir nechta imtihon yoki fanga parallel tayyorlanasiz — har biriga alohida daraja testi va reja.",
+    points: ["Cheksiz yo'nalish: SAT, IELTS, Milliy, CEFR", 'Har biriga daraja testi va reja', 'Hammasi bitta Pro obunada'],
+  },
   explanations: { title: "To'g'ri javob va izohlar — Pro'da", text: "Har bir savolning to'g'ri javobi va tushuntirishini ko'rib, xatolaringizdan o'rganing." },
-  ai: { title: "AI baholash — Pro'da", text: "IELTS Writing va Speaking javoblaringiz band bo'yicha baholanadi, xatolar va maslahatlar bilan." },
+  ai: { title: "AI baholash — Pro'da", text: "IELTS va CEFR Writing hamda Speaking javoblaringiz rasmiy mezonlar bo'yicha baholanadi, xatolar va maslahatlar bilan." },
   stats: { title: "To'liq statistika — Pro'da", text: "Mavzular bo'yicha aniqlik va zaif joylaringiz — rejani shular bo'yicha moslaymiz." },
   tutor: { title: "AI ustoz — Pro'da", text: "Xatoingiz nimada ekanini AI ustoz qadamma-qadam tushuntiradi va mashq uchun o'xshash savol beradi." },
 };
+const isPaywallReason = (v: string): v is PaywallReason => Object.prototype.hasOwnProperty.call(PAYWALL, v);
 
 const PaywallCtx = createContext<(r: PaywallReason) => void>(() => undefined);
 export const usePaywall = () => useContext(PaywallCtx);
@@ -92,6 +132,13 @@ export function PaywallProvider({ children, priceLine }: { children: ReactNode; 
             <div className="mut" style={{ fontSize: 15, lineHeight: 1.5 }}>
               {PAYWALL[reason].text}
             </div>
+            {PAYWALL[reason].points && (
+              <ul className="pw-points">
+                {PAYWALL[reason].points!.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            )}
             <button className="btn btn-primary btn-block" onClick={() => (setReason(null), nav('/pro'))}>
               Pro olish{priceLine ? ` · ${priceLine}` : ''}
             </button>
@@ -115,7 +162,7 @@ export function useApiErrorHandler() {
   }, [toastText]);
   const handle = useCallback(
     (e: unknown) => {
-      if (e instanceof PaywallError) paywall(e.code === 'mock_limit' ? 'mock_limit' : 'pro_required');
+      if (e instanceof PaywallError) paywall(isPaywallReason(e.code) ? e.code : 'pro_required');
       else setToast(e instanceof ApiError || e instanceof Error ? e.message : String(e));
     },
     [paywall],
