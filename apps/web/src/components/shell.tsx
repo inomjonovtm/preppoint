@@ -2,12 +2,12 @@
  * Ilova qobig'i: keng ekranda (≥1024 px) chapda qora menyu, telefonda pastki tab bar.
  * Test yechish, onboarding va huquqiy hujjatlar qobiqsiz (to'liq kenglikda) ochiladi.
  */
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Logo } from './logo';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import type { ExamCode } from '@marra/shared';
 import { useSession } from '../session';
-import { haptic } from '../telegram';
+import { canFullscreen, enterFullscreen, exitFullscreen, haptic, isFullscreen } from '../telegram';
 import { EXAM_SHORT, fmtDayStr, usePaywall } from './ui';
 import { IcCards, IcHome, IcPlan, IcRepeat, IcStats, IcTests, IcUser } from './icons';
 import { useReviewSummary } from './learn';
@@ -76,6 +76,7 @@ function Sidebar() {
           );
         })}
       </div>
+      <FullscreenToggle />
       <Link to="/pro" className={`sb-pro${me.isPro ? ' on' : ''}`}>
         <b>{me.isPro ? 'PrepPoint Pro' : 'PrepPoint Pro olish'}</b>
         <span>{proLine}</span>
@@ -124,5 +125,22 @@ export function Shell() {
       </main>
       <TabBar />
     </div>
+  );
+}
+
+/** Kompyuterdagi Telegram: to'liq ekranga o'tish/chiqish (avtomatik o'tmagan bo'lsa ham bir bosishda). */
+function FullscreenToggle() {
+  const [full, setFull] = useState(isFullscreen());
+  useEffect(() => {
+    const w = (window as unknown as { Telegram?: { WebApp?: { onEvent(e: string, f: () => void): void; offEvent(e: string, f: () => void): void } } }).Telegram?.WebApp;
+    const on = () => setFull(isFullscreen());
+    w?.onEvent('fullscreenChanged', on);
+    return () => w?.offEvent('fullscreenChanged', on);
+  }, []);
+  if (!canFullscreen()) return null;
+  return (
+    <button type="button" className="sb-fs" onClick={() => (full ? exitFullscreen() : enterFullscreen())} aria-pressed={full}>
+      {full ? "To'liq ekrandan chiqish" : "To'liq ekran"}
+    </button>
   );
 }

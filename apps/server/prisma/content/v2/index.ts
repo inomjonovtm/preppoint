@@ -21,6 +21,8 @@ import milliyMathMock from './milliyMathMock';
 import milliyMathPractice1 from './milliyMathPractice1';
 import milliyMathPractice2 from './milliyMathPractice2';
 import milliyOnaMock from './milliyOnaMock';
+import milliyOnaPractice1 from './milliyOnaPractice1';
+import milliyOnaPractice2 from './milliyOnaPractice2';
 import milliyPhysicsMock from './milliyPhysicsMock';
 import milliyPhysicsPractice1 from './milliyPhysicsPractice1';
 import milliyPhysicsPractice2 from './milliyPhysicsPractice2';
@@ -56,6 +58,8 @@ export const V2_TESTS: SeedTest[] = [
   ...milliyMathPractice1,
   ...milliyMathPractice2,
   ...milliyOnaMock,
+  ...milliyOnaPractice1,
+  ...milliyOnaPractice2,
   ...milliyPhysicsMock,
   ...milliyPhysicsPractice1,
   ...milliyPhysicsPractice2,

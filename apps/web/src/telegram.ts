@@ -59,6 +59,37 @@ const BG = '#F4F1EA';
 const DESKTOP = ['tdesktop', 'macos', 'weba', 'webk', 'web', 'unigram'];
 export const isDesktopTelegram = (): boolean => DESKTOP.includes(tg()?.platform ?? '');
 
+/** Kompyuterdagi Telegram to'liq ekranni qo'llaydimi (Bot API 8.0+). */
+export const canFullscreen = (): boolean => {
+  const w = tg();
+  return !!w && isDesktopTelegram() && w.isVersionAtLeast('8.0') && typeof w.requestFullscreen === 'function';
+};
+export const isFullscreen = (): boolean => !!tg()?.isFullscreen;
+
+/** To'liq ekranga o'tish (xato bo'lsa jim — Telegram `fullscreenFailed` hodisasini yuboradi). */
+export function enterFullscreen(): void {
+  try {
+    tg()?.requestFullscreen?.();
+  } catch {
+    /* qo'llab-quvvatlanmaydi */
+  }
+}
+export function exitFullscreen(): void {
+  try {
+    (tg() as unknown as { exitFullscreen?: () => void } | undefined)?.exitFullscreen?.();
+  } catch {
+    /* qo'llab-quvvatlanmaydi */
+  }
+}
+
+/** To'liq ekran ishlamasa — sababini serverdagi ilova xatolari jurnaliga (bir marta). */
+let fsReported = false;
+function reportFullscreenFail(error: string, platform: string, version: string): void {
+  if (fsReported) return;
+  fsReported = true;
+  void fetch('/api/client-error', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: `fullscreenFailed: ${error} (${platform} ${version})`, url: location.origin + location.pathname }) }).catch(() => undefined);
+}
+
 /** Ilova ochilganda bir marta: ranglar, to'liq balandlik/ekran, xavfsiz hududlar (CSS o'zgaruvchilari). */
 export function setupTelegram(): void {
   const w = tg();
@@ -73,13 +104,23 @@ export function setupTelegram(): void {
   } catch {
     /* eski Telegram versiyasi */
   }
-  // Kompyuterda katta, to'liq ekran; telefonda — oddiy kengaytirilgan oyna
-  if (isDesktopTelegram() && w.isVersionAtLeast('8.0')) {
-    try {
-      w.requestFullscreen?.();
-    } catch {
-      /* qo'llab-quvvatlanmaydi */
-    }
+  // Kompyuterda katta, to'liq ekran; telefonda — oddiy kengaytirilgan oyna.
+  // Ba'zi Telegram Desktop versiyalari so'rovni faqat foydalanuvchi harakatidan keyin bajaradi — shuning uchun
+  // ochilganda bir marta, so'ng birinchi bosish/tugmada yana bir marta (agar hali to'liq ekran bo'lmasa).
+  // eski Telegram Desktop (Bot API < 8.0) to'liq ekranni bilmaydi — jurnalga, sababini bilish uchun
+  if (isDesktopTelegram() && !w.isVersionAtLeast('8.0')) reportFullscreenFail('OLD_TELEGRAM_VERSION', w.platform, w.version);
+  if (canFullscreen()) {
+    enterFullscreen();
+    const onFirst = () => {
+      if (!w.isFullscreen) enterFullscreen();
+      window.removeEventListener('pointerdown', onFirst, true);
+      window.removeEventListener('keydown', onFirst, true);
+    };
+    window.addEventListener('pointerdown', onFirst, true);
+    window.addEventListener('keydown', onFirst, true);
+    w.onEvent('fullscreenFailed', ((e: { error?: string }) => {
+      if (e?.error !== 'ALREADY_FULLSCREEN') reportFullscreenFail(e?.error ?? 'unknown', w.platform, w.version);
+    }) as never);
   }
   const zero = { top: 0, bottom: 0, left: 0, right: 0 };
   const apply = () => {
