@@ -1,5 +1,16 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { richToHtml } from '../src/rich';
+
+describe('eski iOS (Safari < 16.4) mosligi', () => {
+  it("rich.ts da regex lookbehind yo'q — aks holda eski iPhone'larda butun ilova ochilmaydi", () => {
+    const src = readFileSync(new URL('../src/rich.ts', import.meta.url), 'utf8');
+    expect(src).not.toMatch(/\(\?<[!=]/);
+  });
+  it('jadval katagidagi \\| oddiy chiziq bo\'lib qoladi', () => {
+    expect(richToHtml('| a \\| b | c |\n|---|---|\n| 1 | 2 |', math)).toBe('<table class="rich-table"><thead><tr><th>a | b</th><th>c</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>');
+  });
+});
 
 const math = (tex: string, display: boolean) => `[${display ? 'D' : 'I'}:${tex}]`;
 

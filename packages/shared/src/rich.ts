@@ -23,10 +23,12 @@ function inline(text: string, breaks = true): string {
 
 function textBlock(src: string, renderMath: MathFn, breaks = true): string {
   const out: string[] = [];
-  // \$ — ekranlangan dollar (pul belgisi): formulani ochmaydi/yopmaydi
-  const re = /(?<!\\)\$\$((?:\\\$|[^$])+?)\$\$|(?<!\\)\$((?:\\\$|[^$\n])+?)\$/g;
+  // \$ — ekranlangan dollar (pul belgisi): formulani ochmaydi/yopmaydi. Birinchi muqobil uni alohida "yutadi",
+  // shuning uchun lookbehind kerak emas (eski iOS Safari < 16.4 lookbehind'ni bilmaydi — butun ilova ochilmay qoladi).
+  const re = /\\\$|\$\$((?:\\\$|[^$])+?)\$\$|\$((?:\\\$|[^$\n])+?)\$/g;
   let last = 0;
   for (let m = re.exec(src); m; m = re.exec(src)) {
+    if (m[1] === undefined && m[2] === undefined) continue; // \$ — matn ichida qoladi (inline uni $ ga aylantiradi)
     out.push(inline(src.slice(last, m.index), breaks));
     out.push(m[1] !== undefined ? renderMath(m[1], true) : renderMath(m[2], false));
     last = m.index + m[0].length;
@@ -42,7 +44,10 @@ function cells(line: string): string[] {
   let s = line.trim();
   if (s.startsWith('|')) s = s.slice(1);
   if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
-  return s.split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
+  return s
+    .replace(/\\\|/g, '\u0001')
+    .split('|')
+    .map((c) => c.trim().replace(/\u0001/g, '|'));
 }
 
 export function richToHtml(src: string, renderMath: MathFn): string {
