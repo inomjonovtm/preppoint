@@ -10,6 +10,7 @@ import { authenticator } from 'otplib';
 import { CATALOG } from './catalog';
 import { allSeedTests, seedContent } from './content';
 import { seedVocab } from './content/vocab';
+import { seedExamDates } from './content/examDates';
 
 const prisma = new PrismaClient();
 
@@ -66,6 +67,8 @@ async function main() {
   // lug'at: har safar — faqat yo'q to'plam/so'zlar qo'shiladi (admin tahrirlari saqlanadi)
   const v = await seedVocab(prisma);
   console.log(`Lug'at: +${v.decks} to'plam, +${v.words} so'z.`);
+  // rasmiy imtihon sanalari: faqat yo'qlari qo'shiladi
+  console.log(`Imtihon sanalari: +${await seedExamDates(prisma)}.`);
   await seedAdmin();
 }
 
