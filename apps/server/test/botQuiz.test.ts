@@ -22,6 +22,15 @@ describe('callback_data', () => {
     { op: 'tb', id: CUID, p: 1 },
     { op: 'ti', id: CUID },
     { op: 'ts', id: CUID, item: CUID },
+    // takrorlash va shikoyat
+    { op: 'rv' },
+    { op: 'rx' },
+    { op: 'rq' },
+    { op: 'ra', id: CUID, k: 2 },
+    { op: 'rm', id: CUID, k: 0 },
+    { op: 'rc', id: CUID },
+    { op: 'rp', id: CUID },
+    { op: 'rr', id: CUID, k: 3 },
   ];
 
   it('har bir tur kodlanib qaytadi va 64 baytdan oshmaydi', () => {
@@ -42,7 +51,7 @@ describe('callback_data', () => {
   });
 
   it("begona yoki buzilgan ma'lumot — null (boshqa ishlovchilarga o'tadi)", () => {
-    for (const bad of [undefined, '', 'pay:123', 'qa', `qa:${CUID}:x:1`, `qa:${CUID}:1`, `qf:${CUID}:extra`, 'tm:1', `ti:${CUID}:a:b`, 'x'.repeat(65)]) expect(decodeCb(bad)).toBeNull();
+    for (const bad of [undefined, '', 'pay:123', 'qa', `qa:${CUID}:x:1`, `qa:${CUID}:1`, `qf:${CUID}:extra`, 'tm:1', `ti:${CUID}:a:b`, 'x'.repeat(65), 'rv:1', `ra:${CUID}`, `rr:${CUID}:x`, `rp:${CUID}:1`]) expect(decodeCb(bad)).toBeNull();
   });
 });
 

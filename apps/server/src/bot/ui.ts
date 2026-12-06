@@ -25,13 +25,23 @@ export function openAppKeyboard(path = '/', label: BotTextKey = 'btn_open', star
 
 /** Doimiy pastki menyu. */
 export function menuKeyboard(): Keyboard {
-  return new Keyboard().text(t('btn_menu_test')).text(t('btn_menu_plan')).row().text(t('btn_menu_results')).text(t('btn_menu_help')).resized().persistent();
+  return new Keyboard()
+    .text(t('btn_menu_test'))
+    .text(t('btn_menu_review'))
+    .row()
+    .text(t('btn_menu_plan'))
+    .text(t('btn_menu_results'))
+    .text(t('btn_menu_help'))
+    .resized()
+    .persistent();
 }
 
-export type MenuItem = 'test' | 'plan' | 'results' | 'help';
+export type MenuItem = 'test' | 'review' | 'plan' | 'results' | 'help';
 export function menuItemOf(text: string): MenuItem | null {
   const s = text.trim();
   if (s === t('btn_menu_test')) return 'test';
+  // «Takrorlash» yoki eski klaviaturadagi «Takrorlash (3)»
+  if (s === t('btn_menu_review') || s.replace(/\s*\(\d+\)$/, '') === t('btn_menu_review')) return 'review';
   if (s === t('btn_menu_plan')) return 'plan';
   if (s === t('btn_menu_results')) return 'results';
   if (s === t('btn_menu_help')) return 'help';
@@ -40,21 +50,35 @@ export function menuItemOf(text: string): MenuItem | null {
 
 type From = { id: number; first_name?: string; last_name?: string; username?: string };
 
-/** Bot orqali ro'yxatdan o'tgan yoki qaytgan foydalanuvchi. Yangi bo'lsa — sovg'a Pro (Mini App bilan bir xil qoida). */
-export async function upsertFromChat(from: From) {
+/** `lastSeenAt` har xabarda yozilmaydi — faol foydalanuvchi uchun shu oraliqda bir marta (bazaga yozish kamayadi). */
+const SEEN_EVERY_MS = 5 * 60_000;
+
+/**
+ * Bot orqali ro'yxatdan o'tgan yoki qaytgan foydalanuvchi (`created` — shu chaqiruvda yaratildi).
+ * Yangi bo'lsa — sovg'a Pro (Mini App bilan bir xil qoida).
+ */
+export async function upsertFromChatEx(from: From) {
   const telegramId = BigInt(from.id);
   const existing = await prisma.user.findUnique({ where: { telegramId } });
   if (existing) {
-    return prisma.user.update({ where: { id: existing.id }, data: { botStarted: true, botBlocked: false, firstName: from.first_name ?? existing.firstName, lastSeenAt: new Date() } });
+    const firstName = from.first_name ?? existing.firstName;
+    const fresh = existing.botStarted && !existing.botBlocked && firstName === existing.firstName && !!existing.lastSeenAt && Date.now() - existing.lastSeenAt.getTime() < SEEN_EVERY_MS;
+    if (fresh) return { user: existing, created: false };
+    const user = await prisma.user.update({ where: { id: existing.id }, data: { botStarted: true, botBlocked: false, firstName, lastSeenAt: new Date() } });
+    return { user, created: false };
   }
   try {
-    const user = await prisma.user.create({ data: { telegramId, firstName: from.first_name ?? null, lastName: from.last_name ?? null, username: from.username ?? null, botStarted: true, language: 'uz', settings: {} } });
+    const user = await prisma.user.create({ data: { telegramId, firstName: from.first_name ?? null, lastName: from.last_name ?? null, username: from.username ?? null, botStarted: true, language: 'uz', settings: {}, lastSeenAt: new Date() } });
     track(user.id, 'signup', { from: 'bot' });
     await safeGrantWelcomePro(user);
-    return user;
+    return { user, created: true };
   } catch {
-    return prisma.user.findUniqueOrThrow({ where: { telegramId } });
+    return { user: await prisma.user.findUniqueOrThrow({ where: { telegramId } }), created: false };
   }
+}
+
+export async function upsertFromChat(from: From) {
+  return (await upsertFromChatEx(from)).user;
 }
 
 /** Tugma bosilganda: yozuvsiz o'qish (har bosishda yozmaslik uchun); yangi bo'lsa — ro'yxatdan o'tkaziladi. */

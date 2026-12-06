@@ -362,6 +362,9 @@ export const cardKey = (parts: CardPart[]): string => createHash('sha256').updat
 
 const LRU_MAX = 64;
 const lru = new Map<string, CardImage>();
+/** Chizib bo'lmagan kartalar (shriftda yo'q belgi) — har safar MathJax + resvg ni qayta ishga tushirmaslik uchun. */
+const failed = new Set<string>();
+const FAILED_MAX = 2000;
 
 /** Karta chizadi (xotirada keshlanadi). Shriftda yo'q belgi bo'lsa yoki chizishda xato — `null`. */
 export function renderCard(parts: CardPart[]): CardImage | null {
@@ -372,6 +375,7 @@ export function renderCard(parts: CardPart[]): CardImage | null {
     lru.set(key, hit);
     return hit;
   }
+  if (failed.has(key)) return null;
   try {
     const { svg, height } = buildSvg(parts);
     const png = new Resvg(svg, { font: { loadSystemFonts: false }, background: '#ffffff', fitTo: { mode: 'original' } }).render().asPng();
@@ -381,13 +385,31 @@ export function renderCard(parts: CardPart[]): CardImage | null {
     return img;
   } catch (err) {
     if (!(err instanceof Unsupported)) log.warn({ err }, 'question card render failed');
+    if (failed.size >= FAILED_MAX) failed.clear();
+    failed.add(key);
     return null;
   }
 }
 
+/** Savol kartasining qismlari: savol matni va variantlar (A, B, …). */
+export const questionCardParts = (prompt: string, options: string[] = []): CardPart[] => [{ text: prompt }, ...options.map((o, i) => ({ text: o, label: String.fromCharCode(65 + i) }))];
+
 /** Savol kartasi: savol matni va variantlar (A, B, …). */
 export function renderQuestionCard(prompt: string, options: string[] = []): CardImage | null {
-  return renderCard([{ text: prompt }, ...options.map((o, i) => ({ text: o, label: String.fromCharCode(65 + i) }))]);
+  return renderCard(questionCardParts(prompt, options));
+}
+
+/**
+ * MathJax va shrift jadvallari birinchi chaqiruvda ~0.5–1 s yuklanadi. Jarayon ishga tushgach fon rejimida bir marta
+ * chaqiriladi — birinchi formulali savolni bosgan foydalanuvchi buni kutmasin.
+ */
+export function warmMath(): void {
+  try {
+    mathBox('x^2+\\frac{1}{2}', false);
+    wordBox('Marra');
+  } catch {
+    /* faqat isitish */
+  }
 }
 
 /** Faqat testlar uchun: SVG matni (`<text>` yo'qligini tekshirish). */

@@ -1,4 +1,4 @@
-import { GrammyError } from 'grammy';
+import { GrammyError, type Transformer } from 'grammy';
 import { config } from '../config';
 import { botUsername, miniAppShortName } from '../services/settings';
 
@@ -52,6 +52,26 @@ export function isStaleEdit(err: unknown): boolean {
   );
 }
 
+/** Ism (HTML uchun). Avval qisqartiriladi, keyin ekranlanadi — `&amp;` o'rtasidan kesilmasin. */
 export function escapeName(s: string | null | undefined): string {
-  return (s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!).slice(0, 64);
+  return [...(s ?? '')].slice(0, 64).join('').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
 }
+
+/** 429 da shu muddatgacha kutib qayta yuboriladi; uzunroq bo'lsa xato qaytadi (navbat o'zi keyinroq urinadi). */
+export const MAX_RETRY_AFTER_SEC = 10;
+
+/**
+ * Bot API transformeri: «Too Many Requests» (429) — Telegram so'rovni bajarmagan, demak qayta yuborish xavfsiz
+ * (takror xabar bo'lmaydi). `retry_after` qisqa bo'lsa kutib, ko'pi bilan 2 marta qayta urinadi. Boshqa xatolar
+ * (5xx, tarmoq) qayta yuborilmaydi: xabar aslida yetib borgan bo'lishi mumkin.
+ */
+export const retryOn429: Transformer = async (prev, method, payload, signal) => {
+  let res = await prev(method, payload, signal);
+  for (let k = 0; k < 2 && !res.ok && res.error_code === 429; k++) {
+    const wait = res.parameters?.retry_after ?? 1;
+    if (wait > MAX_RETRY_AFTER_SEC) break;
+    await new Promise((r) => setTimeout(r, wait * 1000));
+    res = await prev(method, payload, signal);
+  }
+  return res;
+};

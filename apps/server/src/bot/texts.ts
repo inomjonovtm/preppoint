@@ -53,10 +53,17 @@ const uz = {
   btn_open_in_app: 'Ilovada ochish',
   btn_solve_in_bot: 'Botda yechish',
   btn_stats: 'Statistika',
+  btn_menu_review: 'Takrorlash',
+  btn_review_due: 'Takrorlash ({n})',
+  btn_next_review: 'Keyingi savol',
+  btn_report: 'Savolda xato bor',
+  btn_cancel: 'Bekor qilish',
+  btn_share: 'Havolani ulashish',
+  btn_daily_more: 'Botda test yechish',
 
   // ── Yordam ──
   help:
-    "<b>Yordam</b>\n\n/test — test yechish\n/reja — bugungi reja\n/natijalar — so'nggi natijalar\n/pro — Marra Pro\n/yordam — shu xabar\n/paysupport — to'lov bo'yicha yordam\n\nTestni botda yoki ilovada yechsangiz ham, natija va reja bir joyda saqlanadi.",
+    "<b>Yordam</b>\n\n/test — test yechish\n/takrorlash — xato qilingan savollarni takrorlash\n/reja — bugungi reja\n/natijalar — so'nggi natijalar\n/taklif — do'stni taklif qilish\n/pro — Marra Pro\n/yordam — shu xabar\n/paysupport — to'lov bo'yicha yordam\n\nTestni botda yoki ilovada yechsangiz ham, natija, reja va xatolar daftari bir joyda saqlanadi.",
   support: "Savol yoki taklifingiz bo'lsa, yozing: @{username}",
   support_none: "Savol yoki taklifingiz bo'lsa, ilova orqali biz bilan bog'laning.",
   paysupport:
@@ -123,6 +130,54 @@ const uz = {
   kind_practice: 'Mashq',
   kind_mock: "To'liq mock",
 
+  // ── Takrorlash (xatolar daftari) ──
+  review_head: '<b>Takrorlash</b> · {left} ta savol',
+  review_right: "<b>To'g'ri.</b>",
+  review_wrong: "<b>Noto'g'ri.</b>",
+  review_next_due: "Bu savol {date} kuni yana so'raladi.",
+  review_mastered: "Savol o'zlashtirildi — endi takrorlanmaydi.",
+  review_pro_locked: "To'g'ri javob va izoh — Marra Pro'da.",
+  review_empty:
+    "<b>Takrorlash</b>\n\nBugun takrorlanadigan savol yo'q. Testlarda xato qilgan savollaringiz shu yerga tushadi va 1, 3, 7 kundan keyin qayta so'raladi.",
+  review_done: "<b>Bugungi takrorlash tugadi</b>\n\nNatija: {right} / {total} to'g'ri. Keyingi savollar o'z kunida shu yerda bo'ladi.",
+  review_stopped: "Takrorlash to'xtatildi. Istalgan vaqtda /takrorlash orqali davom ettirishingiz mumkin.",
+  review_app_only: "Qolgan {left} ta savolni botda ko'rsatib bo'lmaydi — ularni ilovada takrorlang.",
+
+  // ── Savol shikoyati ──
+  report_ask: '<b>Savolda qanday xato bor?</b>\n\nSababni tanlang — savolni tekshirib, tuzatamiz.',
+  report_reason_wrong_answer: "Javob noto'g'ri",
+  report_reason_typo: 'Matnda xato',
+  report_reason_unclear: 'Savol tushunarsiz',
+  report_reason_other: 'Boshqa',
+  report_thanks: 'Rahmat. Xabaringiz tekshirish uchun yuborildi.',
+  report_thanks_toast: 'Rahmat!',
+  report_not_found: 'Savol topilmadi.',
+
+  // ── Taklif ──
+  referral_info:
+    "<b>Do'stlaringizni taklif qiling</b>\n\nDo'stingiz havola orqali kirib, birinchi maqsadini belgilasa, ikkalangizga {days} kunlik Pro beriladi.\n\nSizning havolangiz:\n{link}\n\nTaklif qilinganlar: {invited}\nMukofot berilganlar: {rewarded}",
+  referral_off: "Taklif dasturi hozircha to'xtatilgan.",
+  referral_share_text: "Marra'da SAT, IELTS va Milliy sertifikatga birga tayyorlanaylik. Havola orqali kirsangiz, ikkimizga ham {days} kunlik Pro beriladi.",
+
+  // ── Haftalik hisobot ──
+  weekly_head: '<b>Haftalik hisobot</b>',
+  weekly_days: 'Faol kunlar: <b>{days}</b> / 7',
+  weekly_tests: 'Yechilgan testlar: <b>{tests}</b>',
+  weekly_avg: "O'rtacha natija: <b>{avg}%</b>",
+  weekly_avg_delta: "(o'tgan haftaga nisbatan {delta}%)",
+  weekly_weak: 'Eng zaif mavzu: <b>{topic}</b> — {correct} / {total}',
+  weekly_due: 'Takrorlash: <b>{due}</b> ta savol kutmoqda',
+  weekly_tail: "Yangi haftada ham shu sur'atda davom eting.",
+  weekly_tail_idle: "Bu hafta test yechilmadi. Kuniga 20 daqiqa ham natijani sezilarli o'zgartiradi — bugundan boshlang.",
+
+  // ── Kunlik savol (kanal) ──
+  daily_head: 'Kunlik savol',
+  daily_hint: "Javobni tanlang — bot natija va izohni ko'rsatadi.",
+  daily_right: "Javobingiz: {answer} — to'g'ri.",
+  daily_wrong: "Javobingiz: {answer} — noto'g'ri.",
+  daily_not_found: "Bu kunlik savol topilmadi yoki o'chirilgan. Botda boshqa testlarni yechishingiz mumkin.",
+  daily_more: "Shunga o'xshash savollarni botda yoki ilovada yeching.",
+
   // ── Natijalar ──
   results_head: "<b>So'nggi natijalar</b>",
   results_item: '• {title} — <b>{score}</b> · {date}',
@@ -150,6 +205,8 @@ const uz = {
   cmd_test: 'Test yechish',
   cmd_reja: 'Bugungi reja',
   cmd_natijalar: "So'nggi natijalar",
+  cmd_takrorlash: 'Xatolarni takrorlash',
+  cmd_taklif: "Do'stni taklif qilish",
   cmd_pro: 'Marra Pro',
   cmd_yordam: 'Yordam',
   cmd_paysupport: "To'lov bo'yicha yordam",

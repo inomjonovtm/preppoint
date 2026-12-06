@@ -145,6 +145,15 @@ describe("/start va telefon raqami", () => {
     expect(lastKb.inline_keyboard.flat().length).toBeGreaterThan(0);
   });
 
+  it("telefon majburiy bo'lsa havola (?start=pro) raqamdan keyin ochiladi, yo'qolmaydi", async () => {
+    h.flags['bot.requirePhone'] = true;
+    await bot.handleUpdate(msg('/start pro'));
+    expect(sentTexts().some((t) => t.includes('Marra Pro</b>'))).toBe(false);
+    expect(h.users[0].botStep).toBe('phone');
+    await bot.handleUpdate(contact('+998901234567', 42));
+    expect(sentTexts().at(-1)).toContain('Marra Pro</b>');
+  });
+
   it("«Keyinroq» — bosqich «later», ilova baribir ochiladi", async () => {
     await bot.handleUpdate(msg('/start'));
     await bot.handleUpdate(msg('Keyinroq'));
@@ -152,13 +161,34 @@ describe("/start va telefon raqami", () => {
     expect(h.users[0].phone).toBeNull();
   });
 
-  it("raqami bor foydalanuvchiga qayta so'ralmaydi", async () => {
+  it("raqami bor foydalanuvchiga qayta so'ralmaydi; pastki menyu qayta ko'rsatiladi", async () => {
     await bot.handleUpdate(msg('/start'));
     await bot.handleUpdate(contact('+998901234567', 42));
     calls.length = 0;
     await bot.handleUpdate(msg('/start'));
-    const kbs = of('sendMessage').map((c) => c.payload.reply_markup as { keyboard?: unknown }).filter((r) => r?.keyboard);
-    expect(kbs).toHaveLength(0);
+    const kbs = of('sendMessage').map((c) => c.payload.reply_markup as { keyboard?: { text: string; request_contact?: boolean }[][] }).filter((r) => r?.keyboard);
+    // raqam so'ralmaydi (kontakt tugmasi yo'q), lekin menyu (Test ishlash, Takrorlash…) tiklanadi —
+    // klaviaturani yopib qo'ygan yoki boshqa qurilmadan kirgan foydalanuvchi bo'limlarni yo'qotmasin
+    expect(kbs.flatMap((r) => r.keyboard!.flat()).some((b) => b.request_contact)).toBe(false);
+    expect(kbs.flatMap((r) => r.keyboard!.flat()).map((b) => b.text)).toContain('Takrorlash');
+    expect(sentTexts().at(-1)).toContain('Xush kelibsiz');
+  });
+
+  it('bloklangan foydalanuvchiga pastki menyu olinadi', async () => {
+    await bot.handleUpdate(msg('/start'));
+    h.users[0].isBanned = true;
+    calls.length = 0;
+    await bot.handleUpdate(msg('/test'));
+    expect((of('sendMessage').at(-1)!.payload.reply_markup as { remove_keyboard?: boolean }).remove_keyboard).toBe(true);
+  });
+
+  it("matndan boshqa xabar (stiker) va noma'lum tugma — javobsiz qolmaydi", async () => {
+    await bot.handleUpdate(msg('/start'));
+    calls.length = 0;
+    await bot.handleUpdate({ update_id: updateId++, message: { message_id: 9, date: 0, chat: chat(42), from: from(42), sticker: { file_id: 's', file_unique_id: 's', type: 'regular', width: 1, height: 1, is_animated: false, is_video: false } } } as Update);
+    expect(sentTexts().at(-1)).toContain('menyudan');
+    await bot.handleUpdate({ update_id: updateId++, callback_query: { id: 'cq-old', from: from(42), chat_instance: 'x', data: 'old:format:button' } } as Update);
+    expect(of('answerCallbackQuery').at(-1)!.payload.text).toBe('Bu tugma eskirgan.');
   });
 });
 

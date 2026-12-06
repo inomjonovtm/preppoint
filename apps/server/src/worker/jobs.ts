@@ -8,8 +8,11 @@ import { expireSubscriptions } from '../services/subscription';
 import { closeExpiredAttempts } from '../services/attempts';
 import { notify } from '../services/notifications';
 import { processQueuedReviews } from '../services/ai/review';
+import '../services/review'; // xatolar daftari: ishchi yopgan urinishlar uchun ham yakunlash hook'i
 import { remindersTick } from '../services/reminders';
 import { broadcastTick } from '../services/broadcasts';
+import { weeklyTick } from '../services/weekly';
+import { dailyTick } from '../services/daily';
 
 /**
  * Davriy ishlar (worker jarayoni). To'lov bilan bog'liqlari (obuna muddati, Pro eslatmalari, to'lanmagan
@@ -115,6 +118,9 @@ export const JOBS: Job[] = [
   { name: 'reminders', everyMs: 60_000, run: () => remindersTick() },
   // admin paneldan yuborilgan ommaviy xabarlar
   { name: 'broadcasts', everyMs: 15_000, run: () => broadcastTick() },
+  // bot: yakshanba 18:00 dan haftalik hisobot (bot.weeklyReport) va kanalga kunlik savol (bot.dailyChannel)
+  { name: 'weekly-report', everyMs: 5 * 60_000, run: () => weeklyTick() },
+  { name: 'daily-question', everyMs: 60_000, run: () => dailyTick() },
 ];
 
 /** Keyingi vazifalar (eslatmalar, AI navbati, xabar tarqatish) o'z ishlarini shu ro'yxatga qo'shadi. */

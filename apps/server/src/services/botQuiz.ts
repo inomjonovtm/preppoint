@@ -82,17 +82,30 @@ export async function listBotTests(scope: Prisma.TestWhereInput, page: number): 
 
 type FullTest = NonNullable<Awaited<ReturnType<typeof loadTest>>>;
 const testCache = new Map<string, { at: number; test: FullTest }>();
+const testLoading = new Map<string, Promise<FullTest | null>>();
 const TEST_TTL_MS = 60_000;
 
+/**
+ * Test (bo'limlar, savollar) — jarayon xotirasida 60 soniya. Bir vaqtda kelgan so'rovlar bitta bazaviy o'qishni
+ * kutadi (ko'p foydalanuvchi bir testni boshlaganda bazaga «to'lqin» bo'lmasin).
+ */
 export async function cachedTest(id: string): Promise<FullTest | null> {
   const hit = testCache.get(id);
   if (hit && Date.now() - hit.at < TEST_TTL_MS) return hit.test;
-  const test = await loadTest(id);
-  if (test) {
-    testCache.set(id, { at: Date.now(), test });
-    if (testCache.size > 200) testCache.delete(testCache.keys().next().value!);
-  }
-  return test;
+  const pending = testLoading.get(id);
+  if (pending) return pending;
+  const p = loadTest(id)
+    .then((test) => {
+      if (test) {
+        testCache.delete(id);
+        testCache.set(id, { at: Date.now(), test });
+        if (testCache.size > 200) testCache.delete(testCache.keys().next().value!);
+      }
+      return test;
+    })
+    .finally(() => testLoading.delete(id));
+  testLoading.set(id, p);
+  return p;
 }
 
 export type FlatQuestion = FullTest['sections'][number]['questions'][number] & { section: FullTest['sections'][number] };
@@ -111,6 +124,10 @@ export const flatQuestions = (t: FullTest): FlatQuestion[] => t.sections.flatMap
  *  tm                    test menyusi                        tg:<maqsad>:<sahifa>  maqsad bo'yicha testlar
  *  tx:<imtihon>:<sahifa> imtihon bo'yicha (Milliy — fanlar)  tb:<fan>:<sahifa>     fan bo'yicha testlar
  *  ti:<test>[:<reja>]    test haqida                         ts:<test>[:<reja>]    testni boshlash
+ * Takrorlash (xatolar daftari) va shikoyat:
+ *  rv                    keyingi savol / boshlash            rx                    takrorlashni to'xtatish
+ *  ra:<karta>:<k>        javob (single/tfng/ynng)            rm:<karta>:<k>        multi — belgilash   rc:<karta>  multi — tasdiqlash
+ *  rp:<savol>            «Savolda xato bor» — sabablar       rr:<savol>:<k>        sabab tanlandi      rq          bekor qilish
  */
 export type Cb =
   | { op: 'qa' | 'qm'; att: string; i: number; k: number }
@@ -119,7 +136,10 @@ export type Cb =
   | { op: 'qe'; att: string; p: number }
   | { op: 'tm' }
   | { op: 'tg' | 'tx' | 'tb'; id: string; p: number }
-  | { op: 'ti' | 'ts'; id: string; item?: string };
+  | { op: 'ti' | 'ts'; id: string; item?: string }
+  | { op: 'rv' | 'rx' | 'rq' }
+  | { op: 'ra' | 'rm' | 'rr'; id: string; k: number }
+  | { op: 'rc' | 'rp'; id: string };
 
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
 const NUM = /^\d{1,4}$/;
@@ -145,7 +165,19 @@ export function encodeCb(c: Cb): string {
       parts = [c.op, c.att, c.p];
       break;
     case 'tm':
+    case 'rv':
+    case 'rx':
+    case 'rq':
       parts = [c.op];
+      break;
+    case 'ra':
+    case 'rm':
+    case 'rr':
+      parts = [c.op, c.id, c.k];
+      break;
+    case 'rc':
+    case 'rp':
+      parts = [c.op, c.id];
       break;
     case 'tg':
     case 'tx':
@@ -189,7 +221,19 @@ export function decodeCb(data: string | undefined): Cb | null {
       return att && p !== null && a.length === 2 ? { op, att, p } : null;
     }
     case 'tm':
+    case 'rv':
+    case 'rx':
+    case 'rq':
       return a.length === 0 ? { op } : null;
+    case 'ra':
+    case 'rm':
+    case 'rr': {
+      const [x, k] = [id(0), num(1)];
+      return x && k !== null && a.length === 2 ? { op, id: x, k } : null;
+    }
+    case 'rc':
+    case 'rp':
+      return id(0) && a.length === 1 ? { op, id: a[0] } : null;
     case 'tg':
     case 'tx':
     case 'tb': {
@@ -338,7 +382,8 @@ export async function withLock<T>(tg: number | bigint | string, fn: () => Promis
   const token = Math.random().toString(36).slice(2);
   let got = false;
   try {
-    got = (await redis().set(key, token, 'PX', 15_000, 'NX')) === 'OK';
+    // 30 s: Telegram 429 bo'lsa transformer ~10 s gacha kutadi — qulf ish tugamasdan ochilib ketmasin
+    got = (await redis().set(key, token, 'PX', 30_000, 'NX')) === 'OK';
   } catch {
     got = true; // Redis vaqtincha yo'q — bloklab qo'ygandan ko'ra ishlagan ma'qul
   }

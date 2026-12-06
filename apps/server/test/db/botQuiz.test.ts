@@ -209,7 +209,8 @@ describe('botda test yechish', () => {
     expect(page1).toContain('Sizning javobingiz: B');
     expect(page1).toContain("To'g'ri javob: A");
     expect(page1).toContain('Izoh-1');
-    expect(lastButtons()).toEqual([`qe:${a.id}:1`, `qr:${a.id}`]);
+    // «Savolda xato bor» (rp:<savol>) — har tahlil sahifasida
+    expect(lastButtons()).toEqual([`qe:${a.id}:1`, `rp:${await qid(test.id, 0)}`, `qr:${a.id}`]);
     // 2-sahifa formula bilan — rasm
     const before = of('sendPhoto').length + of('editMessageMedia').length;
     await bot.handleUpdate({ ...cbq(tg, `qe:${a.id}:1`), callback_query: { ...cbq(tg, `qe:${a.id}:1`).callback_query!, message: { message_id: 55, date: 0, chat: chat(tg), text: page1, reply_markup: { inline_keyboard: [[{ text: 'x', callback_data: `qr:${a.id}` }]] } } } } as Update);
