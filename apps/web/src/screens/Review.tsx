@@ -18,7 +18,7 @@ import { Matching as AnswerMatching, Options as AnswerOptions, show as showAnswe
 import './player/player.css';
 
 const LIMIT = 20;
-const EXAMS: ExamCode[] = ['sat', 'ielts', 'milliy'];
+const EXAMS: ExamCode[] = ['sat', 'ielts', 'milliy', 'cefr'];
 const isExam = (v: string | null): v is ExamCode => v === 'sat' || v === 'ielts' || v === 'milliy';
 type Done = { id: string; correct: boolean; nextDue: string | null; mastered: boolean };
 
