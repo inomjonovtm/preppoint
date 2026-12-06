@@ -14,6 +14,7 @@ import { Result } from './screens/Result';
 import { Stats } from './screens/Stats';
 import { Profile } from './screens/Profile';
 import { Pro } from './screens/Pro';
+import { Shell } from './components/shell';
 
 /** Bot havolasidagi startapp parametri: result_<id>, pro, plan. */
 function StartParamRouter() {
@@ -41,15 +42,17 @@ function Authed() {
     <PaywallProvider priceLine={price}>
       <StartParamRouter />
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route element={<Shell />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/plan/:goalId" element={<Plan />} />
+          <Route path="/tests" element={<Tests />} />
+          <Route path="/result/:attemptId" element={<Result />} />
+          <Route path="/stats" element={<Stats />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/pro" element={<Pro />} />
+        </Route>
         <Route path="/onboarding/*" element={<Onboarding />} />
-        <Route path="/plan/:goalId" element={<Plan />} />
-        <Route path="/tests" element={<Tests />} />
         <Route path="/play/:attemptId" element={<Player />} />
-        <Route path="/result/:attemptId" element={<Result />} />
-        <Route path="/stats" element={<Stats />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/pro" element={<Pro />} />
         <Route path="/legal/:doc" element={<Legal />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

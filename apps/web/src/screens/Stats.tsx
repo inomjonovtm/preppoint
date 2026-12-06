@@ -1,68 +1,126 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { StatsRes } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
-import { BackLink, ErrorBox, Spinner, fmtDayStr, useBack, usePaywall } from '../components/ui';
+import { haptic } from '../telegram';
+import { EXAM_SHORT, ErrorBox, Spinner, fmtDayStr, useBack, usePaywall } from '../components/ui';
+import { IcCheckDoc, IcFlame, IcTrophy } from '../components/icons';
+import { CountUp, Fill } from '../components/motion';
 import { useLoad } from '../hooks';
-import './result.css';
 
 function Chart({ points, target }: { points: { value: number; date: string }[]; target: number | null }) {
-  if (points.length < 2) return <div className="mut small">Grafik uchun kamida 2 ta mock yoki daraja testi kerak.</div>;
+  if (points.length < 2) return <div className="mut small" style={{ padding: '8px 0' }}>Grafik uchun kamida 2 ta mock yoki daraja testi kerak.</div>;
   const vals = points.map((p) => p.value).concat(target ?? []);
   const lo = Math.min(...vals);
   const hi = Math.max(...vals);
   const pad = (hi - lo) * 0.15 || 1;
-  const W = 300;
-  const H = 120;
-  const y = (v: number) => H - ((v - (lo - pad)) / (hi + pad - (lo - pad))) * H;
-  const x = (i: number) => (i / (points.length - 1)) * (W - 16) + 8;
+  const W = 600;
+  const H = 180;
+  const y = (v: number) => 10 + (H - 20) - ((v - (lo - pad)) / (hi + pad - (lo - pad))) * (H - 20);
+  const x = (i: number) => (i / (points.length - 1)) * (W - 24) + 12;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 140 }} role="img" aria-label="Ballar o'zgarishi">
-      {target !== null && <line x1={0} x2={W} y1={y(target)} y2={y(target)} stroke="#EDEAE2" strokeWidth={3} strokeDasharray="6 6" />}
-      <polyline fill="none" stroke="var(--ink)" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} />
-      {points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.value)} r={5} fill="var(--accent)" stroke="var(--ink)" strokeWidth={2} />)}
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', maxHeight: 220, display: 'block' }} role="img" aria-label="Ballar o'zgarishi">
+      {target !== null && <line x1={0} x2={W} y1={y(target)} y2={y(target)} stroke="var(--dot)" strokeWidth={2} strokeDasharray="6 6" />}
+      <polyline className="chart-line" pathLength={1} fill="none" stroke="var(--ink)" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} />
+      {points.map((p, i) => <circle key={i} className="chart-dot" style={{ animationDelay: `${0.2 + (i / points.length) * 1}s` }} cx={x(i)} cy={y(p.value)} r={6} fill="var(--accent)" stroke="var(--ink)" strokeWidth={2.5} />)}
     </svg>
   );
 }
 
 export function Stats() {
-  useBack(-1);
+  useBack(null);
   const { me, exam } = useSession();
   const paywall = usePaywall();
-  const goal = me.goals.find((g) => g.examCode === exam) ?? me.goals[0];
+  const examGoals = me.goals.filter((g) => g.examCode === exam);
+  const [pick, setPick] = useState<string | null>(null);
+  const goal = examGoals.find((g) => g.id === pick) ?? examGoals[0] ?? me.goals[0] ?? null;
   const s = useLoad(() => api<StatsRes>(`/stats${goal ? `?goalId=${goal.id}` : ''}`), [goal?.id]);
-  if (s.error) return <div className="screen no-tab"><BackLink /><ErrorBox error={s.error} retry={s.reload} /></div>;
-  if (!s.data) return <Spinner />;
+  const label = goal ? (goal.examCode === 'milliy' ? goal.subjectTitle : EXAM_SHORT[goal.examCode]) : null;
   const d = s.data;
+  const last = d && d.scores.length ? d.scores[d.scores.length - 1] : null;
+  const targetLabel = goal ? (goal.examCode === 'ielts' ? goal.target.toFixed(1) : String(goal.target)) : null;
   return (
-    <div className="screen no-tab">
-      <BackLink />
-      <div className="title">Statistika{goal ? ` · ${goal.subjectTitle}` : ''}</div>
-      <div className="kv">
-        <div><b>{d.testsDone}</b><span>test yechildi</span></div>
-        <div><b>{d.streak} kun</b><span>ketma-ket</span></div>
+    <div className="screen st">
+      <div className="page-h">
+        <h1 className="page-t">Natijalar</h1>
+        {label && <span className="pill accent" style={{ fontSize: 13, padding: '6px 12px' }}>{label}</span>}
       </div>
-      <div className="card stack8">
-        <div className="h">Ballar</div>
-        <Chart points={d.scores} target={goal?.target ?? null} />
-        {d.scores.slice(-5).reverse().map((p, i) => <div key={i} className="between small"><span>{fmtDayStr(p.date)} · {p.kind === 'mock' ? 'mock' : 'daraja testi'}</span><b>{p.display}</b></div>)}
-      </div>
-      {d.topics ? (
-        <div className="card stack8">
-          <div className="h">Mavzular (zaifdan kuchliga)</div>
-          {d.topics.length === 0 && <div className="mut small">Hali ma'lumot yo'q</div>}
-          {d.topics.map((t) => (
-            <div key={t.title} className="between small">
-              <span className="grow">{t.title}</span>
-              <span className="mini"><i style={{ width: `${t.accuracy}%` }} /></span>
-              <b style={{ width: 44, textAlign: 'right' }}>{t.accuracy}%</b>
-            </div>
+      {examGoals.length > 1 && (
+        <div className="chips" role="group" aria-label="Fan">
+          {examGoals.map((g) => (
+            <button key={g.id} type="button" aria-pressed={g === goal} className={`chip${g === goal ? ' on' : ''}`} onClick={() => (haptic('select'), setPick(g.id))}>{g.subjectTitle}</button>
           ))}
         </div>
-      ) : (
-        <div className="lock">
-          <b>Mavzular bo'yicha tahlil — Pro'da</b>
-          <p>Qaysi mavzularda ko'p xato qilayotganingizni ko'ring — reja shu bo'yicha moslashadi.</p>
-          <button className="btn btn-lime" onClick={() => paywall('stats')}>Pro bilan ochish</button>
+      )}
+      {s.error && <ErrorBox error={s.error} retry={s.reload} />}
+      {!d && !s.error && <Spinner />}
+      {d && (
+        <div className="kpis" key={`k-${goal?.id ?? ''}`}>
+          <div className="kpi">
+            <span className="ic" aria-hidden><IcTrophy /></span>
+            <b>{last ? <CountUp value={last.display} /> : '—'}</b>
+            <span>oxirgi natija{targetLabel ? ` · maqsad ${targetLabel}` : ''}</span>
+          </div>
+          <div className="kpi">
+            <span className="ic" aria-hidden><IcFlame /></span>
+            <b><CountUp value={String(d.streak)} ms={700} /></b>
+            <span>kun ketma-ket</span>
+          </div>
+          <div className="kpi">
+            <span className="ic" aria-hidden><IcCheckDoc /></span>
+            <b><CountUp value={String(d.testsDone)} ms={700} /></b>
+            <span>test yechildi</span>
+          </div>
+        </div>
+      )}
+      {d && (
+        <div className="stats-grid no-rise" key={`g-${goal?.id ?? ''}`}>
+          <div className="stats-col st">
+            <div className="card">
+              <h2 className="card-t">Ballar tarixi</h2>
+              {d.scores.length === 0 ? (
+                <div className="stack8">
+                  <div className="mut small">Hali mock yoki daraja testi natijasi yo'q. Birinchi testdan keyin ballaringiz shu yerda ko'rinadi.</div>
+                  <Link to="/tests" className="btn btn-ink btn-sm" style={{ alignSelf: 'flex-start' }}>Test tanlash</Link>
+                </div>
+              ) : (
+                <Chart points={d.scores} target={goal?.target ?? null} />
+              )}
+              {goal && d.scores.length >= 2 && <div className="week-legend"><span><i />natija</span><span><i className="m" />maqsad {targetLabel}</span></div>}
+            </div>
+            {d.scores.length > 0 && (
+              <div className="card" style={{ paddingTop: 8, paddingBottom: 8 }}>
+                {d.scores.slice(-6).reverse().map((p, i) => (
+                  <div key={i} className="score-row">
+                    <span>{fmtDayStr(p.date)} · <span className="mut">{p.kind === 'mock' ? 'mock' : 'daraja testi'}</span></span>
+                    <b className="tnum">{p.display}</b>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="stats-col st">
+            {d.topics ? (
+              <div className="card">
+                <div className="between" style={{ marginBottom: 12 }}><h2 className="card-t" style={{ margin: 0 }}>Mavzular</h2><span className="small mut">zaifdan kuchliga</span></div>
+                {d.topics.length === 0 && <div className="mut small">Hali ma'lumot yo'q</div>}
+                {[...d.topics].sort((a, b) => a.accuracy - b.accuracy).map((t, n) => (
+                  <div key={t.title} className="topic">
+                    <span>{t.title}</span>
+                    <b>{t.accuracy}%</b>
+                    <div className="bar"><Fill pct={t.accuracy} delay={0.3 + Math.min(n, 8) * 0.05} style={{ background: t.accuracy < 50 ? 'var(--milliy)' : t.accuracy < 75 ? 'var(--ink)' : 'var(--ielts-d)' }} /></div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="lock">
+                <b>Mavzular bo'yicha tahlil — Pro'da</b>
+                <p>Qaysi mavzularda ko'p xato qilayotganingizni ko'ring — reja shu bo'yicha moslashadi.</p>
+                <button type="button" className="btn btn-lime btn-sm" onClick={() => paywall('stats')}>Pro bilan ochish</button>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

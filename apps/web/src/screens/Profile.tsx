@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { DEFAULT_MILLIY_GRADES, addDaysStr, milliyGrade, tashkentToday, type ExamDateView, type GoalSummary, type Me } from '@marra/shared';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { DEFAULT_MILLIY_GRADES, addDaysStr, milliyGrade, tashkentToday, type ExamDateView, type GoalSummary, type Me, type UserSettings } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic, openLink } from '../telegram';
-import { EXAM_SHORT, TabBar, fmtDayStr, useApiErrorHandler, useBack, weekdayShort } from '../components/ui';
-import { ConfirmSheet, DateField, Sheet, TimeField } from '../components/controls';
+import { EXAM_SHORT, SecHead, fmtDayStr, useApiErrorHandler, useBack, weekdayShort } from '../components/ui';
+import { ConfirmSheet, DateField, Sheet, TimeField, TimePicker } from '../components/controls';
+import { Chevron, IcBell, IcChat, IcClock, IcDoc, IcLock, IcPhone, IcPlus, IcStar } from '../components/icons';
+import { useMedia } from '../hooks';
+
+const VERSION = '2.0';
 
 function GoalEditor({ g, onClose, onSaved }: { g: GoalSummary; onClose: () => void; onSaved: () => void }) {
   const { handle, toast } = useApiErrorHandler();
@@ -64,87 +68,286 @@ function GoalEditor({ g, onClose, onSaved }: { g: GoalSummary; onClose: () => vo
   );
 }
 
+/** «+998901234567» → «+998 90 *** 45 67». */
+function maskPhone(p: string): string {
+  const d = p.replace(/\D/g, '');
+  if (d.length === 12 && d.startsWith('998')) return `+998 ${d.slice(3, 5)} *** ${d.slice(8, 10)} ${d.slice(10)}`;
+  if (d.length > 6) return `+${d.slice(0, 3)} *** ${d.slice(-4)}`;
+  return p;
+}
+
+function SwitchRow({ icon, title, sub, on, onToggle }: { icon: ReactNode; title: string; sub: string; on: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} className="rowi" onClick={onToggle}>
+      <span className="ii" aria-hidden>{icon}</span>
+      <span>
+        <span className="tt">{title}</span>
+        <span className="ss">{sub}</span>
+      </span>
+      <span className={`sw${on ? ' on' : ''}`} aria-hidden />
+    </button>
+  );
+}
+
+/** Eslatma vaqti: tanlangan imtihon maqsadining reminderAt'i (soat tanlagich oynada). */
+function ReminderRow({ goal, multi, onSaved }: { goal: GoalSummary; multi: boolean; onSaved: () => Promise<unknown> }) {
+  const { handle, toast } = useApiErrorHandler();
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(goal.reminderAt);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try {
+      await api(`/goals/${goal.id}`, { method: 'PATCH', body: { reminderAt: draft } });
+      haptic('success');
+      await onSaved();
+      setOpen(false);
+    } catch (e) {
+      handle(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <button type="button" className="rowi" aria-label={`Eslatma vaqti: ${goal.reminderAt}`} onClick={() => (setDraft(goal.reminderAt), setOpen(true), haptic('select'))}>
+        <span className="ii" aria-hidden><IcClock /></span>
+        <span>
+          <span className="tt">Eslatma vaqti</span>
+          {multi && <span className="ss">{goal.examCode === 'milliy' ? goal.subjectTitle : EXAM_SHORT[goal.examCode]} maqsadi uchun</span>}
+        </span>
+        <span className="val"><span className="tnum">{goal.reminderAt}</span><Chevron /></span>
+      </button>
+      {open && (
+        <Sheet onClose={() => setOpen(false)} label="Eslatma vaqti">
+          <div className="title">Eslatma vaqti</div>
+          <TimePicker value={draft} onChange={setDraft} />
+          <button className="btn btn-ink btn-block" disabled={busy} onClick={save}>{draft} — saqlash</button>
+        </Sheet>
+      )}
+      {toast}
+    </>
+  );
+}
+
+const TAB_KEY = 'marra.profileTab';
+const TABS = ['Maqsadlar', 'Sozlamalar', 'Yordam'];
+const readTab = () => {
+  try {
+    const v = Number(sessionStorage.getItem(TAB_KEY));
+    return v >= 0 && v <= 2 ? v : 0;
+  } catch {
+    return 0;
+  }
+};
+
 export function Profile() {
   useBack(null);
-  const nav = useNavigate();
-  const { me, config, refresh } = useSession();
+  const { me, config, refresh, exam } = useSession();
+  const wide = useMedia('(min-width: 1024px)');
   const { handle, toast, show } = useApiErrorHandler();
   const [edit, setEdit] = useState<GoalSummary | null>(null);
   const [promo, setPromo] = useState('');
-  const toggle = async (key: 'reminders' | 'premium') => {
+  const [busyPromo, setBusyPromo] = useState(false);
+  const [notif, setNotif] = useState<UserSettings['notifications']>(me.settings.notifications);
+  useEffect(() => setNotif(me.settings.notifications), [me.settings.notifications]);
+  const [tab, setTabState] = useState(readTab);
+  const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const setTab = (i: number) => {
+    setTabState(i);
+    haptic('select');
     try {
-      await api<Me>('/me', { method: 'PATCH', body: { settings: { notifications: { [key]: !me.settings.notifications[key] } } } });
+      sessionStorage.setItem(TAB_KEY, String(i));
+    } catch {
+      /* noop */
+    }
+  };
+  const onTabKey = (e: RKeyboardEvent) => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const n = (tab + d + 3) % 3;
+    setTab(n);
+    tabsRef.current[n]?.focus();
+  };
+
+  const toggle = async (key: 'reminders' | 'premium') => {
+    const next = { ...notif, [key]: !notif[key] };
+    setNotif(next);
+    haptic('select');
+    try {
+      await api<Me>('/me', { method: 'PATCH', body: { settings: { notifications: { [key]: next[key] } } } });
       await refresh();
-      haptic('select');
     } catch (e) {
+      setNotif(notif);
       handle(e);
     }
   };
   const redeem = async () => {
+    setBusyPromo(true);
     try {
       const r = await api<{ reward: { days: number } }>('/promo', { body: { code: promo } });
       setPromo('');
       await refresh();
+      haptic('success');
       show(`${r.reward.days} kun Pro qo'shildi`);
     } catch (e) {
       handle(e);
+    } finally {
+      setBusyPromo(false);
     }
   };
+
   const name = me.fullName || me.firstName || 'Profil';
-  const bg = (e: string) => (e === 'sat' ? 'var(--sat)' : e === 'ielts' ? 'var(--ielts)' : 'var(--milliy)');
-  return (
-    <div className="screen">
-      <div className="title">{name}</div>
-      <div className="small mut" style={{ marginTop: -8 }}>
-        {me.phone ?? "Telefon raqami yo'q"} · {me.isPro && me.proUntil ? `Pro ${fmtDayStr(me.proUntil.slice(0, 10))} gacha` : 'Tekin reja'}
+  const activeGoal = me.goals.find((g) => g.examCode === exam) ?? me.goals[0] ?? null;
+  const proDate = me.isPro && me.proUntil ? fmtDayStr(me.proUntil.slice(0, 10)) : null;
+
+  const header = (
+    <div className="me-card">
+      <div className="ava" aria-hidden>{name.trim().charAt(0).toUpperCase()}</div>
+      <div style={{ minWidth: 0 }}>
+        <b>{name}</b>
+        <span>{me.phone ? maskPhone(me.phone) : "Telefon raqami ulanmagan"}</span>
       </div>
-      {!me.phone && config.botUsername && (
-        <button className="row-card" onClick={() => openLink(`https://t.me/${config.botUsername}?start=phone`)}>
-          <span><b>Raqamni yuborish</b><span className="sub">Botda bitta tugma — eslatma va cheklar uchun</span></span>
-          <span className="go">→</span>
-        </button>
-      )}
-      <div className="h">Maqsadlarim</div>
+      <span className={`badge${me.isPro ? '' : ' free'}`}>{me.isPro ? 'Pro' : 'Tekin'}</span>
+    </div>
+  );
+
+  const goals = (
+    <>
       {me.goals.map((g) => (
-        <button key={g.id} className="row-card" style={{ background: bg(g.examCode), color: g.examCode === 'sat' ? '#fff' : '#111' }} onClick={() => setEdit(g)}>
-          <span>
-            <b>{EXAM_SHORT[g.examCode]} · {g.examCode === 'milliy' ? `${g.subjectTitle} · ${milliyGrade(g.target, DEFAULT_MILLIY_GRADES) ?? g.target}` : g.examCode === 'ielts' ? g.target.toFixed(1) : g.target}</b>
-            <span style={{ fontSize: 13 }}>{fmtDayStr(g.examDate)} · {g.daysLeft} kun · {g.minutesPerDay} daq/kun</span>
-          </span>
-          <span>Tahrirlash</span>
+        <button key={g.id} type="button" className={`goal-c ${g.examCode}`} onClick={() => (haptic('tap'), setEdit(g))} aria-label={`${g.subjectTitle} maqsadini tahrirlash`}>
+          <b>{EXAM_SHORT[g.examCode]} · {g.examCode === 'milliy' ? `${g.subjectTitle} · ${milliyGrade(g.target, DEFAULT_MILLIY_GRADES) ?? g.target}` : g.examCode === 'ielts' ? g.target.toFixed(1) : g.target}</b>
+          <small>{g.examCode === 'ielts' && g.variant ? `${g.variant === 'general' ? 'General' : 'Academic'} · ` : ''}{fmtDayStr(g.examDate)} · {g.daysLeft} kun · {g.minutesPerDay} daq/kun</small>
+          <span className="edit">Tahrirlash</span>
         </button>
       ))}
-      <Link to="/onboarding" className="btn btn-outline">Maqsad qo'shish</Link>
-      <div className="h">Pro</div>
-      <button className="row-card" onClick={() => nav('/pro')}>
-        <span><b>{me.isPro ? 'Marra Pro faol' : 'Marra Pro olish'}</b><span className="sub">{me.isPro && me.proUntil ? `${fmtDayStr(me.proUntil.slice(0, 10))} gacha · cheklar va boshqaruv` : "To'liq reja, cheksiz mock, izohlar, AI baholash"}</span></span>
-        <span className="go">→</span>
-      </button>
-      <div className="row">
-        <input className="input" placeholder="Promokod" value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} style={{ fontSize: 15 }} />
-        <button className="btn btn-ink" disabled={promo.trim().length < 3} onClick={redeem}>Kiritish</button>
+      <Link to="/onboarding" className="add-goal"><IcPlus size={18} />Maqsad qo'shish</Link>
+    </>
+  );
+
+  const settings = (
+    <>
+      <div className="group">
+        <SwitchRow icon={<IcBell />} title="Kunlik eslatma" sub="Botda, har kuni tanlagan soatingizda" on={notif.reminders} onToggle={() => toggle('reminders')} />
+        {activeGoal && <ReminderRow key={activeGoal.id} goal={activeGoal} multi={me.goals.length > 1} onSaved={refresh} />}
+        <SwitchRow icon={<IcStar />} title="Pro tugashi haqida" sub="Muddat tugashidan oldin" on={notif.premium} onToggle={() => toggle('premium')} />
       </div>
-      <div className="h">Eslatmalar</div>
-      <button className="row-card" onClick={() => toggle('reminders')}>
-        <span><b>Kunlik reja</b><span className="sub">Botda har kuni tanlagan soatingizda</span></span>
-        <span className={`pill${me.settings.notifications.reminders ? ' ink' : ''}`}>{me.settings.notifications.reminders ? 'Yoqilgan' : "O'chirilgan"}</span>
-      </button>
-      <button className="row-card" onClick={() => toggle('premium')}>
-        <span><b>Pro tugashi haqida</b><span className="sub">Muddat tugashidan oldin</span></span>
-        <span className={`pill${me.settings.notifications.premium ? ' ink' : ''}`}>{me.settings.notifications.premium ? 'Yoqilgan' : "O'chirilgan"}</span>
-      </button>
-      <div className="h">Yordam</div>
-      {config.supportUsername && (
-        <button className="row-card" onClick={() => openLink(`https://t.me/${config.supportUsername}`)}>
-          <span><b>Savol yoki taklif</b><span className="sub">@{config.supportUsername}</span></span>
-          <span className="go">→</span>
-        </button>
+      <div className="group">
+        <Link to="/pro" className="rowi">
+          <span className="ii lime" aria-hidden><IcStar /></span>
+          <span>
+            <span className="tt">{me.isPro ? 'Marra Pro' : 'Marra Pro olish'}</span>
+            <span className="ss">{proDate ? `${proDate}gacha · cheklar va boshqaruv` : "To'liq reja, cheksiz mock, izohlar"}</span>
+          </span>
+          <span className="val"><Chevron /></span>
+        </Link>
+        <form className="promo" onSubmit={(e) => (e.preventDefault(), promo.trim().length >= 3 && !busyPromo && void redeem())}>
+          <label className="sr-only" htmlFor="promo">Promokod</label>
+          <input id="promo" placeholder="Promokod" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} />
+          <button type="submit" className="btn btn-ink btn-sm" disabled={promo.trim().length < 3 || busyPromo}>Kiritish</button>
+        </form>
+      </div>
+      <div className="group">
+        {me.phone ? (
+          <div className="rowi">
+            <span className="ii" aria-hidden><IcPhone /></span>
+            <span className="tt">Telefon raqam</span>
+            <span className="val">Ulangan</span>
+          </div>
+        ) : config.botUsername ? (
+          <button type="button" className="rowi" onClick={() => openLink(`https://t.me/${config.botUsername}?start=phone`)}>
+            <span className="ii" aria-hidden><IcPhone /></span>
+            <span>
+              <span className="tt">Telefon raqam</span>
+              <span className="ss">Botda bitta tugma — eslatma va cheklar uchun</span>
+            </span>
+            <span className="val">Ulash<Chevron /></span>
+          </button>
+        ) : (
+          <div className="rowi">
+            <span className="ii" aria-hidden><IcPhone /></span>
+            <span className="tt">Telefon raqam</span>
+            <span className="val">Ulanmagan</span>
+          </div>
+        )}
+      </div>
+    </>
+  );
+
+  const help = (
+    <>
+      <div className="group">
+        {config.supportUsername && (
+          <button type="button" className="rowi" onClick={() => openLink(`https://t.me/${config.supportUsername}`)}>
+            <span className="ii" aria-hidden><IcChat /></span>
+            <span>
+              <span className="tt">Savol yoki taklif</span>
+              <span className="ss">@{config.supportUsername}</span>
+            </span>
+            <span className="val"><Chevron /></span>
+          </button>
+        )}
+        <Link to="/legal/offer" className="rowi">
+          <span className="ii" aria-hidden><IcDoc /></span>
+          <span className="tt">Ommaviy oferta</span>
+          <span className="val"><Chevron /></span>
+        </Link>
+        <Link to="/legal/privacy" className="rowi">
+          <span className="ii" aria-hidden><IcLock /></span>
+          <span className="tt">Maxfiylik siyosati</span>
+          <span className="val"><Chevron /></span>
+        </Link>
+      </div>
+      <p className="ver">Marra · v{VERSION}</p>
+    </>
+  );
+
+  return (
+    <div className="screen st">
+      <h1 className={wide ? 'page-t' : 'sr-only'}>Profil</h1>
+      {wide ? (
+        <div className="prof-grid no-rise">
+          <div className="prof-col st">
+            {header}
+            <SecHead title="Maqsadlar" />
+            {goals}
+          </div>
+          <div className="prof-col st">
+            <SecHead title="Sozlamalar" />
+            {settings}
+            <SecHead title="Yordam" />
+            {help}
+          </div>
+        </div>
+      ) : (
+        <>
+          {header}
+          <div className="seg" role="tablist" aria-label="Profil bo'limlari" onKeyDown={onTabKey}>
+            <span className="knob" style={{ transform: `translateX(${tab * 100}%)` }} aria-hidden />
+            {TABS.map((t, i) => (
+              <button
+                key={t}
+                ref={(el) => (tabsRef.current[i] = el)}
+                type="button"
+                role="tab"
+                id={`pt-${i}`}
+                aria-selected={tab === i}
+                aria-controls={`pp-${i}`}
+                tabIndex={tab === i ? 0 : -1}
+                onClick={() => setTab(i)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <div key={tab} className="pane" role="tabpanel" id={`pp-${tab}`} aria-labelledby={`pt-${tab}`}>
+            {tab === 0 ? goals : tab === 1 ? settings : help}
+          </div>
+        </>
       )}
-      <Link to="/legal/offer" className="row-card" style={{ textDecoration: 'none' }}><b>Ommaviy oferta</b><span className="go">→</span></Link>
-      <Link to="/legal/privacy" className="row-card" style={{ textDecoration: 'none' }}><b>Maxfiylik siyosati</b><span className="go">→</span></Link>
       {edit && <GoalEditor g={edit} onClose={() => setEdit(null)} onSaved={() => (setEdit(null), refresh())} />}
       {toast}
-      <TabBar />
     </div>
   );
 }

@@ -37,6 +37,8 @@ interface TgWebApp {
   HapticFeedback?: { impactOccurred(s: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void; notificationOccurred(t: 'error' | 'success' | 'warning'): void; selectionChanged(): void };
   safeAreaInset?: TgInsets;
   contentSafeAreaInset?: TgInsets;
+  isFullscreen?: boolean;
+  requestFullscreen?(): void;
   onEvent(ev: string, cb: () => void): void;
 }
 
@@ -53,7 +55,11 @@ export const startParam = (): string | null => tg()?.initDataUnsafe.start_param 
 
 const BG = '#F4F1EA';
 
-/** Ilova ochilganda bir marta: ranglar, to'liq balandlik, xavfsiz hududlar (CSS o'zgaruvchilari). */
+/** Kompyuter va veb Telegram — bu yerda ilova to'liq ekranda ochiladi (telefonda emas). */
+const DESKTOP = ['tdesktop', 'macos', 'weba', 'webk', 'web', 'unigram'];
+export const isDesktopTelegram = (): boolean => DESKTOP.includes(tg()?.platform ?? '');
+
+/** Ilova ochilganda bir marta: ranglar, to'liq balandlik/ekran, xavfsiz hududlar (CSS o'zgaruvchilari). */
 export function setupTelegram(): void {
   const w = tg();
   if (!w) return;
@@ -67,18 +73,31 @@ export function setupTelegram(): void {
   } catch {
     /* eski Telegram versiyasi */
   }
+  // Kompyuterda katta, to'liq ekran; telefonda — oddiy kengaytirilgan oyna
+  if (isDesktopTelegram() && w.isVersionAtLeast('8.0')) {
+    try {
+      w.requestFullscreen?.();
+    } catch {
+      /* qo'llab-quvvatlanmaydi */
+    }
+  }
+  const zero = { top: 0, bottom: 0, left: 0, right: 0 };
   const apply = () => {
-    const s = w.safeAreaInset ?? { top: 0, bottom: 0, left: 0, right: 0 };
-    const c = w.contentSafeAreaInset ?? { top: 0, bottom: 0, left: 0, right: 0 };
-    const root = document.documentElement.style;
+    const s = w.safeAreaInset ?? zero;
+    const c = w.contentSafeAreaInset ?? zero;
+    const root = document.documentElement;
     // to'liq ekran rejimida Telegram tugmalari (Yopish, ···) kontent ustida turadi — ularning ostidan boshlanadi
-    root.setProperty('--tg-top', `${s.top + c.top}px`);
-    root.setProperty('--tg-bottom', `${s.bottom + c.bottom}px`);
+    root.style.setProperty('--tg-top', `${(s.top || 0) + (c.top || 0)}px`);
+    root.style.setProperty('--tg-bottom', `${(s.bottom || 0) + (c.bottom || 0)}px`);
+    root.style.setProperty('--tg-left', `${(s.left || 0) + (c.left || 0)}px`);
+    root.style.setProperty('--tg-right', `${(s.right || 0) + (c.right || 0)}px`);
+    root.classList.toggle('tg-full', !!w.isFullscreen);
   };
   apply();
   w.onEvent('safeAreaChanged', apply);
   w.onEvent('contentSafeAreaChanged', apply);
   w.onEvent('fullscreenChanged', apply);
+  w.onEvent('viewportChanged', apply);
 }
 
 /** Telegram «Orqaga» tugmasi; brauzerda — hech narsa (sahifadagi tugma ishlatiladi). */

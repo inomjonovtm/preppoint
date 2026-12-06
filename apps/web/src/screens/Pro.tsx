@@ -3,7 +3,7 @@ import type { CheckoutRes, CreateInvoiceRes, OrderStatusRes, PayProvider, PlanId
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic, openInvoice, openLink } from '../telegram';
-import { BackLink, ErrorBox, Spinner, fmtDayStr, fmtUzs, useApiErrorHandler, useBack } from '../components/ui';
+import { BackLink, ErrorBox, SecHead, Spinner, fmtDayStr, fmtUzs, useApiErrorHandler, useBack } from '../components/ui';
 import { useLoad } from '../hooks';
 
 const PROVIDER: Record<PayProvider, string> = { payme: 'Payme', click: 'Click', uzum: 'Uzum', stars: 'Telegram Stars' };
@@ -129,68 +129,79 @@ export function Pro() {
   const monthly = d.plans.find((p) => p.id === 'monthly')?.prices;
   const saving = (y: Record<PayProvider, number>) => (provider && monthly ? Math.max(0, Math.round((1 - y[provider] / ((monthly[provider] * 365) / 30)) * 100)) : 0);
   return (
-    <div className="screen no-tab">
+    <div className="screen no-tab st">
       <BackLink />
-      <div className="hi">Marra Pro</div>
-      {(me.isPro || paid) && sub.expiresAt && (
-        <div className="result" style={{ background: 'var(--ielts)', color: '#111' }}>
-          <small>Pro faol</small>
-          <div className="title" style={{ marginTop: 4 }}>{fmtDayStr(sub.expiresAt.slice(0, 10))} gacha</div>
-          {sub.hasStarsSubscription && (
-            <button className="btn btn-ink" style={{ marginTop: 12 }} onClick={() => toggleRenew(sub)}>
-              {sub.autoRenew ? "Avtomatik uzaytirishni o'chirish" : 'Avtomatik uzaytirishni yoqish'}
-            </button>
-          )}
-        </div>
-      )}
-      <div className="card stack8">
-        {d.features.map((f) => (
-          <div key={f.key} className="between small">
-            <span>{FEATURES[f.key] ?? f.key}</span>
-            <span className={`pill${f.min === 'pro' ? ' ink' : ''}`}>{f.min === 'pro' ? 'Pro' : 'Tekin'}</span>
+      <div className="pro-grid no-rise">
+        <div className="pro-col st">
+          <div className="pro-hero">
+            <h1 className="t">Marra <i>Pro</i></h1>
+            <p>Imtihon sanasigacha to'liq reja, cheksiz mock testlar, har bir javobga izoh va AI baholash.</p>
           </div>
-        ))}
-      </div>
-      {d.providers.length === 0 ? (
-        <div className="card mut">To'lov hozircha mavjud emas. Birozdan so'ng qayta urinib ko'ring.</div>
-      ) : (
-        <>
-          {d.plans.map((p) => (
-            <button key={p.id} className={`plan${plan === p.id ? ' on' : ''}`} onClick={() => (haptic('select'), setPlan(p.id))}>
-              <span className="between">
-                <b>{p.id === 'yearly' ? '1 yil' : '1 oy'}</b>
-                <span className="plan-p">{provider === 'stars' ? `${p.prices.stars} Stars` : provider ? fmtUzs(p.prices[provider]) : ''}</span>
-              </span>
-              <small>{p.id === 'monthly' ? (provider === 'stars' ? 'Har oy avtomatik uzaytiriladi' : '30 kun') : `365 kun${saving(p.prices) > 0 ? ` · ${saving(p.prices)}% tejaysiz` : ''}`}</small>
-            </button>
-          ))}
-          <div className="small mut" style={{ fontWeight: 700 }}>To'lov usuli</div>
-          <div className="chips">
-            {d.providers.map((p) => (
-              <button key={p} className={`chip${provider === p ? ' on' : ''}`} onClick={() => (haptic('select'), setProvider(p))}>{PROVIDER[p]}</button>
+          {(me.isPro || paid) && sub.expiresAt && (
+            <div className="pro-on">
+              <span className="small" style={{ fontWeight: 700 }}>Pro faol</span>
+              <div className="title">{fmtDayStr(sub.expiresAt.slice(0, 10))} gacha</div>
+              {sub.hasStarsSubscription && (
+                <button className="btn btn-ink" onClick={() => toggleRenew(sub)}>
+                  {sub.autoRenew ? "Avtomatik uzaytirishni o'chirish" : 'Avtomatik uzaytirishni yoqish'}
+                </button>
+              )}
+            </div>
+          )}
+          <div className="card">
+            <h2 className="card-t">Imkoniyatlar</h2>
+            {d.features.map((f) => (
+              <div key={f.key} className="feat">
+                <span>{FEATURES[f.key] ?? f.key}</span>
+                <span className={`pill${f.min === 'pro' ? ' ink' : ''}`}>{f.min === 'pro' ? 'Pro' : 'Tekin'}</span>
+              </div>
             ))}
           </div>
-          <button className="btn btn-primary btn-block" disabled={busy || !provider} onClick={pay}>
-            {busy ? 'Ochilmoqda…' : `${price} to'lash`}
-          </button>
-          {order && <div className="card small">To'lov sahifasi ochildi. To'lovni tugatib, shu yerga qayting — Pro o'zi yoqiladi. <button className="back" onClick={() => (writePending(null), setOrder(null))}>Bekor qilish</button></div>}
-          <div className="small mut center">To'lov <a href="/legal/offer">ommaviy oferta</a> shartlari asosida.</div>
-        </>
-      )}
-      {d.receipts.length > 0 && (
-        <>
-          <div className="h">Cheklar</div>
-          {d.receipts.map((r) => (
-            <div key={r.id} className="row-card" style={{ cursor: 'default' }}>
-              <span>
-                <b>{r.plan === 'yearly' ? '1 yil' : r.plan === 'monthly' ? '1 oy' : r.plan} · {r.currency === 'XTR' ? `${r.amount} Stars` : fmtUzs(r.amount)}</b>
-                <span className="sub">№ {r.number} · {PROVIDER[r.provider]} · {fmtDayStr(r.createdAt.slice(0, 10))}</span>
-              </span>
-              <span className={`pill${r.status === 'paid' ? ' lime' : ''}`}>{r.status === 'paid' ? "to'langan" : 'qaytarilgan'}</span>
-            </div>
-          ))}
-        </>
-      )}
+        </div>
+        <div className="pro-col st">
+          {d.providers.length === 0 ? (
+            <div className="card mut">To'lov hozircha mavjud emas. Birozdan so'ng qayta urinib ko'ring.</div>
+          ) : (
+            <>
+              <SecHead title="Muddat" />
+              {d.plans.map((p) => (
+                <button key={p.id} className={`plan${plan === p.id ? ' on' : ''}`} aria-pressed={plan === p.id} onClick={() => (haptic('select'), setPlan(p.id))}>
+                  <span className="between">
+                    <b>{p.id === 'yearly' ? '1 yil' : '1 oy'}</b>
+                    <span className="plan-p">{provider === 'stars' ? `${p.prices.stars} Stars` : provider ? fmtUzs(p.prices[provider]) : ''}</span>
+                  </span>
+                  <small>{p.id === 'monthly' ? (provider === 'stars' ? 'Har oy avtomatik uzaytiriladi' : '30 kun') : `365 kun${saving(p.prices) > 0 ? ` · ${saving(p.prices)}% tejaysiz` : ''}`}</small>
+                </button>
+              ))}
+              <SecHead title="To'lov usuli" />
+              <div className="chips" role="group" aria-label="To'lov usuli">
+                {d.providers.map((p) => (
+                  <button key={p} aria-pressed={provider === p} className={`chip${provider === p ? ' on' : ''}`} onClick={() => (haptic('select'), setProvider(p))}>{PROVIDER[p]}</button>
+                ))}
+              </div>
+              <button className="btn btn-primary btn-block" disabled={busy || !provider} onClick={pay}>
+                {busy ? 'Ochilmoqda…' : `${price} to'lash`}
+              </button>
+              {order && <div className="card small">To'lov sahifasi ochildi. To'lovni tugatib, shu yerga qayting — Pro o'zi yoqiladi. <button className="back" onClick={() => (writePending(null), setOrder(null))}>Bekor qilish</button></div>}
+              <div className="small mut center">To'lov <a href="/legal/offer">ommaviy oferta</a> shartlari asosida.</div>
+            </>
+          )}
+          {d.receipts.length > 0 && (
+            <>
+              <SecHead title="Cheklar" />
+              {d.receipts.map((r) => (
+                <div key={r.id} className="row-card" style={{ cursor: 'default' }}>
+                  <span>
+                    <b>{r.plan === 'yearly' ? '1 yil' : r.plan === 'monthly' ? '1 oy' : r.plan} · {r.currency === 'XTR' ? `${r.amount} Stars` : fmtUzs(r.amount)}</b>
+                    <span className="sub">№ {r.number} · {PROVIDER[r.provider]} · {fmtDayStr(r.createdAt.slice(0, 10))}</span>
+                  </span>
+                  <span className={`pill${r.status === 'paid' ? ' lime' : ''}`}>{r.status === 'paid' ? "to'langan" : 'qaytarilgan'}</span>
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+      </div>
       {toast}
     </div>
   );

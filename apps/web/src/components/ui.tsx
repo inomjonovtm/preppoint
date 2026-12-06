@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import katex from 'katex';
 import { richToHtml, type ExamCode } from '@marra/shared';
 import { backButton, haptic } from '../telegram';
@@ -21,22 +21,6 @@ export function ErrorBox({ error, retry }: { error: string; retry?: () => void }
   );
 }
 
-export function TabBar() {
-  return (
-    <nav className="tabbar" aria-label="Asosiy menyu">
-      <NavLink to="/" end onClick={() => haptic('select')}>
-        Bosh sahifa
-      </NavLink>
-      <NavLink to="/tests" onClick={() => haptic('select')}>
-        Testlar
-      </NavLink>
-      <NavLink to="/profile" onClick={() => haptic('select')}>
-        Profil
-      </NavLink>
-    </nav>
-  );
-}
-
 /** Telegram «Orqaga» tugmasi (brauzerda — sahifadagi tugma). */
 export function useBack(to: string | number | null = -1) {
   const nav = useNavigate();
@@ -50,12 +34,23 @@ export function BackLink({ to = -1 }: { to?: string | number }) {
   const nav = useNavigate();
   return (
     <button className="back" onClick={() => (typeof to === 'number' ? nav(to) : nav(to))}>
+      <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 1L1 7l6 6" /></svg>
       Orqaga
     </button>
   );
 }
 
 export const examChip = (code: ExamCode) => code;
+
+/** Bo'lim sarlavhasi: chapda nom, o'ngda ixtiyoriy havola/tugma. */
+export function SecHead({ title, children, id }: { title: ReactNode; children?: ReactNode; id?: string }) {
+  return (
+    <div className="sec-h">
+      <h2 id={id}>{title}</h2>
+      {children}
+    </div>
+  );
+}
 export const EXAM_SHORT: Record<ExamCode, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy' };
 
 /** Savol/izoh matni → HTML (KaTeX bilan). */

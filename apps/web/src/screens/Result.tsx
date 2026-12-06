@@ -251,8 +251,10 @@ export function Result() {
     });
 
   return (
-    <div className="screen no-tab rs" onClickCapture={zoomImg}>
+    <div className="screen no-tab rs st" onClickCapture={zoomImg}>
       <Link to="/" className="back">Bosh sahifa</Link>
+      <div className="rs-grid no-rise">
+      <div className="rs-side st">
       <Hero r={r} />
 
       {r.kind !== 'practice' && r.score.sections.length > 1 && (
@@ -302,6 +304,8 @@ export function Result() {
         </div>
       )}
 
+      </div>
+      <div className="rs-main st">
       <div className="between" style={{ marginTop: 4 }}>
         <div className="h">Javoblar</div>
         {list.length > 0 && (
@@ -328,12 +332,14 @@ export function Result() {
       )}
       <div className="stack8">
         {list.map((q) => <ReviewItem key={q.id} q={q} open={open.has(q.id)} onToggle={() => toggle(q.id)} />)}
-        {list.length === 0 && <div className="empty">Bu bo'limda savol yo'q</div>}
+        {list.length === 0 && <div className="empty-note">Bu bo'limda savol yo'q</div>}
       </div>
 
       <div className="rs-actions">
         <button className="btn btn-outline" onClick={() => nav('/tests')}>Testlar</button>
         <Link to="/" className="btn btn-primary">Bosh sahifaga</Link>
+      </div>
+      </div>
       </div>
       {zoom && <ImageZoom src={zoom.src} alt={zoom.alt} onClose={() => setZoom(null)} />}
     </div>
