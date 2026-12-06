@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import type { AdminExam, AdminTestAnalysis, AdminTestFull, AiGenerateRes, QuestionType } from '@marra/shared';
+import type { AdminExam, AdminTestAnalysis, AdminTestFull, AdminTtsReq, AdminTtsRes, AiGenerateRes, QuestionType } from '@marra/shared';
 import { confirmDialog } from '../controls';
 import { ApiError, api } from '../api';
 import { leave } from '../guard';
@@ -12,6 +12,7 @@ import { BlockCanvas, QuestionCanvas, TestCanvas } from './editor/Canvas';
 import { blankQuestion, blankSection, changeType, cloneQuestion, keyed, qIssues, strip, testIssues, TYPE_LABEL, type EQ, type ES, type ET } from './editor/model';
 import { Outline } from './editor/Outline';
 import { Side } from './editor/Side';
+import { TtsModal } from './editor/TtsModal';
 import type { DropTarget, Ed, Mode, Sel } from './editor/types';
 
 /** Taqqoslash uchun: holat (nashr) maydoni hisobga olinmaydi. */
@@ -53,6 +54,7 @@ export function TestEditorPage() {
   const [mode, setMode] = useState<Mode>(() => (params.get('view') === 'analysis' ? 'analysis' : 'edit'));
   const [an, setAn] = useState<{ data: AdminTestAnalysis | null; error: string | null; loading: boolean }>({ data: null, error: null, loading: false });
   const [aiSk, setAiSk] = useState<string | null>(null);
+  const [ttsSk, setTtsSk] = useState<string | null>(null);
   const exams = useLoad(() => api<AdminExam[]>('/exams'));
   const wantQ = params.get('q');
 
@@ -199,6 +201,27 @@ export function TestEditorPage() {
     [id, save],
   );
 
+  /** TTS: server bazadagi transkriptdan o'qiydi — avval saqlanadi; tayyor audio blokka server tomonidan yoziladi. */
+  const tts = useCallback(
+    async (sk: string, body: AdminTtsReq): Promise<AdminTtsRes> => {
+      if (dirtyRef.current && !(await save())) throw new Error("O'zgarishlar saqlanmadi — avval xatoni tuzating");
+      const sec = tRef.current?.sections.find((x) => x._k === sk);
+      if (!sec?.id) throw new Error('Blok hali saqlanmagan — avval testni saqlang');
+      const res = await api<AdminTtsRes>(`/sections/${sec.id}/tts`, { body });
+      const now = tRef.current;
+      if (now) {
+        const clean = !dirtyRef.current;
+        const next = { ...now, sections: now.sections.map((s) => (s._k === sk ? { ...s, audioMediaId: res.mediaId, transcriptHidden: true } : s)) };
+        tRef.current = next;
+        setT(next);
+        if (clean) setSaved(snap(next));
+      }
+      toast.ok("Audio yaratildi va blokka qo'yildi");
+      return res;
+    },
+    [save],
+  );
+
   const issues = useMemo(() => (t ? testIssues(t) : []), [t]);
   const numOf = useMemo(() => {
     const m = new Map<string, number>();
@@ -251,6 +274,7 @@ export function TestEditorPage() {
     topics,
     examTitle: EXAM_TITLE[t.examCode] ?? t.examCode,
     subjectTitle: subject?.title ?? '…',
+    subjectSlug: subject?.slug,
     sel,
     select,
     numOf,
@@ -415,6 +439,7 @@ export function TestEditorPage() {
       return true;
     },
     openAi: (sk) => setAiSk(sk),
+    openTts: (sk) => setTtsSk(sk),
   };
 
   // Tanlangan savol/blok yo'qolgan bo'lsa — test sozlamalari ko'rsatiladi.
@@ -439,6 +464,7 @@ export function TestEditorPage() {
         {mode !== 'analysis' && <Side ed={view} />}
       </div>
       <AiModal ed={view} sk={aiSk} onClose={() => setAiSk(null)} generate={generate} />
+      <TtsModal ed={view} sk={ttsSk} onClose={() => setTtsSk(null)} run={tts} />
     </>
   );
 }

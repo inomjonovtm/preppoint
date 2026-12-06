@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Cross, Dropzone, Segmented, Select, pickFiles } from '../../controls';
+import type { SpeakingOptions } from '@marra/shared';
+import { Cross, Dropzone, Segmented, Select, Stepper, Toggle, pickFiles } from '../../controls';
 import { IMAGE_ACCEPT, clipboardImages, mediaUrl, uploadImage } from '../../media';
 import { useAutoGrow } from '../../RichField';
 import { Button, Rich, toast } from '../../ui';
+import { speakingDefaults, writingDefaults } from './blueprint';
 import { L, LETTERS, isImageOnly, joinOption, splitOption, type EQ } from './model';
 
 type Change = (p: Partial<EQ>) => void;
 const RICH = /\$|\*\*|\*[^*]|\|/;
 
 /** Javob qismi savol turiga qarab. */
-export function AnswerEditor({ q, onChange }: { q: EQ; onChange: Change }) {
+export function AnswerEditor({ q, onChange, exam = 'ielts' }: { q: EQ; onChange: Change; exam?: string }) {
   switch (q.type) {
     case 'single':
     case 'multi':
@@ -23,14 +25,9 @@ export function AnswerEditor({ q, onChange }: { q: EQ; onChange: Change }) {
     case 'matching':
       return <MatchingEditor q={q} onChange={onChange} />;
     case 'writing':
-      return <WritingEditor q={q} onChange={onChange} />;
+      return <WritingEditor q={q} onChange={onChange} exam={exam} />;
     case 'speaking':
-      return (
-        <Note title="Speaking — og'zaki javob">
-          O'quvchi javobini mikrofonga yozib yuboradi, AI nutqni matnga aylantirib IELTS mezonlari bo'yicha baholaydi. To'g'ri javob kerak emas — savol matnida mavzu va
-          ko'rsatmalarni (Part 1/2/3, nima haqida gapirish) aniq yozing.
-        </Note>
-      );
+      return <SpeakingEditor q={q} onChange={onChange} exam={exam} />;
     default:
       return null;
   }
@@ -440,27 +437,298 @@ function MatchingEditor({ q, onChange }: { q: EQ; onChange: Change }) {
 }
 
 // ───────────── Writing ─────────────
-function WritingEditor({ q, onChange }: { q: EQ; onChange: Change }) {
-  const task = Number((q.options as { task?: number } | null)?.task) === 1 ? '1' : '2';
-  useEffect(() => {
-    if (!q.options || typeof q.options !== 'object' || Array.isArray(q.options)) onChange({ options: { task: 2 } });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+type WOpts = { task: string; minWords?: number; maxWords?: number };
+const W_TASKS: Record<string, { value: string; title: string; sub: string }[]> = {
+  ielts: [
+    { value: '1', title: 'Task 1', sub: 'grafik, jadval yoki xat' },
+    { value: '2', title: 'Task 2', sub: 'insho' },
+  ],
+  cefr: [
+    { value: '1.1', title: '1.1', sub: "do'stga xat, ~50 so'z" },
+    { value: '1.2', title: '1.2', sub: "rasmiy xat, 120–150" },
+    { value: '2', title: '2', sub: "blog / maqola, 180–200" },
+  ],
+  other: [
+    { value: '1', title: '1-topshiriq', sub: 'qisqa yozma javob' },
+    { value: '2', title: '2-topshiriq', sub: 'insho' },
+  ],
+};
+function readW(o: unknown, exam: string): WOpts {
+  const x = (o && typeof o === 'object' && !Array.isArray(o) ? o : {}) as Record<string, unknown>;
+  const task = x.task === undefined || x.task === null ? (exam === 'cefr' ? '1.1' : '2') : String(x.task);
+  return { task, ...(typeof x.minWords === 'number' ? { minWords: x.minWords } : {}), ...(typeof x.maxWords === 'number' ? { maxWords: x.maxWords } : {}) };
+}
+
+function WritingEditor({ q, onChange, exam }: { q: EQ; onChange: Change; exam: string }) {
+  const w = readW(q.options, exam);
+  const tasks = W_TASKS[exam] ?? W_TASKS.other;
+  const opts = tasks.some((t) => t.value === w.task) ? tasks : [...tasks, { value: w.task, title: w.task, sub: 'eski qiymat' }];
+  const put = (p: Partial<WOpts>) => {
+    const next: WOpts = { ...w, ...p };
+    if (next.minWords === undefined) delete next.minWords;
+    if (next.maxWords === undefined) delete next.maxWords;
+    onChange({ options: next });
+  };
+  const def = writingDefaults(exam, w.task);
+  const lo = w.minWords !== undefined && w.maxWords !== undefined && w.minWords > w.maxWords;
   return (
     <div className="ans">
       <span className="lbl">Topshiriq</span>
       <Segmented
         variant="grid"
-        cols={2}
-        value={task}
-        onChange={(v) => onChange({ options: { task: Number(v) } })}
+        cols={opts.length}
+        value={w.task}
+        onChange={(v) => put({ task: v, ...writingDefaults(exam, v), ...(writingDefaults(exam, v).maxWords === undefined ? { maxWords: undefined } : {}) })}
         aria-label="Writing topshirig'i"
-        options={[
-          { value: '1', label: <span className="seg-2l"><b>Task 1</b><small>kamida 150 so'z · grafik, xat</small></span> },
-          { value: '2', label: <span className="seg-2l"><b>Task 2</b><small>kamida 250 so'z · insho</small></span> },
-        ]}
+        options={opts.map((t) => ({
+          value: t.value,
+          label: (
+            <span className="seg-2l">
+              <b>{t.title}</b>
+              <small>{t.sub}</small>
+            </span>
+          ),
+        }))}
       />
-      <Note title="AI baholaydi">Javob IELTS Writing mezonlari bo'yicha (Task Achievement, Coherence, Lexical Resource, Grammar) baholanadi. Task 1 uchun grafik yoki jadvalni «Savol rasmi»ga qo'ying.</Note>
+      <div className="wlim">
+        <div className="wlim-c">
+          <Toggle checked={w.minWords !== undefined} onChange={(v) => put({ minWords: v ? def.minWords ?? 150 : undefined })} label="Eng kam so'z" />
+          {w.minWords !== undefined && <Stepper value={w.minWords} onChange={(v) => put({ minWords: v })} min={1} max={2000} step={10} suffix="so'z" size="sm" aria-label="Eng kam so'z" />}
+        </div>
+        <div className="wlim-c">
+          <Toggle checked={w.maxWords !== undefined} onChange={(v) => put({ maxWords: v ? def.maxWords ?? Math.max(w.minWords ?? 0, 200) : undefined })} label="Eng ko'p so'z" />
+          {w.maxWords !== undefined && <Stepper value={w.maxWords} onChange={(v) => put({ maxWords: v })} min={1} max={2000} step={10} suffix="so'z" size="sm" aria-label="Eng ko'p so'z" />}
+        </div>
+      </div>
+      {lo && <div className="qwarn">Eng kam so'z eng ko'pidan katta bo'lmasin.</div>}
+      <Note title="AI baholaydi">
+        {exam === 'cefr'
+          ? "Javob CEFR Multilevel mezonlari bo'yicha (1.1 va 1.2 — 0–5, 2-topshiriq — 0–6) baholanadi. Kiruvchi xat yoki mavzuni savol matniga yozing."
+          : "Javob IELTS Writing mezonlari bo'yicha (Task Achievement, Coherence, Lexical Resource, Grammar) baholanadi. Task 1 uchun grafik yoki jadvalni «Savol rasmi»ga qo'ying."}
+        {' '}O'quvchi so'z hisoblagichini ko'radi.
+      </Note>
+    </div>
+  );
+}
+
+// ───────────── Speaking ─────────────
+const S_PARTS: Record<string, { value: string; label: string }[]> = {
+  ielts: [
+    { value: '1', label: 'Part 1' },
+    { value: '2', label: 'Part 2' },
+    { value: '3', label: 'Part 3' },
+  ],
+  cefr: [
+    { value: '1.1', label: '1.1' },
+    { value: '1.2', label: '1.2' },
+    { value: '2', label: '2' },
+    { value: '3', label: '3' },
+  ],
+};
+const PART_HINT: Record<string, Record<string, string>> = {
+  ielts: { '1': "Shaxsiy savollar, tayyorlanishsiz", '2': 'Kartochka: 1 daqiqa tayyorlanish, 2 daqiqagacha nutq', '3': 'Part 2 mavzusida munozara' },
+  cefr: { '1.1': '3 ta shaxsiy savol, 30 s', '1.2': 'Ikki rasm: 4-savol 45 s, 5–6 — 30 s', '2': 'Rasm + 3 savol: 60 s tayyorlanish, 120 s nutq', '3': 'FOR / AGAINST jadvali: 60 s + 120 s' },
+};
+const MAX_IMAGES = 4;
+const MAX_ROWS = 6;
+const MAX_CUE = 10;
+
+function readS(o: unknown, exam: string): SpeakingOptions {
+  const x = (o && typeof o === 'object' && !Array.isArray(o) ? o : {}) as Partial<SpeakingOptions>;
+  const part = typeof x.part === 'string' && x.part ? x.part : exam === 'cefr' ? '1.1' : '1';
+  const d = speakingDefaults(exam, part);
+  return {
+    part,
+    prepSec: typeof x.prepSec === 'number' ? x.prepSec : d.prepSec,
+    speakSec: typeof x.speakSec === 'number' ? x.speakSec : d.speakSec,
+    ...(Array.isArray(x.images) ? { images: x.images } : {}),
+    ...(x.table && typeof x.table === 'object' ? { table: { for: x.table.for ?? [], against: x.table.against ?? [] } } : {}),
+    ...(Array.isArray(x.cue) ? { cue: x.cue } : {}),
+  };
+}
+
+function SpeakingEditor({ q, onChange, exam }: { q: EQ; onChange: Change; exam: string }) {
+  const o = readS(q.options, exam);
+  const parts = S_PARTS[exam] ?? S_PARTS.ielts;
+  const partOpts = parts.some((p) => p.value === o.part) ? parts : [...parts, { value: o.part, label: o.part }];
+  const put = (p: Partial<SpeakingOptions>) => {
+    const next: SpeakingOptions = { ...o, ...p };
+    if (!next.images?.length) delete next.images;
+    if (!next.cue?.length) delete next.cue;
+    if (!next.table) delete next.table;
+    onChange({ options: next });
+  };
+  const d = speakingDefaults(exam, o.part);
+  const offDefault = d.prepSec !== o.prepSec || d.speakSec !== o.speakSec;
+  return (
+    <div className="ans">
+      <div className="sp-grid">
+        <div className="field" role="group" aria-label="Qism">
+          <span className="lbl">Qism</span>
+          <Segmented value={o.part} onChange={(v) => put({ part: v, ...speakingDefaults(exam, v) })} aria-label="Speaking qismi" options={partOpts} />
+          <span className="hint">{PART_HINT[exam]?.[o.part] ?? "Qism almashtirilsa, andoza vaqtlari qo'yiladi"}</span>
+        </div>
+        <div className="sp-times">
+          <div className="field" role="group" aria-label="Tayyorlanish">
+            <span className="lbl">Tayyorlanish</span>
+            <Stepper value={o.prepSec} onChange={(v) => put({ prepSec: v })} min={0} max={600} step={5} suffix="s" size="sm" aria-label="Tayyorlanish, soniya" />
+          </div>
+          <div className="field" role="group" aria-label="Gapirish">
+            <span className="lbl">Gapirish</span>
+            <Stepper value={o.speakSec} onChange={(v) => put({ speakSec: v })} min={5} max={900} step={5} suffix="s" size="sm" aria-label="Gapirish, soniya" />
+          </div>
+        </div>
+      </div>
+      {offDefault && (
+        <div className="sp-def">
+          <span>
+            Andoza: {d.prepSec ? `${d.prepSec} s tayyorlanish, ` : 'tayyorlanishsiz, '}
+            {d.speakSec} s gapirish
+          </span>
+          <button type="button" className="chip-b" onClick={() => put(d)}>
+            Andozani qo'yish
+          </button>
+        </div>
+      )}
+
+      <div className="sp-sec">
+        <div className="lbl-row">
+          <span className="lbl">Rasmlar</span>
+          <span className="hint">{exam === 'cefr' ? '1.2 (4-savol) — ikki rasm, 2-qism — bitta rasm.' : "Ixtiyoriy. O'quvchi savol bilan birga ko'radi."} {MAX_IMAGES} tagacha, avtomatik kichraytiriladi.</span>
+        </div>
+        <SpeakImages ids={o.images ?? []} onChange={(images) => put({ images })} />
+      </div>
+
+      <div className="sp-sec">
+        <Toggle
+          checked={!!o.table}
+          onChange={(v) => put({ table: v ? { for: ['', '', ''], against: ['', '', ''] } : undefined })}
+          label="FOR / AGAINST jadvali"
+          hint={exam === 'cefr' ? '3-qism: har ustunda 3 band, o\'quvchi har biridan 2 tasini tanlaydi' : 'Munozara uchun ikki tomon dalillari'}
+        />
+        {o.table && (
+          <div className="fa">
+            <LineList title="FOR" values={o.table.for} max={MAX_ROWS} onChange={(v) => put({ table: { ...o.table!, for: v } })} placeholder="Dalil: masalan, saves time" />
+            <LineList title="AGAINST" values={o.table.against} max={MAX_ROWS} onChange={(v) => put({ table: { ...o.table!, against: v } })} placeholder="Qarshi dalil" />
+          </div>
+        )}
+      </div>
+
+      <div className="sp-sec">
+        <div className="lbl-row">
+          <span className="lbl">Kartochka bandlari (cue)</span>
+          <span className="hint">{exam === 'ielts' ? "Part 2 kartochkasi: «You should say: …» bandlari." : 'Ixtiyoriy: savolga qo\'shimcha bandlar, har biri alohida qator.'}</span>
+        </div>
+        <LineList values={o.cue ?? []} max={MAX_CUE} onChange={(cue) => put({ cue })} placeholder="Masalan: where it is" addLabel="Band qo'shish" />
+      </div>
+    </div>
+  );
+}
+
+/** Qatorlar ro'yxati: matn maydonlari, qo'shish / o'chirish, Enter — keyingi qator. */
+function LineList({ title, values, onChange, max, placeholder, addLabel = "Qator qo'shish" }: { title?: string; values: string[]; onChange: (v: string[]) => void; max: number; placeholder: string; addLabel?: string }) {
+  const refs = useRef<(HTMLInputElement | null)[]>([]);
+  const add = () => {
+    if (values.length >= max) return;
+    onChange([...values, '']);
+    setTimeout(() => refs.current[values.length]?.focus(), 20);
+  };
+  return (
+    <div className="ll">
+      {title && <b className="ll-t">{title}</b>}
+      {values.map((v, i) => (
+        <div key={i} className="ll-r">
+          <span className="ll-n">{i + 1}</span>
+          <input
+            ref={(el) => (refs.current[i] = el)}
+            value={v}
+            onChange={(e) => onChange(values.map((x, j) => (j === i ? e.target.value : x)))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') (e.preventDefault(), i === values.length - 1 ? add() : refs.current[i + 1]?.focus());
+              if (e.key === 'Backspace' && !v && values.length > 0) {
+                e.preventDefault();
+                onChange(values.filter((_, j) => j !== i));
+                setTimeout(() => refs.current[Math.max(0, i - 1)]?.focus(), 20);
+              }
+            }}
+            placeholder={placeholder}
+            aria-label={`${title ? `${title}: ` : ''}${i + 1}-qator`}
+            className={v.trim() ? undefined : 'is-empty'}
+          />
+          <button type="button" className="btn-ic" aria-label={`${i + 1}-qatorni o'chirish`} onClick={() => onChange(values.filter((_, j) => j !== i))}>
+            <Cross />
+          </button>
+        </div>
+      ))}
+      {values.length < max && (
+        <button type="button" className="ll-add" onClick={add}>
+          {addLabel}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function SpeakImages({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) => void }) {
+  const [busy, setBusy] = useState(false);
+  const idsRef = useRef(ids);
+  idsRef.current = ids;
+  const up = async (files: File[]) => {
+    const room = MAX_IMAGES - idsRef.current.length;
+    if (room <= 0) return toast.error(`Ko'pi bilan ${MAX_IMAGES} ta rasm`);
+    setBusy(true);
+    try {
+      for (const f of files.slice(0, room)) {
+        const r = await uploadImage(f);
+        onChange([...idsRef.current, r.id]);
+        idsRef.current = [...idsRef.current, r.id];
+      }
+      if (files.length > room) toast.error(`Faqat ${room} tasi qo'shildi — ko'pi bilan ${MAX_IMAGES} ta rasm`);
+    } catch (e) {
+      toast.error(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const move = (i: number, d: -1 | 1) => {
+    const j = i + d;
+    if (j < 0 || j >= ids.length) return;
+    const next = [...ids];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+  return (
+    <div
+      className="spi"
+      onPaste={(e) => {
+        const imgs = clipboardImages(e.clipboardData);
+        if (imgs.length) (e.preventDefault(), void up(imgs));
+      }}
+    >
+      {ids.map((id, i) => (
+        <figure key={id} className="spi-t">
+          <img src={mediaUrl(id)} alt={`${i + 1}-rasm`} />
+          <figcaption>
+            <span>{i + 1}-rasm</span>
+            <span className="row gap6">
+              {ids.length > 1 && (
+                <button type="button" className="chip-b" onClick={() => move(i, i === ids.length - 1 ? -1 : 1)} aria-label={`${i + 1}-rasmni ${i === ids.length - 1 ? 'chapga' : "o'ngga"} surish`}>
+                  {i === ids.length - 1 ? 'Chapga' : "O'ngga"}
+                </button>
+              )}
+              <button type="button" className="chip-b" onClick={() => onChange(ids.filter((x) => x !== id))}>
+                Olib tashlash
+              </button>
+            </span>
+          </figcaption>
+        </figure>
+      ))}
+      {ids.length < MAX_IMAGES && (
+        <Dropzone accept={IMAGE_ACCEPT} multiple onFiles={(f) => void up(f)} busy={busy} className="spi-add" label="Rasm qo'shish" onReject={() => toast.error('Faqat rasm: PNG, JPEG, WebP, GIF')}>
+          <b>{busy ? 'Yuklanmoqda…' : "Rasm qo'shish"}</b>
+          <span>tashlang, tanlang yoki Ctrl+V</span>
+        </Dropzone>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import type { AdminQuestion, AdminSection, AdminTestFull, QuestionType } from '@marra/shared';
+import { speakingOptionsProblem, writingOptionsProblem, type AdminQuestion, type AdminSection, type AdminTestFull, type QuestionType } from '@marra/shared';
 
 /** Muharrir holati: har bir savol va blokka mijoz kaliti (_k) — tanlov va React kalitlari uchun. Saqlashda olib tashlanadi. */
 export type EQ = AdminQuestion & { _k: string };
@@ -44,9 +44,33 @@ export const SCORE_KEYS: Record<string, { value: string; label: string }[]> = {
     { value: 'speaking', label: 'Speaking' },
   ],
   milliy: [],
+  cefr: [],
 };
 
-export function keyed(t: AdminTestFull, prev?: ET | null): ET {
+export const FORMAT_LABEL: Record<string, string> = { standard: 'Oddiy', sequential: 'Ketma-ket', sat_adaptive: 'SAT adaptiv' };
+export const SKILL_LABEL: Record<string, string> = { listening: 'Listening', reading: 'Reading', writing: 'Writing', speaking: 'Speaking' };
+export const DIFF_LABEL: Record<number, string> = { 1: 'Oson', 2: "O'rta", 3: 'Qiyin' };
+export const VARIANT_LABEL: Record<string, string> = { easy: 'Oson', hard: 'Qiyin' };
+
+/** Server (yoki eski javob) yangi maydonlarni bermasa — standart qiymatlar. */
+function normQ(q: AdminQuestion): AdminQuestion {
+  return { ...q, scored: q.scored ?? true, domain: q.domain ?? null, difficulty: typeof q.difficulty === 'number' ? q.difficulty : 2 };
+}
+function normS(s: AdminSection): AdminSection {
+  return {
+    ...s,
+    stage: s.stage ?? null,
+    variant: s.variant ?? null,
+    audioPlays: s.audioPlays ?? 1,
+    breakAfter: s.breakAfter ?? 0,
+    skill: s.skill ?? null,
+    transcriptHidden: s.transcriptHidden ?? false,
+    questions: s.questions.map(normQ),
+  };
+}
+
+export function keyed(t0: AdminTestFull, prev?: ET | null): ET {
+  const t = { ...t0, format: t0.format || 'standard', meta: t0.meta && typeof t0.meta === 'object' && !Array.isArray(t0.meta) ? t0.meta : {}, sections: t0.sections.map(normS) };
   return {
     ...t,
     sections: t.sections.map((s, si) => {
@@ -70,6 +94,8 @@ export function strip(t: ET): AdminTestFull {
 // ───────────── Tekshiruv (server: services/content.ts → questionProblem / publishProblems) ─────────────
 const letterOk = (v: unknown, n: number) => typeof v === 'string' && v.length === 1 && LETTERS.indexOf(v) >= 0 && LETTERS.indexOf(v) < n;
 
+const emptyOpts = (o: unknown) => o === null || o === undefined || (Array.isArray(o) && o.length === 0);
+
 export function questionProblem(q: { type: string; options: unknown; correct: unknown }): string | null {
   const opts = Array.isArray(q.options) ? q.options : [];
   switch (q.type as QuestionType) {
@@ -87,9 +113,11 @@ export function questionProblem(q: { type: string; options: unknown; correct: un
       return (typeof q.correct === 'string' && q.correct.trim()) || (Array.isArray(q.correct) && q.correct.some((c) => String(c).trim())) ? null : "to'g'ri javob yozilmagan";
     case 'matching':
       return q.correct && typeof q.correct === 'object' && !Array.isArray(q.correct) && Object.keys(q.correct).length > 0 ? null : 'juftliklar belgilanmagan';
+    // eski testlarda variantlar bo'sh ([] yoki null) — server ham shunday qabul qiladi
     case 'writing':
+      return emptyOpts(q.options) ? null : writingOptionsProblem(q.options);
     case 'speaking':
-      return null;
+      return emptyOpts(q.options) ? null : speakingOptionsProblem(q.options);
     default:
       return "noma'lum savol turi";
   }
@@ -128,7 +156,7 @@ export function testIssues(t: ET): Issue[] {
   const total = t.sections.reduce((s, x) => s + x.questions.length, 0);
   if (!total) out.push({ text: "Testda savol yo'q" });
   for (const s of t.sections) {
-    if (s.scoreKey === 'listening' && !s.audioMediaId) out.push({ text: `«${s.title}» blokida audio yo'q`, sk: s._k });
+    if ((s.scoreKey === 'listening' || s.skill === 'listening') && !s.audioMediaId) out.push({ text: `«${s.title}» blokida audio yo'q`, sk: s._k });
     for (const q of s.questions) {
       n++;
       const { block, soft } = qIssues(q);
@@ -136,8 +164,9 @@ export function testIssues(t: ET): Issue[] {
       for (const b of soft) out.push({ text: `${n}-savol: ${b}`, qk: q._k, soft: true });
     }
   }
+  out.push(...formatIssues(t));
   const scaled = t.examCode === 'sat' || t.examCode === 'ielts';
-  if (t.kind === 'mock' && scaled) {
+  if (t.kind === 'mock' && scaled && t.format === 'standard') {
     const auto = t.sections.filter((s) => s.scoreKey !== 'writing' && s.scoreKey !== 'speaking' && s.questions.length);
     if (auto.some((s) => !s.scoreTable.length) && !t.scoreTable.length) out.push({ text: "Mock uchun ball jadvali (xom ball → shkala) to'ldirilmagan", test: true });
   }
@@ -145,8 +174,104 @@ export function testIssues(t: ET): Issue[] {
   return out;
 }
 
+// ───────────── Bosqichlar (server: services/examFlow.ts → groups / buildSteps) ─────────────
+const VARIANT_SUFFIX = /\s*[([]?\s*(easy|hard|oson|qiyin)\s*[)\]]?\s*$/i;
+const sumMin = (xs: ES[]) => xs.reduce((a, s) => a + (s.minutes ?? 0), 0);
+export const stageTitles = (t: ET): Record<string, string> => {
+  const st = (t.meta as { stageTitles?: unknown }).stageTitles;
+  return st && typeof st === 'object' && !Array.isArray(st) ? (st as Record<string, string>) : {};
+};
+
+export interface StageGroup {
+  stage: number | null;
+  sections: ES[];
+  /** sat_adaptive va guruhda oson / qiyin variant bor. */
+  adaptive: boolean;
+  title: string;
+  minutes: number;
+  breakAfter: number;
+}
+
+/** O'quvchi ko'radigan bosqichlar: bir xil stage — bitta guruh (birinchi uchragan joyida), stage yo'q — alohida. */
+export function stageGroups(t: ET): StageGroup[] {
+  const map = new Map<string, ES[]>();
+  for (const s of t.sections) {
+    const k = s.stage === null ? `x:${s._k}` : `s:${s.stage}`;
+    map.set(k, [...(map.get(k) ?? []), s]);
+  }
+  const titles = stageTitles(t);
+  return [...map.values()].map((g) => {
+    const first = g[0];
+    const adaptive = t.format === 'sat_adaptive' && g.some((s) => s.variant);
+    const metaTitle = first.stage !== null ? titles[String(first.stage)]?.trim() : '';
+    const title = metaTitle || (g.length > 1 && first.skill && !adaptive ? SKILL_LABEL[first.skill] : adaptive ? first.title.replace(VARIANT_SUFFIX, '') : first.title);
+    const minutes = adaptive ? Math.max(sumMin(g.filter((s) => s.variant === 'easy')), sumMin(g.filter((s) => s.variant === 'hard'))) : sumMin(g);
+    return { stage: first.stage, sections: g, adaptive, title, minutes, breakAfter: Math.max(0, ...g.map((s) => s.breakAfter)) };
+  });
+}
+
+/** Chap panel uchun: ketma-ket turgan bir xil bosqichli bloklar (tartib o'zgarmaydi). */
+export function stageRuns(t: ET): { stage: number | null; items: { s: ES; si: number }[] }[] {
+  const runs: { stage: number | null; items: { s: ES; si: number }[] }[] = [];
+  t.sections.forEach((s, si) => {
+    const last = runs[runs.length - 1];
+    if (last && s.stage !== null && last.stage === s.stage) last.items.push({ s, si });
+    else runs.push({ stage: s.stage, items: [{ s, si }] });
+  });
+  return runs;
+}
+
+/** Format qoidalari (serverdagi formatProblems bilan bir xil) — nashrni to'xtatadi. */
+export function formatIssues(t: ET): Issue[] {
+  const out: Issue[] = [];
+  if (t.format === 'standard') return out;
+  const withVariant = t.sections.filter((s) => s.variant);
+  if (t.format === 'sequential') for (const s of withVariant) out.push({ text: `«${s.title}»: oson / qiyin varianti faqat «SAT adaptiv» formatida`, sk: s._k });
+  if (t.format === 'sat_adaptive') {
+    const stages = new Map<number, Set<string>>();
+    for (const s of withVariant) {
+      if (s.stage === null) {
+        out.push({ text: `«${s.title}»: adaptiv variantga bosqich raqami kerak`, sk: s._k });
+        continue;
+      }
+      stages.set(s.stage, (stages.get(s.stage) ?? new Set()).add(s.variant!));
+    }
+    if (!stages.size) out.push({ text: "SAT adaptiv: 2-modulning oson va qiyin variantlari yo'q", test: true });
+    for (const [stage, vs] of stages) {
+      const sk = t.sections.find((s) => s.stage === stage)?._k;
+      if (!vs.has('easy') || !vs.has('hard')) out.push({ text: `${stage}-bosqich: oson va qiyin variantlarining ikkalasi kerak`, sk });
+      const key = t.sections.find((s) => s.stage === stage)?.scoreKey;
+      const vi = t.sections.findIndex((s) => s.stage === stage);
+      const fi = t.sections.findIndex((s) => s.scoreKey === key && !s.variant);
+      if (fi < 0 || fi > vi) out.push({ text: `${stage}-bosqich: undan oldin shu ball kalitli (${key ?? '—'}) 1-modul bo'lsin`, sk });
+    }
+  }
+  stageGroups(t).forEach((g, i) => {
+    if (!g.sections.some((s) => (s.minutes ?? 0) > 0)) out.push({ text: `${i + 1}-bosqich («${g.title}»): vaqt (daqiqa) berilmagan`, sk: g.sections[0]._k });
+  });
+  // Bir bosqich bloklari orasida boshqa blok — o'quvchi uchun ular baribir birga ochiladi.
+  const seen = new Set<number>();
+  stageRuns(t).forEach((r) => {
+    if (r.stage === null) return;
+    if (seen.has(r.stage)) out.push({ text: `${r.stage}-bosqich bloklari ketma-ket turmaydi`, sk: r.items[0].s._k, soft: true });
+    seen.add(r.stage);
+  });
+  return out;
+}
+
 // ───────────── Savol yaratish va turini almashtirish ─────────────
-export const blankQuestion = (type: QuestionType = 'single', topicId: string | null = null): EQ => ({ ...convertOptions({ type: 'single', options: [], correct: null } as unknown as EQ, type), _k: newKey(), prompt: '', explanation: '', topicId, mediaId: null, points: 1 });
+export const blankQuestion = (type: QuestionType = 'single', topicId: string | null = null): EQ => ({
+  ...convertOptions({ type: 'single', options: [], correct: null } as unknown as EQ, type),
+  _k: newKey(),
+  prompt: '',
+  explanation: '',
+  topicId,
+  mediaId: null,
+  points: 1,
+  scored: true,
+  domain: null,
+  difficulty: 2,
+});
 
 function convertOptions(q: EQ, type: QuestionType): Pick<EQ, 'type' | 'options' | 'correct'> {
   const opts = Array.isArray(q.options) ? (q.options as string[]) : [];
@@ -162,14 +287,31 @@ function convertOptions(q: EQ, type: QuestionType): Pick<EQ, 'type' | 'options' 
   if (type === 'tfng' || type === 'ynng') return { type, options: [], correct: null };
   if (type === 'short') return { type, options: [], correct: q.type === 'short' ? q.correct : '' };
   if (type === 'matching') return { type, options: { left: ['', ''], right: ['', '', ''] }, correct: {} };
-  if (type === 'writing') return { type, options: { task: 2 }, correct: null };
+  if (type === 'writing') return { type, options: { task: '2' }, correct: null };
+  if (type === 'speaking') return { type, options: { part: '1', prepSec: 0, speakSec: 30 }, correct: null };
   return { type, options: [], correct: null };
 }
 export const changeType = (q: EQ, type: QuestionType): EQ => (q.type === type ? q : { ...q, ...convertOptions(q, type) });
 
 export const cloneQuestion = (q: EQ): EQ => ({ ...(JSON.parse(JSON.stringify(q)) as EQ), id: undefined, _k: newKey() });
 
-export const blankSection = (n: number): ES => ({ _k: newKey(), title: `${n}-blok`, minutes: null, scoreKey: null, scoreTable: [], audioMediaId: null, passage: null, questions: [] });
+export const blankSection = (n: number, p: Partial<ES> = {}): ES => ({
+  _k: newKey(),
+  title: `${n}-blok`,
+  minutes: null,
+  scoreKey: null,
+  scoreTable: [],
+  audioMediaId: null,
+  passage: null,
+  stage: null,
+  variant: null,
+  audioPlays: 1,
+  breakAfter: 0,
+  skill: null,
+  transcriptHidden: false,
+  questions: [],
+  ...p,
+});
 
 // ───────────── Matndan qisqa ko'rinish (ro'yxat uchun) ─────────────
 export function plain(md: string, max = 60): string {

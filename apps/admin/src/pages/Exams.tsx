@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { AdminExam } from '@marra/shared';
 import { Cross, Modal, Segmented } from '../controls';
 import { api } from '../api';
-import { Badge, Button, Card, EXAM_COLOR, Empty, Field, Loadable, PageHead, act, useLoad } from '../ui';
+import { Badge, Button, Card, EXAM_COLOR, Empty, Field, Loadable, PageHead, act, examTone, useLoad } from '../ui';
 
 export function ExamsPage() {
   const s = useLoad(() => api<AdminExam[]>('/exams'));
@@ -29,7 +29,7 @@ export function ExamsPage() {
               value={exam}
               onChange={setExam}
               aria-label="Imtihon"
-              options={[{ value: '', label: 'Hammasi' }, ...exams.map((e) => ({ value: e.code, label: e.title, tone: (e.code === 'sat' ? 'sat' : e.code === 'ielts' ? 'ielts' : 'milliy') as 'sat' | 'ielts' | 'milliy' }))]}
+              options={[{ value: '', label: 'Hammasi' }, ...exams.map((e) => ({ value: e.code, label: e.title, tone: examTone(e.code) }))]}
             />
             {exams
               .filter((e) => !exam || e.code === exam)
@@ -115,6 +115,7 @@ export function ExamsPage() {
                 { value: 'milliy', label: 'Milliy sertifikat', tone: 'milliy' },
                 { value: 'sat', label: 'SAT', tone: 'sat' },
                 { value: 'ielts', label: 'IELTS', tone: 'ielts' },
+                { value: 'cefr', label: 'CEFR', tone: 'cefr' },
               ]}
             />
           </Field>

@@ -57,7 +57,11 @@ export function AdminsPage() {
                         </div>
                       </td>
                       <td className="w240">
+                        {a.role === 'center' ? (
+                          <Badge tone="line">O'quv markazi admini</Badge>
+                        ) : (
                         <Select size="sm" value={a.role} onChange={(v) => v !== a.role && act(() => api(`/admins/${a.id}`, { method: 'PATCH', body: { role: v } }), "Rol o'zgardi").then(() => s.reload())} options={roleOpts} aria-label={`${a.name}: rol`} popWidth={280} />
+                        )}
                       </td>
                       <td className="mut">{fmtDate(a.lastLoginAt)}</td>
                       <td className="right">

@@ -11,6 +11,8 @@ export interface Ed {
   topics: AdminTopic[];
   examTitle: string;
   subjectTitle: string;
+  /** Fan slug'i (Milliy andozasi uchun); fanlar yuklanguncha undefined. */
+  subjectSlug?: string;
   sel: Sel;
   select: (s: Sel) => void;
   numOf: Map<string, number>;
@@ -46,4 +48,6 @@ export interface Ed {
   selectById: (questionId: string) => boolean;
   /** Blok uchun «AI bilan yaratish» oynasini ochish. */
   openAi: (sk: string) => void;
+  /** Listening bloki uchun «Ovoz yaratish (TTS)» oynasi. */
+  openTts: (sk: string) => void;
 }

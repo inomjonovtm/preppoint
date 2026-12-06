@@ -261,7 +261,7 @@ export function Select<V extends string>({ value, onChange, options, placeholder
 export function Segmented<V extends string>({ value, onChange, options, variant = 'track', cols, size, className, disabled, ...aria }: {
   value: V | null | undefined;
   onChange: (v: V) => void;
-  options: { value: V; label: ReactNode; tone?: 'sat' | 'ielts' | 'milliy' | 'lime' | 'ink' }[];
+  options: { value: V; label: ReactNode; tone?: 'sat' | 'ielts' | 'milliy' | 'cefr' | 'lime' | 'ink' }[];
   /** track — kulrang yo'lak ichida oq tanlov; grid — oq kataklar, tanlangani qora. */
   variant?: 'track' | 'grid';
   cols?: number;

@@ -29,6 +29,7 @@ export function ExamDatesPage() {
                 { value: 'sat', label: 'SAT', tone: 'sat' },
                 { value: 'ielts', label: 'IELTS', tone: 'ielts' },
                 { value: 'milliy', label: 'Milliy', tone: 'milliy' },
+                { value: 'cefr', label: 'CEFR', tone: 'cefr' },
               ]}
             />
           </Field>

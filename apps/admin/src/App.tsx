@@ -23,15 +23,34 @@ import { AuditPage } from './pages/Audit';
 import { ReportsPage } from './pages/Reports';
 import { ClientErrorsPage } from './pages/ClientErrors';
 import { AiGeneratorPage } from './pages/AiGenerator';
+import { SupportPage } from './pages/Support';
+import { CenterDetailPage, CentersPage } from './pages/Centers';
+import { AccountPage } from './pages/Account';
+import { CenterHomePage } from './pages/center/CenterHome';
+import { CenterMembersPage } from './pages/center/Members';
+import { resetCenterHome, syncCenter, useCenterHome } from './pages/center/common';
 import { useOpenReports } from './quality';
+import { useOpenSupport } from './supportStore';
 
-const NAV: { sec: string; items: { to: string; label: string; perm: AdminPermission; badge?: 'reports' }[] }[] = [
+type BadgeKind = 'reports' | 'support' | 'pending';
+interface NavItem {
+  to: string;
+  label: string;
+  /** null — har qanday rol (masalan «Hisob»). */
+  perm: AdminPermission | null;
+  badge?: BadgeKind;
+  end?: boolean;
+}
+type NavSec = { sec: string; items: NavItem[] };
+
+const NAV: NavSec[] = [
   {
     sec: '',
     items: [
       { to: '/dashboard', label: 'Dashboard', perm: 'analytics.read' },
       { to: '/users', label: 'Foydalanuvchilar', perm: 'users.read' },
       { to: '/payments', label: "To'lovlar", perm: 'users.read' },
+      { to: '/support', label: 'Murojaatlar', perm: 'support.reply', badge: 'support' },
     ],
   },
   {
@@ -50,6 +69,10 @@ const NAV: { sec: string; items: { to: string; label: string; perm: AdminPermiss
     items: [{ to: '/client-errors', label: 'Ilova xatolari', perm: 'analytics.read' }],
   },
   {
+    sec: 'Hamkorlar',
+    items: [{ to: '/centers', label: "O'quv markazlari", perm: 'centers.manage' }],
+  },
+  {
     sec: 'Platforma',
     items: [
       { to: '/ai', label: 'AI baholash', perm: 'analytics.read' },
@@ -57,24 +80,54 @@ const NAV: { sec: string; items: { to: string; label: string; perm: AdminPermiss
       { to: '/settings', label: 'Sozlamalar', perm: 'settings.manage' },
       { to: '/admins', label: 'Adminlar', perm: 'admins.manage' },
       { to: '/audit', label: 'Audit jurnali', perm: 'audit.read' },
+      { to: '/account', label: 'Hisob', perm: null },
     ],
   },
 ];
-const ROLE: Record<string, string> = { owner: 'egasi', content: 'kontent', support: "qo'llab-quvvatlash" };
 
-function SideNav({ onGo }: { onGo?: () => void }) {
+/** Markaz admini: faqat o'z markazi. */
+const CENTER_NAV: NavSec[] = [
+  {
+    sec: '',
+    items: [
+      { to: '/center', label: 'Dashboard', perm: 'center.own', end: true },
+      { to: '/center/members', label: "O'quvchilar", perm: 'center.own', badge: 'pending' },
+      { to: '/account', label: 'Hisob', perm: null },
+    ],
+  },
+];
+
+const ROLE: Record<string, string> = { owner: 'egasi', content: 'kontent', support: "qo'llab-quvvatlash", center: "o'quv markazi" };
+
+const NavCount = ({ n, label }: { n: number | null | undefined; label: string }) =>
+  n ? (
+    <span className="nav-n" aria-label={`${n} ta ${label}`}>
+      {n > 99 ? '99+' : n}
+    </span>
+  ) : null;
+/** Markaz adminida kutayotgan so'rovlar soni (markaz holatidan). */
+const PendingCount = () => <NavCount n={useCenterHome().data?.stats.pending} label="kutilmoqda" />;
+
+function SideNav({ onGo, center }: { onGo?: () => void; center?: boolean }) {
   const { me, can, logout } = useAuth();
   const nav = useNavigate();
-  const openReports = useOpenReports(can('content.write'));
+  const reports = useOpenReports(!center && can('content.write'));
+  const support = useOpenSupport(!center && can('support.reply'));
   return (
     <>
       <div className="logo">
         marra<span>.</span>
-        <small>admin</small>
+        <small>{center ? 'markaz' : 'admin'}</small>
       </div>
+      {center && (
+        <div className="ctr-card">
+          <span className="ctr-l">O'quv markazi</span>
+          <b>{me?.centerName || 'Markaz'}</b>
+        </div>
+      )}
       <nav className="nav" aria-label="Asosiy menyu">
-        {NAV.map((s) => {
-          const items = s.items.filter((i) => can(i.perm));
+        {(center ? CENTER_NAV : NAV).map((s) => {
+          const items = s.items.filter((i) => i.perm === null || can(i.perm));
           if (!items.length) return null;
           return (
             <div key={s.sec || 'main'} className="nav-g">
@@ -83,6 +136,7 @@ function SideNav({ onGo }: { onGo?: () => void }) {
                 <NavLink
                   key={i.to}
                   to={i.to}
+                  end={i.end}
                   className={({ isActive }) => `nav-a${isActive ? ' is-on' : ''}`}
                   onClick={(e) => {
                     if (leave.dirty()) {
@@ -92,11 +146,9 @@ function SideNav({ onGo }: { onGo?: () => void }) {
                   }}
                 >
                   {i.label}
-                  {i.badge === 'reports' && !!openReports && (
-                    <span className="nav-n" aria-label={`${openReports} ta ochiq`}>
-                      {openReports > 99 ? '99+' : openReports}
-                    </span>
-                  )}
+                  {i.badge === 'reports' && <NavCount n={reports} label="ochiq shikoyat" />}
+                  {i.badge === 'support' && <NavCount n={support} label="ochiq murojaat" />}
+                  {i.badge === 'pending' && <PendingCount />}
                 </NavLink>
               ))}
             </div>
@@ -112,7 +164,15 @@ function SideNav({ onGo }: { onGo?: () => void }) {
           <b>{me?.name}</b>
           <span>{ROLE[me?.role ?? ''] ?? me?.role}</span>
         </div>
-        <button type="button" className="me-out" onClick={async () => (await canLeave()) && logout()}>
+        <button
+          type="button"
+          className="me-out"
+          onClick={async () => {
+            if (!(await canLeave())) return;
+            resetCenterHome();
+            logout();
+          }}
+        >
           Chiqish
         </button>
       </div>
@@ -120,15 +180,19 @@ function SideNav({ onGo }: { onGo?: () => void }) {
   );
 }
 
-function Layout() {
+function Layout({ center }: { center?: boolean }) {
   const loc = useLocation();
+  const { me } = useAuth();
   const [drawer, setDrawer] = useState(false);
   const flush = /^\/tests\/[^/]+/.test(loc.pathname);
   useEffect(() => setDrawer(false), [loc.pathname]);
+  useEffect(() => {
+    if (center) syncCenter(me?.centerId);
+  }, [center, me?.centerId]);
   return (
-    <div className={`shell${flush ? ' shell-flush' : ''}`}>
+    <div className={`shell${flush ? ' shell-flush' : ''}${center ? ' shell-center' : ''}`}>
       <aside className="side">
-        <SideNav />
+        <SideNav center={center} />
       </aside>
       <header className="topbar">
         <button type="button" className="btn btn-well btn-sm" aria-expanded={drawer} onClick={() => setDrawer(true)}>
@@ -137,10 +201,11 @@ function Layout() {
         <div className="logo logo-sm">
           marra<span>.</span>
         </div>
+        {center && <span className="topbar-c">{me?.centerName}</span>}
       </header>
       <Modal open={drawer} onClose={() => setDrawer(false)} side="left" className="drawer">
         <div className="side side-in">
-          <SideNav onGo={() => setDrawer(false)} />
+          <SideNav center={center} onGo={() => setDrawer(false)} />
         </div>
       </Modal>
       <main className={flush ? 'main main-flush' : 'main'} id="main">
@@ -163,6 +228,12 @@ const EditorKeyed = () => {
   const { id } = useParams();
   return <TestEditorPage key={id} />;
 };
+const CenterKeyed = () => {
+  const { id } = useParams();
+  return <CenterDetailPage key={id} />;
+};
+
+const CENTER_PATH = /^\/(center(\/members)?|account)$/;
 
 export function App() {
   const { me, booting, can } = useAuth();
@@ -175,7 +246,24 @@ export function App() {
         <Route path="*" element={<Navigate to="/login" replace state={{ from: loc.pathname }} />} />
       </Routes>
     );
-  const home = NAV.flatMap((s) => s.items).find((i) => can(i.perm))?.to ?? '/dashboard';
+
+  // Markaz admini: faqat o'z markazi sahifalari; boshqa har qanday manzil markaz dashboardiga.
+  if (me.role === 'center') {
+    const from = (loc.state as { from?: string } | null)?.from;
+    return (
+      <Routes>
+        <Route path="/login" element={<Navigate to={from && CENTER_PATH.test(from) ? from : '/center'} replace />} />
+        <Route element={<Layout center />}>
+          <Route path="center" element={<CenterHomePage />} />
+          <Route path="center/members" element={<CenterMembersPage />} />
+          <Route path="account" element={<AccountPage />} />
+          <Route path="*" element={<Navigate to="/center" replace />} />
+        </Route>
+      </Routes>
+    );
+  }
+
+  const home = NAV.flatMap((s) => s.items).find((i) => i.perm && can(i.perm))?.to ?? '/account';
   return (
     <Routes>
       <Route path="/login" element={<Navigate to={(loc.state as { from?: string } | null)?.from || home} replace />} />
@@ -185,6 +273,7 @@ export function App() {
         <Route path="users" element={<Guard perm="users.read"><UsersPage /></Guard>} />
         <Route path="users/:id" element={<Guard perm="users.read"><UserDetailKeyed /></Guard>} />
         <Route path="payments" element={<Guard perm="users.read"><PaymentsPage /></Guard>} />
+        <Route path="support" element={<Guard perm="support.reply"><SupportPage /></Guard>} />
         <Route path="tests" element={<Guard perm="content.write"><TestsPage /></Guard>} />
         <Route path="tests/:id" element={<Guard perm="content.write"><EditorKeyed /></Guard>} />
         <Route path="reports" element={<Guard perm="content.write"><ReportsPage /></Guard>} />
@@ -193,11 +282,14 @@ export function App() {
         <Route path="exams" element={<Guard perm="content.write"><ExamsPage /></Guard>} />
         <Route path="import" element={<Guard perm="content.write"><ImportPage /></Guard>} />
         <Route path="exam-dates" element={<Guard perm="content.write"><ExamDatesPage /></Guard>} />
+        <Route path="centers" element={<Guard perm="centers.manage"><CentersPage /></Guard>} />
+        <Route path="centers/:id" element={<Guard perm="centers.manage"><CenterKeyed /></Guard>} />
         <Route path="ai" element={<Guard perm="analytics.read"><AiUsagePage /></Guard>} />
         <Route path="bot" element={<Guard perm="bot.manage"><BotPage /></Guard>} />
         <Route path="settings" element={<Guard perm="settings.manage"><SettingsPage /></Guard>} />
         <Route path="admins" element={<Guard perm="admins.manage"><AdminsPage /></Guard>} />
         <Route path="audit" element={<Guard perm="audit.read"><AuditPage /></Guard>} />
+        <Route path="account" element={<AccountPage />} />
         <Route path="*" element={<Empty hint="Manzil noto'g'ri yoki sahifa ko'chirilgan.">Sahifa topilmadi</Empty>} />
       </Route>
     </Routes>

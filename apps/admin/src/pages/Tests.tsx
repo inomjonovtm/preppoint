@@ -43,6 +43,7 @@ export function TestsPage() {
               { value: 'sat', label: 'SAT', tone: 'sat' },
               { value: 'ielts', label: 'IELTS', tone: 'ielts' },
               { value: 'milliy', label: 'Milliy', tone: 'milliy' },
+              { value: 'cefr', label: 'CEFR', tone: 'cefr' },
             ]}
           />
           <Select value={kind} onChange={setKind} className="w180" aria-label="Turi" options={[{ value: '', label: 'Barcha turlar' }, ...Object.entries(KIND).map(([value, label]) => ({ value, label }))]} />

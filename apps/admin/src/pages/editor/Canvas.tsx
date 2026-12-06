@@ -5,9 +5,10 @@ import { Modal, Segmented, Select, Stepper, Toggle } from '../../controls';
 import { leaveTo } from '../../guard';
 import { mediaUrl } from '../../media';
 import { RichField } from '../../RichField';
-import { Badge, Button, Rich, examTone } from '../../ui';
+import { SAT_ROUTING_DEFAULT } from '@marra/shared';
+import { Badge, Button, EXAM_SHORT, Rich, examTone } from '../../ui';
 import { AnswerEditor } from './Answers';
-import { KIND_LABEL, L, LETTERS, TYPE_LABEL, plain, qIssues, splitOption, type EQ, type ES } from './model';
+import { DIFF_LABEL, FORMAT_LABEL, KIND_LABEL, L, LETTERS, SKILL_LABEL, TYPE_LABEL, VARIANT_LABEL, plain, qIssues, splitOption, stageGroups, stageTitles, type EQ, type ES } from './model';
 import { AudioSlot, ImageSlot, ScoreTable } from './Parts';
 import type { Ed } from './types';
 
@@ -49,7 +50,7 @@ export function TopBar({ ed, title, onPreview, extra }: { ed: Ed; title: ReactNo
         </div>
       </div>
       <div className="cv-top-a">
-        <Badge tone={examTone(t.examCode)}>{t.examCode === 'milliy' ? 'Milliy' : t.examCode.toUpperCase()}</Badge>
+        <Badge tone={examTone(t.examCode)}>{EXAM_SHORT[t.examCode] ?? t.examCode.toUpperCase()}</Badge>
         {t.status === 'published' ? <Badge tone="ink">nashr qilingan</Badge> : <Badge>qoralama</Badge>}
         {extra}
         <span className={`savest${ed.dirty ? ' is-dirty' : ''}`} aria-live="polite">
@@ -82,7 +83,18 @@ export function QuestionCanvas({ ed, k }: { ed: Ed; k: string }) {
   const isLast = si === ed.t.sections.length - 1 && qi === s.questions.length - 1;
   return (
     <>
-      <TopBar ed={ed} title={`${n}-savol`} onPreview={() => setPrev(true)} extra={<Badge tone="line">{TYPE_LABEL[q.type as QuestionType] ?? q.type}</Badge>} />
+      <TopBar
+        ed={ed}
+        title={`${n}-savol`}
+        onPreview={() => setPrev(true)}
+        extra={
+          <>
+            <Badge tone="line">{TYPE_LABEL[q.type as QuestionType] ?? q.type}</Badge>
+            {!q.scored && <Badge tone="line">pretest</Badge>}
+            {(q.difficulty ?? 2) !== 2 && <Badge tone="line">{DIFF_LABEL[q.difficulty ?? 2].toLowerCase()}</Badge>}
+          </>
+        }
+      />
       <div className="cv-body">
         {(s.passage?.body?.trim() || s.audioMediaId) && <BlockContext ed={ed} s={s} si={si} />}
         <section className="paper" aria-label={`${n}-savol`}>
@@ -113,7 +125,7 @@ export function QuestionCanvas({ ed, k }: { ed: Ed; k: string }) {
             placeholder={q.type === 'tfng' || q.type === 'ynng' ? 'Tasdiq: The author visited Paris in 2010.' : 'Savol matnini yozing. Formula: $x^2 - 7x + 12 = 0$'}
           />
           <ImageSlot id={q.mediaId} onChange={(id) => set({ mediaId: id })} />
-          <AnswerEditor key={`a${k}${q.type}`} q={q} onChange={set} />
+          <AnswerEditor key={`a${k}${q.type}`} q={q} onChange={set} exam={ed.t.examCode} />
           {iss.block.length > 0 && (
             <div className="qwarn" role="note">
               <i className="sdot sdot-warn" />
@@ -175,33 +187,70 @@ export function BlockCanvas({ ed, k }: { ed: Ed; k: string }) {
     const next = { ...passage, ...p };
     set({ passage: next.title || next.body ? next : null });
   };
+  const listening = s.skill === 'listening' || s.scoreKey === 'listening';
+  const tags = [
+    s.stage !== null && ed.t.format !== 'standard' && `${s.stage}-bosqich`,
+    s.variant && `${VARIANT_LABEL[s.variant].toLowerCase()} variant`,
+    s.skill && SKILL_LABEL[s.skill],
+  ].filter(Boolean) as string[];
   return (
     <>
-      <TopBar ed={ed} title={`Blok ${si + 1}`} />
+      <TopBar
+        ed={ed}
+        title={`Blok ${si + 1}`}
+        extra={tags.map((x) => (
+          <Badge key={x} tone="line">
+            {x}
+          </Badge>
+        ))}
+      />
       <div className="cv-body">
         <section className="paper">
           <label className="field">
             <span className="field-l">Blok nomi</span>
             <input className="in-lg" value={s.title} onChange={(e) => set({ title: e.target.value })} placeholder="Masalan: Reading Passage 1 yoki Chizma asosida" />
           </label>
-          <div className="lbl-row">
-            <span className="lbl">Umumiy matn (passage)</span>
-            <span className="hint">Blokdagi barcha savollar shu matn, chizma yoki jadvalga tayanadi. O'quvchi uni savollar yonida ko'radi.</span>
-          </div>
-          <input value={passage.title} onChange={(e) => setP({ title: e.target.value })} placeholder="Matn sarlavhasi (masalan: The history of glass)" aria-label="Matn sarlavhasi" />
-          <RichField key={`b${k}`} value={passage.body} onChange={(v) => setP({ body: v })} size="lg" minRows={8} label="Matn" placeholder="Matnni yozing yoki joylang. Rasm (chizma) — «Rasm» tugmasi yoki Ctrl+V." />
+          {listening ? (
+            <>
+              <div className="lbl-row">
+                <span className="lbl">Transkript (audio matni)</span>
+                <span className="hint">
+                  O'quvchiga ko'rinmaydi. Har replika alohida qatorda, so'zlovchi belgisi bilan: <code>NARRATOR: You will hear…</code>, <code>A: Hello</code>, <code>B: Hi</code>. «Ovoz yaratish» shu matndan audio yasaydi.
+                </span>
+              </div>
+              <textarea className="mono tts-ta" rows={12} value={passage.body} onChange={(e) => setP({ body: e.target.value, title: passage.title || s.title })} placeholder={'NARRATOR: You will hear a conversation between a student and a librarian.\nA: Good morning. I would like to renew these books.\nB: Of course. Can I see your card?'} aria-label="Transkript" />
+            </>
+          ) : (
+            <>
+              <div className="lbl-row">
+                <span className="lbl">Umumiy matn (passage)</span>
+                <span className="hint">Blokdagi barcha savollar shu matn, chizma yoki jadvalga tayanadi. {s.transcriptHidden ? "Bu blokda matn o'quvchidan yashirilgan." : "O'quvchi uni savollar yonida ko'radi."}</span>
+              </div>
+              <input value={passage.title} onChange={(e) => setP({ title: e.target.value })} placeholder="Matn sarlavhasi (masalan: The history of glass)" aria-label="Matn sarlavhasi" />
+              <RichField key={`b${k}`} value={passage.body} onChange={(v) => setP({ body: v })} size="lg" minRows={8} label="Matn" placeholder="Matnni yozing yoki joylang. Rasm (chizma) — «Rasm» tugmasi yoki Ctrl+V." />
+            </>
+          )}
         </section>
         <section className="paper">
-          <div className="lbl-row">
-            <span className="lbl">Audio (Listening)</span>
-            <span className="hint">{s.scoreKey === 'listening' ? "Listening bloki — audiosiz nashr qilinmaydi." : 'Ixtiyoriy. Listening bloklari uchun majburiy.'}</span>
+          <div className="paper-h">
+            <div className="lbl-row">
+              <span className="lbl">Audio (Listening)</span>
+              <span className="hint">
+                {listening ? `Listening bloki — audiosiz nashr qilinmaydi. ${s.audioPlays} marta eshittiriladi.` : 'Ixtiyoriy. Listening bloklari uchun majburiy.'}
+              </span>
+            </div>
+            {listening && (
+              <Button kind="ink" small onClick={() => ed.openTts(k)} disabled={!passage.body.trim()} title={passage.body.trim() ? undefined : 'Avval transkriptni yozing'}>
+                Ovoz yaratish (TTS)
+              </Button>
+            )}
           </div>
           <AudioSlot id={s.audioMediaId} onChange={(id) => set({ audioMediaId: id })} />
         </section>
         <section className="paper">
           <div className="lbl-row">
             <span className="lbl">Blokdagi savollar</span>
-            <span className="hint">{s.questions.length ? `${s.questions.length} ta` : "Hali savol yo'q"}</span>
+            <span className="hint">{s.questions.length ? `${s.questions.length} ta${s.questions.some((q) => !q.scored) ? `, shundan ${s.questions.filter((q) => !q.scored).length} ta pretest` : ''}` : "Hali savol yo'q"}</span>
           </div>
           {s.questions.length > 0 && (
             <div className="bq-list">
@@ -209,6 +258,7 @@ export function BlockCanvas({ ed, k }: { ed: Ed; k: string }) {
                 <button key={q._k} type="button" className="bq" onClick={() => ed.select({ kind: 'q', k: q._k })}>
                   <span className="oq-n">{ed.numOf.get(q._k)}</span>
                   <span className="grow">{plain(q.prompt, 90) || <span className="mut">Bo'sh savol</span>}</span>
+                  {!q.scored && <span className="mut small">pretest</span>}
                   <span className="mut small">{TYPE_LABEL[q.type as QuestionType]}</span>
                   <i className={`sdot sdot-${ed.qStatus(q._k)}`} />
                 </button>
@@ -239,8 +289,34 @@ export function BlockCanvas({ ed, k }: { ed: Ed; k: string }) {
 }
 
 // ───────────── Test sozlamalari ─────────────
+const FORMAT_HELP: Record<string, string> = {
+  standard: "Barcha bloklar birga, bitta umumiy taymer. O'quvchi istalgan savolga qaytishi mumkin. Milliy sertifikat va qisqa mashqlar uchun.",
+  sequential: "Bosqichlar ketma-ket: har birining o'z taymeri, tugagan bosqichga qaytib bo'lmaydi, oraliqda tanaffus. IELTS, CEFR, ikki blokli Milliy fanlar.",
+  sat_adaptive: "Ketma-ket + SAT adaptivligi: 1-modul natijasiga ko'ra o'quvchi 2-modulning oson yoki qiyin variantini oladi. Faqat Digital SAT uchun.",
+};
+
 export function TestCanvas({ ed }: { ed: Ed }) {
   const { t } = ed;
+  const meta = t.meta as { routing?: Record<string, number>; delivery?: string; stageTitles?: Record<string, string> };
+  const setMeta = (p: Record<string, unknown>) => {
+    const next: Record<string, unknown> = { ...t.meta, ...p };
+    for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
+    ed.setTest({ meta: next });
+  };
+  const routing = { ...SAT_ROUTING_DEFAULT, ...(meta.routing ?? {}) };
+  const titles = stageTitles(t);
+  const groups = stageGroups(t);
+  const staged = groups.filter((g) => g.stage !== null);
+  const setTitle = (stage: number, v: string) => {
+    const next = { ...titles, [String(stage)]: v };
+    if (!v.trim()) delete next[String(stage)];
+    setMeta({ stageTitles: Object.keys(next).length ? next : undefined });
+  };
+  const autoTitle = (g: (typeof groups)[number]) => {
+    const { [String(g.stage)]: _drop, ...rest } = titles;
+    return stageGroups({ ...t, meta: { ...t.meta, stageTitles: rest } }).find((x) => x.stage === g.stage)?.title ?? '';
+  };
+  const sectionCount = (g: (typeof groups)[number]) => g.sections.reduce((a, s) => a + s.questions.length, 0);
   return (
     <>
       <TopBar ed={ed} title="Test sozlamalari" />
@@ -289,12 +365,103 @@ export function TestCanvas({ ed }: { ed: Ed }) {
           </div>
           <Toggle checked={t.pro} onChange={(v) => ed.setTest({ pro: v })} label="Faqat Pro foydalanuvchilar uchun" hint="Tekin foydalanuvchi testni ko'radi, lekin ocha olmaydi" />
         </section>
+
+        <section className="paper">
+          <div className="lbl-row">
+            <span className="lbl">Imtihon formati</span>
+            <span className="hint">O'quvchi testni qanday topshirishi: taymerlar, bosqichlar va SAT adaptiv modullari.</span>
+          </div>
+          <Segmented
+            className="seg-fill"
+            value={t.format}
+            onChange={(v) => ed.setTest({ format: v })}
+            aria-label="Imtihon formati"
+            options={(['standard', 'sequential', 'sat_adaptive'] as const).map((v) => ({ value: v, label: FORMAT_LABEL[v] }))}
+          />
+          <p className="fmt-help">{FORMAT_HELP[t.format] ?? ''}</p>
+          {t.format === 'sat_adaptive' && t.examCode !== 'sat' && <div className="qwarn">SAT adaptiv formati faqat SAT testlari uchun mo'ljallangan.</div>}
+          {t.format === 'sat_adaptive' && (
+            <div className="route">
+              <div className="lbl-row">
+                <b>Adaptiv marshrut</b>
+                <span className="hint">1-modulda shuncha yoki ko'proq to'g'ri (baholanadigan) javob bergan o'quvchi qiyin 2-modulga o'tadi, qolganlar — osonga.</span>
+              </div>
+              <div className="grid2">
+                <div className="route-c">
+                  <span className="field-l">Reading & Writing</span>
+                  <Stepper value={routing.rw} onChange={(v) => setMeta({ routing: { ...meta.routing, rw: v } })} min={0} max={100} suffix="/ 25 to'g'ri" aria-label="Reading and Writing chegarasi" />
+                  <span className="field-h">Standart {SAT_ROUTING_DEFAULT.rw} — 27 savoldan 2 tasi pretest</span>
+                </div>
+                <div className="route-c">
+                  <span className="field-l">Math</span>
+                  <Stepper value={routing.math} onChange={(v) => setMeta({ routing: { ...meta.routing, math: v } })} min={0} max={100} suffix="/ 20 to'g'ri" aria-label="Math chegarasi" />
+                  <span className="field-h">Standart {SAT_ROUTING_DEFAULT.math} — 22 savoldan 2 tasi pretest</span>
+                </div>
+              </div>
+            </div>
+          )}
+          {t.format !== 'standard' && (t.examCode === 'ielts' || t.examCode === 'cefr') && (
+            <div className="field" role="group" aria-label="Topshirish usuli">
+              <span className="field-l">Topshirish usuli</span>
+              <Segmented
+                size="sm"
+                value={meta.delivery ?? ''}
+                onChange={(v) => setMeta({ delivery: v || undefined })}
+                aria-label="Topshirish usuli"
+                options={[
+                  { value: '', label: 'Belgilanmagan' },
+                  { value: 'computer', label: 'Kompyuterda' },
+                  { value: 'paper', label: "Qog'ozda" },
+                ]}
+              />
+              <span className="field-h">IELTS Listening: kompyuterda oxirida 2 daqiqa tekshirish, qog'ozda 10 daqiqa ko'chirish.</span>
+            </div>
+          )}
+        </section>
+
+        {t.format !== 'standard' && (
+          <section className="paper">
+            <div className="lbl-row">
+              <span className="lbl">Bosqichlar</span>
+              <span className="hint">O'quvchi ko'radigan tartib. Bosqich raqami va tanaffus blok sozlamalarida (o'ng panel) beriladi; nomini shu yerda o'zgartiring.</span>
+            </div>
+            <ol className="stg-list">
+              {groups.map((g, i) => (
+                <li key={g.stage ?? g.sections[0]._k} className="stg">
+                  <span className="stg-n">{i + 1}</span>
+                  <div className="stg-b">
+                    {g.stage !== null ? (
+                      <input value={titles[String(g.stage)] ?? ''} onChange={(e) => setTitle(g.stage!, e.target.value)} placeholder={autoTitle(g)} aria-label={`${g.stage}-bosqich nomi`} maxLength={200} />
+                    ) : (
+                      <button type="button" className="stg-t" onClick={() => ed.select({ kind: 'block', k: g.sections[0]._k })}>
+                        {g.title} <span className="mut small">· bosqich raqamisiz blok</span>
+                      </button>
+                    )}
+                    <span className="small mut">
+                      {[
+                        g.stage !== null && `${g.stage}-bosqich`,
+                        g.adaptive ? 'oson / qiyin variantli' : `${g.sections.length} blok`,
+                        `${sectionCount(g)} savol`,
+                        g.minutes ? `${g.minutes} daqiqa` : 'vaqt berilmagan',
+                        g.breakAfter ? `keyin ${g.breakAfter} daqiqa tanaffus` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {staged.length === 0 && <span className="hint">Hali bosqich raqami berilgan blok yo'q — har blok alohida bosqich bo'ladi.</span>}
+          </section>
+        )}
+
         <section className="paper">
           <div className="lbl-row">
             <span className="lbl">Umumiy ball jadvali</span>
             <span className="hint">Xom ball → shkala. Blokda alohida jadval bo'lmasa shu ishlatiladi. Bo'sh — foiz (Milliy) yoki chiziqli shkala.</span>
           </div>
-          <ScoreTable value={t.scoreTable} onChange={(v) => ed.setTest({ scoreTable: v })} empty={t.kind === 'mock' && t.examCode !== 'milliy' ? "Mock uchun kerak: blok jadvallari yoki shu umumiy jadval" : "Jadval yo'q"} />
+          <ScoreTable value={t.scoreTable} onChange={(v) => ed.setTest({ scoreTable: v })} empty={t.kind === 'mock' && t.examCode !== 'milliy' && t.format === 'standard' ? 'Mock uchun kerak: blok jadvallari yoki shu umumiy jadval' : "Jadval yo'q"} />
         </section>
         <section className="paper paper-danger">
           <div className="lbl-row">
@@ -407,9 +574,50 @@ function PreviewAnswer({ q }: { q: EQ }) {
     );
   }
   if (q.type === 'writing') {
-    const min = Number((q.options as { task?: number } | null)?.task) === 1 ? 150 : 250;
-    return <div className="pv-input pv-area">Javobingizni shu yerga yozing (kamida {min} so'z)</div>;
+    const o = (q.options ?? {}) as { task?: unknown; minWords?: number; maxWords?: number };
+    const min = o.minWords ?? (String(o.task) === '1' ? 150 : String(o.task) === '2' ? 250 : undefined);
+    const words = min && o.maxWords ? `${min}–${o.maxWords} so'z` : min ? `kamida ${min} so'z` : o.maxWords ? `ko'pi bilan ${o.maxWords} so'z` : '';
+    return <div className="pv-input pv-area">Javobingizni shu yerga yozing{words ? ` (${words})` : ''}</div>;
   }
-  if (q.type === 'speaking') return <div className="pv-input">Mikrofon tugmasi — javobni yozib yuborish</div>;
+  if (q.type === 'speaking') {
+    const o = (q.options ?? {}) as { part?: string; prepSec?: number; speakSec?: number; images?: string[]; table?: { for: string[]; against: string[] }; cue?: string[] };
+    return (
+      <div className="stack12">
+        {!!o.images?.length && (
+          <div className="pv-sp-img">
+            {o.images.map((id) => (
+              <img key={id} src={mediaUrl(id)} alt="" />
+            ))}
+          </div>
+        )}
+        {!!o.cue?.length && (
+          <ul className="pv-cue">
+            {o.cue.map((c, i) => (
+              <li key={i}>{c}</li>
+            ))}
+          </ul>
+        )}
+        {o.table && (
+          <div className="pv-fa">
+            <div>
+              <b>FOR</b>
+              {o.table.for.map((x, i) => (
+                <span key={i}>{x}</span>
+              ))}
+            </div>
+            <div>
+              <b>AGAINST</b>
+              {o.table.against.map((x, i) => (
+                <span key={i}>{x}</span>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="pv-input">
+          {o.prepSec ? `Tayyorlanish ${o.prepSec} s, so'ng ` : ''}gapirish {o.speakSec ?? '—'} s — mikrofon avtomatik yoqiladi
+        </div>
+      </div>
+    );
+  }
   return null;
 }

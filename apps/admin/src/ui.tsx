@@ -61,16 +61,22 @@ export const Empty = ({ children, hint, action }: { children: ReactNode; hint?: 
   </div>
 );
 
-export type Tone = 'neutral' | 'sat' | 'ielts' | 'milliy' | 'ink' | 'bad' | 'lime' | 'line';
+export type Tone = 'neutral' | 'sat' | 'ielts' | 'milliy' | 'cefr' | 'ink' | 'bad' | 'lime' | 'line';
 export const Badge = ({ tone = 'neutral', children, title }: { tone?: Tone; children: ReactNode; title?: string }) => (
   <span className={`badge badge-${tone}`} title={title}>
     {children}
   </span>
 );
-export const examTone = (code: string) => (code === 'sat' ? 'sat' : code === 'ielts' ? 'ielts' : 'milliy') as 'sat' | 'ielts' | 'milliy';
-export const EXAM_COLOR: Record<string, string> = { sat: '#2B4BFF', ielts: '#9CC400', milliy: '#FF6A4D' };
-export const EXAM_TITLE: Record<string, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy sertifikat' };
-export const examOptions = (all?: string) => [...(all ? [{ value: '', label: all, text: all }] : []), ...['sat', 'ielts', 'milliy'].map((c) => ({ value: c, label: EXAM_TITLE[c], dot: EXAM_COLOR[c] }))];
+export type ExamTone = 'sat' | 'ielts' | 'milliy' | 'cefr';
+export const examTone = (code: string): ExamTone => (code === 'sat' || code === 'ielts' || code === 'cefr' ? code : 'milliy');
+/** Imtihon ranglari (DESIGN_SPEC): SAT ko'k, IELTS laym, Milliy marjon, CEFR — qora (ustida oq matn). */
+export const EXAM_COLOR: Record<string, string> = { sat: '#2B4BFF', ielts: '#9CC400', milliy: '#FF6A4D', cefr: '#111111' };
+export const EXAM_TITLE: Record<string, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy sertifikat', cefr: 'CEFR Multilevel' };
+export const EXAM_SHORT: Record<string, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy', cefr: 'CEFR' };
+export const EXAM_LIST = ['sat', 'ielts', 'milliy', 'cefr'] as const;
+/** Segmented uchun imtihon tugmalari (tanlangani imtihon rangida). */
+export const examSegOptions = (all?: string) => [...(all !== undefined ? [{ value: '', label: all }] : []), ...EXAM_LIST.map((c) => ({ value: c as string, label: EXAM_SHORT[c], tone: examTone(c) }))];
+export const examOptions = (all?: string) => [...(all ? [{ value: '', label: all, text: all }] : []), ...EXAM_LIST.map((c) => ({ value: c as string, label: EXAM_TITLE[c], dot: EXAM_COLOR[c] }))];
 
 /** Holat yozuvi: nuqta + matn (to'lov/buyurtma holatlari uchun). */
 const STATUS: Record<string, [string, string]> = {
