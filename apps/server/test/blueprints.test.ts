@@ -123,6 +123,9 @@ describe('CEFR blueprint', () => {
     const s = t.sections[12].questions;
     s[3] = { ...s[3], options: { part: '1.2', prepSec: 60, speakSec: 120 } };
     s[7] = { ...s[7], options: { part: '3', prepSec: 60, speakSec: 120 } };
+    // qoralama mockda rasm yo'qligi — faqat ogohlantirish (rasmlarni admin keyin yuklaydi)
+    expect(checkBlueprint({ ...t, draft: true }).warnings).toContain('Speaking 4-savol: 2 ta rasm (images) kerak');
+    t.draft = false;
     const e = checkBlueprint(t).errors;
     expect(e).toContain('Speaking 4-savol: prepSec 0, speakSec 45 (bor: 60 / 120)');
     expect(e).toContain('Speaking 4-savol: 2 ta rasm (images) kerak');

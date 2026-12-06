@@ -34,6 +34,49 @@ export function show(v: unknown, q: Pick<ResultQuestion, 'type'>): string {
 type Status = 'ok' | 'no' | 'empty' | 'manual';
 const statusOf = (q: ResultQuestion): Status => (q.correct === null || q.correct === undefined ? 'manual' : q.correct ? 'ok' : isAnswered(q.given) ? 'no' : 'empty');
 
+const isMilliyAi = (ai: AiReviewView | null | undefined) => ai?.rubric === 'milliy_written' || ai?.rubric === 'milliy_essay';
+const fmtPts = (v: number) => String(Math.round(v * 10) / 10);
+
+/** Milliy yozma ish: masala qismlari (M/A sxemasi) yoki insho mezonlari, rubrika shkalasidagi ball. */
+function MilliyAi({ ai }: { ai: AiReviewView }) {
+  const essay = ai.rubric === 'milliy_essay';
+  const raw = ai.raw ?? ai.band ?? 0;
+  const max = ai.max ?? 0;
+  const scaled = typeof ai.points === 'number' && !!ai.pointsMax && ai.pointsMax !== max;
+  return (
+    <div className="stack8">
+      <div className="sr-score">
+        <b className="tnum">{fmtPts(raw)}</b>
+        <span>{max} balldan · {essay ? 'insho, 12 mezon' : "baholash sxemasi bo'yicha"}</span>
+        {scaled && <span className="mut">testda {fmtPts(ai.points!)}/{ai.pointsMax} ball</span>}
+      </div>
+      {(ai.parts ?? []).length > 0 && (
+        <div className="sr-parts">
+          {(ai.parts ?? []).map((p) => (
+            <div key={p.key} className="sr-part">
+              <div className="sr-ph">
+                <span>{p.label}</span>
+                <b className="tnum">{fmtPts(p.score)}<small> / {fmtPts(p.max)}</small></b>
+              </div>
+              <div className="rs-mini"><i style={{ width: `${p.max ? Math.min(100, (p.score / p.max) * 100) : 0}%` }} /></div>
+              {p.feedback && <p>{p.feedback}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+      {ai.summary && <div className="rs-box">{ai.summary}</div>}
+      {ai.tips.length > 0 && <div className="rs-box"><div className="h" style={{ marginBottom: 6 }}>Maslahatlar</div>{ai.tips.map((t, i) => <div key={i}>{i + 1}. {t}</div>)}</div>}
+      {ai.errors.length > 0 && <div className="rs-box small"><div className="h" style={{ marginBottom: 6 }}>Xatolar</div>{ai.errors.map((e, i) => <div key={i} style={{ marginBottom: 4 }}><s>{e.quote}</s> → <b>{e.fix}</b></div>)}</div>}
+    </div>
+  );
+}
+
+const SELF_CHECK = {
+  ielts: "O'zingiz tekshiring: topshiriq to'liq bajarilganmi, paragraflar mantiqan bog'langanmi, so'z boyligi va grammatika xilma-xilmi.",
+  milliy_written: "O'zingiz tekshiring: yechimingizni izohdagi namunaviy yechim va baholash sxemasi bilan qism-qism solishtiring.",
+  milliy_essay: "O'zingiz tekshiring: insho kirish, asosiy qism va xulosadan iboratmi, ikki nuqtai nazar dalillar bilan berilganmi, o'z fikringiz bormi, 100 so'zdan ko'pmi.",
+};
+
 function Ai({ ai }: { ai: AiReviewView }) {
   const paywall = usePaywall();
   if (ai.status === 'queued') return <div className="rs-note"><span className="spinner sm" />AI baholamoqda… bir-ikki daqiqada tayyor bo'ladi, botda ham xabar keladi.</div>;
@@ -42,10 +85,11 @@ function Ai({ ai }: { ai: AiReviewView }) {
     return (
       <div className="lock">
         <b>{REASON[ai.reason ?? ''] ?? 'AI baholash mavjud emas'}</b>
-        <p>O'zingiz tekshiring: topshiriq to'liq bajarilganmi, paragraflar mantiqan bog'langanmi, so'z boyligi va grammatika xilma-xilmi.</p>
+        <p>{SELF_CHECK[ai.rubric === 'milliy_written' || ai.rubric === 'milliy_essay' ? ai.rubric : 'ielts']}</p>
         {ai.reason === 'free' && <button className="btn btn-lime" onClick={() => paywall('ai')}>Pro bilan baholatish</button>}
       </div>
     );
+  if (isMilliyAi(ai)) return <MilliyAi ai={ai} />;
   return (
     <div className="stack8">
       <div className="ai-card">
@@ -113,8 +157,8 @@ export function Matching({ q }: { q: ResultQuestion }) {
 }
 
 /** Writing / Speaking qatori: so'z soni yoki yozuv davomiyligi; yaxlit baholangan bo'lsa — «umumiy baho yuqorida». */
-function manualLine(q: ResultQuestion, holistic: boolean): string {
-  const name = q.type === 'writing' ? 'Writing' : 'Speaking';
+function manualLine(q: ResultQuestion, holistic: boolean, exam: ExamCode): string {
+  const name = q.type === 'writing' ? (exam === 'milliy' ? 'Yozma ish' : 'Writing') : 'Speaking';
   const g = q.given;
   const what =
     q.type === 'writing' && typeof g === 'string' && g.trim()
@@ -125,7 +169,11 @@ function manualLine(q: ResultQuestion, holistic: boolean): string {
   return `${name} · ${what}${holistic ? ' · baho yuqorida' : ' · AI baholaydi'}`;
 }
 
-function ReviewItem({ q, open, onToggle, attemptId, holistic }: { q: ResultQuestion; open: boolean; onToggle: () => void; attemptId: string; holistic: boolean }) {
+function aiLine(ai: AiReviewView): string {
+  return isMilliyAi(ai) ? `AI bahosi ${fmtPts(ai.raw ?? ai.band ?? 0)}/${ai.max ?? 0} ball` : `AI bahosi ${(ai.band ?? 0).toFixed(1)}`;
+}
+
+function ReviewItem({ q, open, onToggle, attemptId, holistic, exam }: { q: ResultQuestion; open: boolean; onToggle: () => void; attemptId: string; holistic: boolean; exam: ExamCode }) {
   const st = statusOf(q);
   const hasRight = 'right' in q;
   const plain = (q.prompt ?? '').replace(/!\[[^\]]*\]\([^)]*\)/g, '[rasm]').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/[*|]/g, '').replace(/\s+/g, ' ').trim();
@@ -136,7 +184,7 @@ function ReviewItem({ q, open, onToggle, attemptId, holistic }: { q: ResultQuest
         <span className="grow rs-sum">
           <span className="rs-prev">{plain || `${q.n}-savol`}</span>
           <span className="small mut">
-            {st === 'manual' ? (q.ai?.status === 'done' && q.ai.band !== null ? `AI bahosi ${q.ai.band.toFixed(1)}` : manualLine(q, holistic)) : st === 'empty' ? 'Javob berilmagan' : `Sizning javobingiz: ${show(q.given, q)}`}
+            {st === 'manual' ? (q.ai?.status === 'done' && q.ai.band !== null ? aiLine(q.ai) : manualLine(q, holistic, exam)) : st === 'empty' ? 'Javob berilmagan' : `Sizning javobingiz: ${show(q.given, q)}`}
             {st === 'no' && hasRight ? ` · to'g'ri: ${show(q.right, q)}` : ''}
           </span>
         </span>
@@ -196,6 +244,7 @@ function Hero({ r }: { r: ResultView }) {
   const pctLike = legacyMilliy(r);
   const level = r.examCode === 'cefr' ? r.score.levelLabel ?? (r.score.level ? cefrLevelLabel(r.score.level) : null) : null;
   const pending = r.score.sections.some((s) => s.status === 'pending');
+  const written = r.examCode === 'milliy' ? r.score.sections.find((s) => s.key === 'written') : undefined;
   const unit =
     r.examCode === 'sat'
       ? '400–1600 shkalasida'
@@ -241,7 +290,13 @@ function Hero({ r }: { r: ResultView }) {
       {!practice && r.score.note && r.score.note !== 'taxminiy' ? (
         <div className="rs-line">{r.score.note}</div>
       ) : !practice && r.examCode === 'milliy' && !pctLike ? (
-        <div className="rs-line">Taxminiy ball: rasmiy imtihonda Rasch modeli ishlatiladi</div>
+        <div className="rs-line">
+          {written?.status === 'pending'
+            ? 'Taxminiy: yozma ishlar hali baholanmoqda, ball yangilanadi'
+            : written?.status === 'not_graded'
+              ? 'Taxminiy: yozma ishlar bahosiz, ball faqat test qismidan'
+              : 'Taxminiy ball: rasmiy imtihonda Rasch modeli ishlatiladi'}
+        </div>
       ) : (
         r.score.estimated && (r.examCode === 'ielts' || r.examCode === 'cefr') && <div className="rs-line">{pending ? 'Taxminiy: Writing / Speaking hali baholanmoqda' : 'Taxminiy: Writing / Speaking bahosi hali tayyor emas'}</div>
       )}
@@ -547,7 +602,7 @@ export function Result() {
         </div>
       )}
       <div className="stack8">
-        {list.map((q) => <ReviewItem key={q.id} q={q} attemptId={r.attemptId} open={open.has(q.id)} onToggle={() => toggle(q.id)} holistic={(q.type === 'writing' || q.type === 'speaking') && holisticSkills.has(q.type)} />)}
+        {list.map((q) => <ReviewItem key={q.id} q={q} attemptId={r.attemptId} open={open.has(q.id)} onToggle={() => toggle(q.id)} holistic={(q.type === 'writing' || q.type === 'speaking') && holisticSkills.has(q.type)} exam={r.examCode} />)}
         {list.length === 0 && <div className="empty-note">Bu bo'limda savol yo'q</div>}
       </div>
 

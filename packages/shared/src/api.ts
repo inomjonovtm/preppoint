@@ -393,6 +393,21 @@ export interface AiReviewView {
   tips: string[];
   errors: { quote: string; fix: string }[];
   transcript: string | null;
+  /**
+   * Milliy sertifikat yozma ishi (savol bo'yicha): milliy_written — masala qismlari (namunaviy yechim va M/A sxemasi
+   * bo'yicha), milliy_essay — insho, 12 mezon × 0–2. Boshqa imtihonlarda bu maydonlar yo'q.
+   */
+  rubric?: AiRubric | null;
+  /** Qismlar / mezonlar (Milliy). */
+  parts?: { key: string; label: string; score: number; max: number; feedback: string | null }[];
+  /** Rubrika shkalasidagi ball va maksimum: insho 0–24, masala 0–q.points (Milliy). Yaxlit baholashda — xom ball. */
+  raw?: number | null;
+  max?: number | null;
+  /** Testdagi ulushi: savol balli shkalasida (Milliy). `band` ham shu son. */
+  points?: number | null;
+  pointsMax?: number | null;
+  /** Qo'llangan rasmiy qoida (insho): empty | cyrillic | only_intro | short | off_topic | copied. */
+  rule?: string | null;
 }
 /**
  * Natijadagi savol. Qulf natijada (`ResultView.locked`) faqat `id`, `n`, `type`, `sectionId`, `answered` beriladi —
@@ -416,11 +431,11 @@ export interface ResultQuestion {
   /** Faqat Pro. */
   right?: unknown;
   explanation?: string;
-  /** Savol bo'yicha AI baho (eski IELTS Writing / Speaking). Yaxlit baholanganda null — `ResultView.skillReviews`. */
+  /** Savol bo'yicha AI baho (eski IELTS Writing / Speaking, Milliy yozma ishlar). Yaxlit baholanganda null — `ResultView.skillReviews`. */
   ai?: AiReviewView | null;
 }
 
-export type AiRubric = 'ielts_speaking' | 'cefr_speaking' | 'cefr_writing';
+export type AiRubric = 'ielts_speaking' | 'cefr_speaking' | 'cefr_writing' | 'milliy_written' | 'milliy_essay';
 /**
  * Ko'nikma bo'yicha yaxlit AI baho (bitta imtihonchi kabi): IELTS Speaking (FC, LR, GRA, P — P transkriptdan taxminiy),
  * CEFR Speaking (bloklar 1.1 / 1.2 / 2 / 3 = 5 / 5 / 5 / 6), CEFR Writing (vazifalar 1.1 / 1.2 / 2 = 5 / 5 / 6).

@@ -16,9 +16,19 @@ import {
   gradeCefrSpeaking,
   gradeCefrWriting,
   gradeIeltsSpeakingSection,
+  gradeMilliyEssay,
+  gradeMilliyWritten,
+  aggregateMilliyEssay,
+  aggregateMilliyWritten,
+  milliyRubricOf,
   type CefrSpeakingRaw,
   type CefrWritingRaw,
   type IeltsSpeakingRaw,
+  type MilliyEssayInput,
+  type MilliyEssayRaw,
+  type MilliyRubric,
+  type MilliyWrittenInput,
+  type MilliyWrittenRaw,
   type SpeakingItem,
   type WritingItem,
 } from './rubrics';
@@ -32,6 +42,9 @@ import { sttCost, transcribe } from './stt';
  *   - scope «question» — bitta savol (IELTS Writing har vazifa; standard IELTS Speaking har savol — avvalgidek);
  *   - scope «skill» — ko'nikma bo'yicha yaxlit, bitta imtihonchi kabi (questionId = «skill:writing» / «skill:speaking»):
  *     CEFR Writing (cefr_writing), CEFR Speaking (cefr_speaking), ketma-ket IELTS Speaking (ielts_speaking).
+ *  Milliy sertifikat yozma savollari (scope «question») IELTS baholovchisiga emas, Milliy rubrikalariga boradi:
+ *  ona tili / rus tili inshosi — milliy_essay, qolganlari (kimyo, biologiya masalalari) — milliy_written
+ *  (qoida: rubrics.ts → milliyRubricOf). Rubrika navbatga qo'yilganda `ai_reviews.rubric` ga yoziladi.
  *  Worker (`processQueuedReviews`) navbatni oladi, baholaydi, xarajatni `ai_usage` ga yozadi, urinish natijasini qayta
  *  hisoblaydi va botda xabar beradi.
  */
@@ -46,6 +59,9 @@ export interface Graders {
   ieltsSpeakingSection?: (i: { items: SpeakingItem[] }) => Promise<Out<IeltsSpeakingRaw>>;
   cefrSpeaking?: (i: { items: SpeakingItem[] }) => Promise<Out<CefrSpeakingRaw>>;
   cefrWriting?: (i: { items: WritingItem[] }) => Promise<Out<CefrWritingRaw>>;
+  /** Milliy sertifikat yozma topshiriqlari (savol bo'yicha). */
+  milliyWritten?: (i: MilliyWrittenInput) => Promise<Out<MilliyWrittenRaw>>;
+  milliyEssay?: (i: MilliyEssayInput) => Promise<Out<MilliyEssayRaw>>;
 }
 
 const sttModel = () => settings.str('ai.sttModel') || 'gpt-4o-mini-transcribe';
@@ -60,6 +76,8 @@ export function defaultGraders(): Graders {
     ieltsSpeakingSection: (i) => gradeIeltsSpeakingSection(client(), model(), i),
     cefrSpeaking: (i) => gradeCefrSpeaking(client(), model(), i),
     cefrWriting: (i) => gradeCefrWriting(client(), model(), i),
+    milliyWritten: (i) => gradeMilliyWritten(client(), model(), i),
+    milliyEssay: (i) => gradeMilliyEssay(client(), model(), i),
   };
 }
 
@@ -94,6 +112,10 @@ export function reviewPlan(test: FullTest, progress: unknown): { perQuestion: Fu
 
 export const skillQuestionId = (skill: 'writing' | 'speaking') => `skill:${skill}`;
 
+/** Milliy yozma savoli rubrikasi (boshqa imtihon yoki tur — null). */
+const milliyRubric = (test: { subject: { examCode: string; slug: string } }, q: { type: string; options: unknown }): MilliyRubric | null =>
+  test.subject.examCode === 'milliy' && q.type === 'writing' ? milliyRubricOf(test.subject.slug, q.options) : null;
+
 onAttemptSubmitted(async (attempt, test, isPro) => {
   const answers = (attempt.answers ?? {}) as Record<string, unknown>;
   const plan = reviewPlan(test, attempt.progress);
@@ -104,7 +126,7 @@ onAttemptSubmitted(async (attempt, test, isPro) => {
     const check = await canSpend(attempt.userId, isPro, q.type as 'writing' | 'speaking');
     await prisma.aiReview.upsert({
       where: { attemptId_questionId: { attemptId: attempt.id, questionId: q.id } },
-      create: { attemptId: attempt.id, questionId: q.id, kind: q.type, status: check === 'ok' ? 'queued' : 'unavailable', reason: check === 'ok' ? null : check, audioMediaId: isSpeakingAnswer(a) ? a.mediaId : null },
+      create: { attemptId: attempt.id, questionId: q.id, kind: q.type, rubric: milliyRubric(test, q), status: check === 'ok' ? 'queued' : 'unavailable', reason: check === 'ok' ? null : check, audioMediaId: isSpeakingAnswer(a) ? a.mediaId : null },
       update: {},
     });
   }
@@ -135,6 +157,20 @@ async function refreshAttemptResult(attemptId: string): Promise<void> {
   }
   const result = computeResult(t, (a.answers ?? {}) as Record<string, unknown>, bands, { progress: a.progress, aiSkills });
   await prisma.attempt.update({ where: { id: attemptId }, data: { result: result as unknown as Prisma.InputJsonValue } });
+}
+
+/** Milliy yozma savoli: rubrika bo'yicha baholash, server qoidalari (clamp, insho qoidalari) — rubrics.ts. */
+async function gradeMilliy(rubric: MilliyRubric, q: { prompt: string; explanation: string | null; points: number }, subject: { slug: string; title: string }, text: string, graders: Graders): Promise<{ out: Out; result: Record<string, unknown> }> {
+  if (rubric === 'milliy_essay') {
+    if (!graders.milliyEssay) throw new Error('milliyEssay grader missing');
+    const out = await graders.milliyEssay({ language: subject.slug === 'rus-tili' ? 'ru' : 'uz', prompt: q.prompt, text });
+    return { out, result: aggregateMilliyEssay(out.result, { subject: subject.slug, text, points: q.points }) };
+  }
+  if (!graders.milliyWritten) throw new Error('milliyWritten grader missing');
+  const out = await graders.milliyWritten({ subject: subject.title, prompt: q.prompt, solution: q.explanation, maxPoints: q.points, text });
+  const result = aggregateMilliyWritten(out.result, q.points);
+  if (result.adjusted) log.info({ points: result.points, model: out.result.points }, 'milliy_written: AI javobi serverda tuzatildi');
+  return { out, result };
 }
 
 type QueuedRow = { id: string; kind: string; rubric: string | null; attemptId: string; attempt: { testId: string; userId: string; answers: Prisma.JsonValue; progress: Prisma.JsonValue } };
@@ -199,8 +235,7 @@ export async function processQueuedReviews(graders: Graders = defaultGraders(), 
       let transcript: string | null = null;
       let stt = 0;
       let sttSeconds = 0;
-      const exam = r.rubric?.startsWith('cefr') ? 'CEFR' : 'IELTS';
-      const label = `${exam} ${r.kind === 'writing' ? 'Writing' : 'Speaking'}`;
+      let rubric: string | null = r.rubric;
       if (r.scope === 'skill') {
         const g = await gradeSkill(r, graders);
         out = g.out;
@@ -209,9 +244,15 @@ export async function processQueuedReviews(graders: Graders = defaultGraders(), 
         stt = g.stt;
         sttSeconds = g.sttSeconds;
       } else {
-        const q = await prisma.question.findUniqueOrThrow({ where: { id: r.questionId }, include: { section: { include: { test: true } } } });
+        const q = await prisma.question.findUniqueOrThrow({ where: { id: r.questionId }, include: { section: { include: { test: { include: { subject: true } } } } } });
         const answer = ((r.attempt.answers ?? {}) as Record<string, unknown>)[q.id];
-        if (r.kind === 'writing') {
+        const milliy = r.kind === 'writing' ? milliyRubric(q.section.test, q) : null;
+        if (milliy) {
+          const m = await gradeMilliy(milliy, q, q.section.test.subject, String(answer ?? ''), graders);
+          rubric = milliy;
+          out = m.out;
+          result = m.result;
+        } else if (r.kind === 'writing') {
           const task = Number((q.options as { task?: unknown } | null)?.task) === 1 ? 1 : 2;
           out = await graders.writing({ task, prompt: q.prompt, text: String(answer ?? ''), variant: q.section.test.variant });
         } else {
@@ -225,17 +266,26 @@ export async function processQueuedReviews(graders: Graders = defaultGraders(), 
           stt = sttCost(sttModel(), tr.seconds ?? sttSeconds);
           out = await graders.speaking({ prompts: [q.prompt], transcript: tr.text || '(no speech detected)', seconds: tr.seconds ?? sttSeconds });
         }
-        result = out.result;
+        if (!milliy) result = out.result;
       }
       const cost = claudeCost(out.model, out.usage) + stt;
       await prisma.$transaction([
-        prisma.aiReview.update({ where: { id: r.id }, data: { status: 'done', result: result as Prisma.InputJsonValue, transcript, costUsd: cost } }),
+        prisma.aiReview.update({ where: { id: r.id }, data: { status: 'done', result: result as Prisma.InputJsonValue, transcript, costUsd: cost, rubric } }),
         prisma.aiUsage.create({ data: { userId: r.attempt.userId, reviewId: r.id, model: out.model, inputTokens: out.usage.input, outputTokens: out.usage.output, sttSeconds, costUsd: cost } }),
       ]);
       await refreshAttemptResult(r.attemptId);
-      const res = result as { band?: number; scaled?: number | null };
-      const band = exam === 'CEFR' ? `${Math.round(Number(res.scaled ?? res.band ?? 0))}/75` : Number(res.band ?? 0).toFixed(1);
-      track(r.attempt.userId, 'ai_review', { kind: r.kind, rubric: r.rubric, band, cost });
+      const res = result as { band?: number; scaled?: number | null; raw?: number | null; max?: number | null };
+      let label: string;
+      let band: string;
+      if (rubric === 'milliy_written' || rubric === 'milliy_essay') {
+        label = rubric === 'milliy_essay' ? 'Milliy sertifikat · insho' : 'Milliy sertifikat · yozma ish';
+        band = `${Math.round(Number(res.raw ?? 0) * 10) / 10}/${res.max ?? 0}`;
+      } else {
+        const exam = rubric?.startsWith('cefr') ? 'CEFR' : 'IELTS';
+        label = `${exam} ${r.kind === 'writing' ? 'Writing' : 'Speaking'}`;
+        band = exam === 'CEFR' ? `${Math.round(Number(res.scaled ?? res.band ?? 0))}/75` : Number(res.band ?? 0).toFixed(1);
+      }
+      track(r.attempt.userId, 'ai_review', { kind: r.kind, rubric, band, cost });
       await notify({ userId: r.attempt.userId, kind: 'ai_review', text: 'ai_ready', params: { title: label, band }, openApp: { label: 'btn_result', startParam: `result_${r.attemptId}` } }).catch(() => undefined);
     } catch (err) {
       log.warn({ err, reviewId: r.id }, 'ai review failed');

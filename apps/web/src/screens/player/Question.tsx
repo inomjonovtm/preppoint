@@ -248,7 +248,7 @@ function Writing({ q, value, onChange, guide }: { q: QuestionPublic; value: unkn
         <span className={`pl-wc tnum${ok ? ' ok' : over ? ' over' : ''}`} aria-live="polite">{words} / {g.label}</span>
       </div>
       <div className="pl-wtrack"><i className={over ? 'over' : ''} style={{ width: `${Math.min(100, (words / Math.max(1, target)) * 100)}%` }} /></div>
-      <textarea ref={ref} className="pl-ta" value={text} onChange={(e) => onChange(e.target.value)} placeholder="Javobingizni shu yerga yozing (ingliz tilida)" spellCheck={false} autoCorrect="off" autoCapitalize="sentences" aria-label="Writing javobi" />
+      <textarea ref={ref} className="pl-ta" value={text} onChange={(e) => onChange(e.target.value)} placeholder="Javobingizni shu yerga yozing" spellCheck={false} autoCorrect="off" autoCapitalize="sentences" aria-label="Writing javobi" />
       <div className="small mut">
         {over ? `Tavsiya etilgan hajmdan ${words - g.max!} so'z ko'p — qisqartirishni o'ylab ko'ring.` : ok ? "So'z soni yetarli — qayta o'qib, xatolarni tekshiring." : `Yana ${g.min - words} so'z kerak.`} Javob avtomatik saqlanadi.
       </div>

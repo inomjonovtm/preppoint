@@ -229,6 +229,8 @@ function legacyResult(t: FullTest, answers: Record<string, unknown>, aiBands: Re
 }
 
 const NOT_GRADED = 'baholanmadi';
+/** Yozma javob berilganmi (AI navbatiga ham shu shart bilan tushadi — ai/review.ts). */
+const isWrittenAnswer = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
 const hasTable = (x: unknown): x is ScoreRow[] => Array.isArray(x) && x.length > 0;
 
 /** Milliy, CEFR va ketma-ket formatlar: ko'nikma / bo'lim ballari, SAT yo'l jadvallari, taxminiy belgilari. */
@@ -240,6 +242,10 @@ function engineResult(t: FullTest, sections: FullSection[], answers: Record<stri
   let questionCount = 0;
   type Agg = { key: string; title: string; raw: number; max: number; table: ScoreRow[]; manual: number[]; secs: FullSection[] };
   const aggs: Agg[] = [];
+  // Milliy yozma ishlar (O-2): AI ballari (savol balli shkalasida) xom ballga qo'shiladi. Javobsiz — 0 (maksimumga
+  // kiradi); javob bor, lekin AI bahosi yo'q (navbatda / mavjud emas / xato) — ballga kirmaydi, «Yozma ishlar» qatori
+  // `not_graded` (natija ko'rinishida navbatda bo'lsa — `pending`).
+  const written = { n: 0, raw: 0, max: 0, ungraded: 0 };
   for (const s of sections) {
     const key = (exam === 'sat' ? s.scoreKey : s.skill ?? s.scoreKey) ?? 'all';
     let g = aggs.find((x) => x.key === key);
@@ -253,6 +259,17 @@ function engineResult(t: FullTest, sections: FullSection[], answers: Record<stri
       const type = q.type as QuestionType;
       if (type === 'writing' || type === 'speaking') {
         marks[q.id] = null;
+        if (exam === 'milliy' && type === 'writing') {
+          if (q.scored === false) continue;
+          written.n++;
+          const ai = aiBands[q.id];
+          if (ai !== undefined) {
+            written.max += q.points;
+            written.raw += Math.min(q.points, Math.max(0, Number.isFinite(ai) ? ai : 0));
+          } else if (!isWrittenAnswer(answers[q.id])) written.max += q.points;
+          else written.ungraded++;
+          continue;
+        }
         if (aiBands[q.id] !== undefined) {
           g.manual.push(aiBands[q.id]);
           if (type === 'writing' && Number((q.options as { task?: unknown } | null)?.task) !== 1) g.manual.push(aiBands[q.id]);
@@ -279,8 +296,8 @@ function engineResult(t: FullTest, sections: FullSection[], answers: Record<stri
   const topicList = [...topics.values()];
   const pct = (raw: number, max: number) => (max ? Math.round((raw / max) * 1000) / 10 : 0);
   if (t.kind === 'practice' && questionCount > 0) {
-    const raw = aggs.reduce((s, x) => s + x.raw, 0);
-    const max = aggs.reduce((s, x) => s + x.max, 0);
+    const raw = aggs.reduce((s, x) => s + x.raw, 0) + written.raw;
+    const max = aggs.reduce((s, x) => s + x.max, 0) + written.max;
     return { score: { total: pct(raw, max), display: `${correctCount}/${questionCount}`, estimated: false, sections: [] }, grade: null, correctCount, questionCount, topics: topicList, marks };
   }
   const testTable = hasTable(t.scoreTable) ? t.scoreTable : null;
@@ -344,12 +361,17 @@ function engineResult(t: FullTest, sections: FullSection[], answers: Record<stri
       const v = tabled && table ? scaleScore(table, x.raw) : milliyEstimate(x.raw, x.max);
       return { key: x.key, title: x.title, value: v, display: formatScore('milliy', v), status: 'scored', raw: x.raw, max: x.max };
     });
-    if (tabled) total = out.length === 1 ? out[0].value : out.reduce((s, x) => s + (x.value ?? 0), 0) / Math.max(1, out.length);
-    else
-      total = milliyEstimate(
-        aggs.reduce((s, x) => s + x.raw, 0),
-        aggs.reduce((s, x) => s + x.max, 0),
-      );
+    const autoMax = aggs.reduce((s, x) => s + x.max, 0);
+    if (tabled) {
+      total = out.length === 1 ? out[0].value : out.reduce((s, x) => s + (x.value ?? 0), 0) / Math.max(1, out.length);
+      // jadvalli testda yozma ishlar xom ball ulushiga ko'ra qo'shiladi
+      if (written.max > 0) total = Math.round((((total ?? 0) * autoMax + milliyEstimate(written.raw, written.max) * written.max) / (autoMax + written.max)) * 10) / 10;
+    } else total = milliyEstimate(aggs.reduce((s, x) => s + x.raw, 0) + written.raw, autoMax + written.max);
+    if (written.n) {
+      const st = written.ungraded ? 'not_graded' : 'scored';
+      const v = written.max ? milliyEstimate(written.raw, written.max) : null;
+      out.push({ key: 'written', title: 'Yozma ishlar', value: v, display: st === 'scored' && v !== null ? formatScore('milliy', v) : NOT_GRADED, status: st, raw: Math.round(written.raw * 100) / 100, max: written.max });
+    }
     estimated = true;
     note = 'taxminiy';
     const grades = settingJson<GradeThreshold[]>('milliy.grades');
@@ -371,7 +393,11 @@ type ReviewRow = { questionId: string; status: string; reason: string | null; re
 function aiView(r: ReviewRow | undefined): AiReviewView | null {
   if (!r) return null;
   const res = (r.result ?? {}) as { band?: number; scaled?: number; criteria?: Record<string, number>; summary?: string; tips?: string[]; errors?: { quote: string; fix: string }[] };
-  return { status: (r.status === 'running' ? 'queued' : r.status) as AiReviewView['status'], reason: r.reason, band: res.band ?? res.scaled ?? null, criteria: res.criteria ?? null, summary: res.summary ?? null, tips: res.tips ?? [], errors: res.errors ?? [], transcript: r.transcript };
+  const base: AiReviewView = { status: (r.status === 'running' ? 'queued' : r.status) as AiReviewView['status'], reason: r.reason, band: res.band ?? res.scaled ?? null, criteria: res.criteria ?? null, summary: res.summary ?? null, tips: res.tips ?? [], errors: res.errors ?? [], transcript: r.transcript };
+  if (r.scope === 'skill' || (r.rubric !== 'milliy_written' && r.rubric !== 'milliy_essay')) return base;
+  // Milliy yozma ish: qismlar / mezonlar, rubrika shkalasidagi ball (insho 0–24) va savol bali
+  const m = (r.result ?? {}) as { parts?: AiReviewView['parts']; raw?: number; max?: number; points?: number; pointsMax?: number; rule?: string | null };
+  return { ...base, rubric: r.rubric, parts: m.parts ?? [], raw: m.raw ?? null, max: m.max ?? null, points: m.points ?? null, pointsMax: m.pointsMax ?? null, rule: m.rule ?? null };
 }
 
 /** Yaxlit (ko'nikma bo'yicha) AI baholar → ResultView.skillReviews. */
@@ -453,6 +479,11 @@ async function resultView(a: Attempt, t: FullTest, isPro: boolean): Promise<Resu
     );
   // AI hali baholayotgan ko'nikma — «baholanmoqda»
   const sections = (stored.score.sections ?? []).map((s) => {
+    // Milliy yozma ishlar: biror savol AI navbatida — «baholanmoqda»
+    if (s.key === 'written' && examOf(t) === 'milliy') {
+      const busy = s.status === 'not_graded' && questionReviews.some((r) => r.kind === 'writing' && (r.status === 'queued' || r.status === 'running'));
+      return busy ? { ...s, status: 'pending' as const, display: 'baholanmoqda' } : s;
+    }
     if (s.value !== null || (s.key !== 'writing' && s.key !== 'speaking')) return s;
     const r = skillReviews.find((x) => x.kind === s.key);
     return r && (r.status === 'queued' || r.status === 'running') ? { ...s, status: 'pending' as const, display: 'baholanmoqda' } : s;
