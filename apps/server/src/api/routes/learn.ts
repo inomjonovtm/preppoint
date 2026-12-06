@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { ReferralRes, ReviewAnswerRes, ReviewNextRes, ReviewSummary, TutorRes, VocabDeckView, VocabGradeRes, VocabNextRes } from '@marra/shared';
+import type { ReferralRes, ReviewAnswerRes, ReviewNextRes, ReviewSummary, TutorRes, VocabDeckView, VocabGradeRes, VocabMyRes, VocabNextRes, VocabPracticeAnswerRes, VocabPracticeRes, VocabSummary } from '@marra/shared';
 import { badRequest, rateLimited } from '../../lib/errors';
 import { hit } from '../../lib/rateLimit';
 // xatolar daftari: modul yuklanganda yakunlash hook'i (onAttemptSubmitted) ro'yxatdan o'tadi
@@ -8,7 +8,7 @@ import { answerReview, nextReview, reviewSummary } from '../../services/review';
 import { tutorExplain } from '../../services/tutor';
 import { referralInfo } from '../../services/referral';
 import { reportQuestion } from '../../services/reports';
-import { gradeVocab, vocabDecks, vocabNext } from '../../services/vocab';
+import { answerVocabPractice, gradeVocab, vocabDecks, vocabMy, vocabNext, vocabPractice, vocabSummary } from '../../services/vocab';
 
 /**
  * O'quvchi funksiyalari (foydalanuvchi tokeni bilan):
@@ -16,7 +16,8 @@ import { gradeVocab, vocabDecks, vocabNext } from '../../services/vocab';
  *  /tutor — AI ustoz (Pro)
  *  /referral — taklif havolasi
  *  /questions/:id/report — savol shikoyati
- *  /vocab/decks, /vocab/decks/:id/next, /vocab/words/:wordId/grade — lug'at
+ *  /vocab/decks, /vocab/decks/:id/next, /vocab/words/:wordId/grade — lug'at kartochkalari
+ *  /vocab/practice, /vocab/practice/answer, /vocab/my, /vocab/summary — lug'at mashqlari, «Mening so'zlarim» (bepul)
  * Shartnoma: packages/shared/src/api.ts («Xatolar daftari» bo'limidan pastda).
  */
 
@@ -77,4 +78,39 @@ export async function learnRoutes(app: FastifyInstance): Promise<void> {
     const { knew } = z.object({ knew: z.boolean() }).parse(req.body ?? {});
     return gradeVocab(req.userId, wordId, knew);
   });
+
+  const vocabFilter = z.enum(['all', 'learned', 'learning', 'difficult']);
+  const vocabQ = z.string().max(60).optional();
+
+  app.get('/vocab/practice', async (req): Promise<VocabPracticeRes> => {
+    const q = z
+      .object({
+        deck: z.union([z.literal('all'), id]).default('all'),
+        mode: z.enum(['match', 'en_uz', 'uz_en', 'spell', 'gap', 'mixed']).default('mixed'),
+        limit: z.coerce.number().int().min(2).max(20).default(10),
+        filter: vocabFilter.optional(),
+        q: vocabQ,
+        ids: z
+          .string()
+          .max(50 * 41)
+          .optional()
+          .transform((s) => (s ? s.split(',').filter(Boolean) : undefined))
+          .pipe(z.array(id).max(50).optional()),
+      })
+      .parse(req.query);
+    return vocabPractice(req.userId, q);
+  });
+
+  app.post('/vocab/practice/answer', async (req): Promise<VocabPracticeAnswerRes> => {
+    if (!(await hit(req.userId, 'vocab'))) throw rateLimited();
+    const b = z.object({ token: z.string().min(20).max(1000), answer: z.string().max(200), hints: z.number().int().min(0).max(40).optional() }).parse(req.body ?? {});
+    return answerVocabPractice(req.userId, b.token, b.answer, b.hints ?? 0);
+  });
+
+  app.get('/vocab/my', async (req): Promise<VocabMyRes> => {
+    const q = z.object({ filter: vocabFilter.default('all'), q: vocabQ, page: z.coerce.number().int().min(1).max(1000).default(1) }).parse(req.query);
+    return vocabMy(req.userId, q);
+  });
+
+  app.get('/vocab/summary', async (req): Promise<VocabSummary> => vocabSummary(req.userId));
 }
