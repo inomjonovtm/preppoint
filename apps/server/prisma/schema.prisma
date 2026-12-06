@@ -53,6 +53,9 @@ model User {
   goals            Goal[]
   attempts         Attempt[]
   reviewCards      ReviewCard[]
+  supportTickets   SupportTicket[]
+  centerMembership CenterMember?
+  speakingSessions SpeakingSession[]
   reports          QuestionReport[]
   vocabProgress    VocabProgress[]
 
@@ -161,7 +164,9 @@ model AdminUser {
   name         String
   passwordHash String    @map("password_hash")
   totpSecret   String    @map("totp_secret")
-  role         String // owner | content | support
+  role         String // owner | content | support | center (o'quv markaz admini — faqat o'z markazi)
+  /// role = center bo'lsa — qaysi markaz
+  centerId     String?   @map("center_id")
   isActive     Boolean   @default(true) @map("is_active")
   createdAt    DateTime  @default(now()) @map("created_at")
   lastLoginAt  DateTime? @map("last_login_at")
@@ -401,6 +406,8 @@ model Question {
   /// Domen yorlig'i (SAT: algebra, craft_structure, …) — blueprint uchun
   domain      String?
 
+  /// Qiyinlik: 1 oson, 2 o'rta, 3 qiyin (reja asta-sekin qiyinlashtiradi)
+  difficulty Int @default(2)
   section TestSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   topic   Topic?      @relation(fields: [topicId], references: [id], onDelete: SetNull)
   reviewCards ReviewCard[]
@@ -672,4 +679,122 @@ model DailyPost {
   createdAt  DateTime @default(now()) @map("created_at")
 
   @@map("daily_posts")
+}
+
+/// «Bog'lanish»: foydalanuvchi murojaati (bot yoki ilova orqali), admin panel va botdan javob
+model SupportTicket {
+  id            String           @id @default(cuid())
+  userId        String           @map("user_id")
+  /// open | answered | closed
+  status        String           @default("open")
+  /// general | payment | bug | content | suggestion
+  topic         String           @default("general")
+  createdAt     DateTime         @default(now()) @map("created_at")
+  lastMessageAt DateTime         @default(now()) @map("last_message_at")
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages SupportMessage[]
+
+  @@index([status, lastMessageAt])
+  @@index([userId, createdAt])
+  @@map("support_tickets")
+}
+
+model SupportMessage {
+  id        String   @id @default(cuid())
+  ticketId  String   @map("ticket_id")
+  /// user | admin
+  author    String
+  adminId   String?  @map("admin_id")
+  text      String
+  /// ilova qilingan rasm (media)
+  mediaId   String?  @map("media_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+  @@map("support_messages")
+}
+
+/// AI Speaking imtihonchi (IELTS / CEFR): jonli suhbat sessiyasi
+model SpeakingSession {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  /// ielts | cefr
+  examCode  String   @map("exam_code")
+  /// active | done | abandoned
+  status    String   @default("active")
+  /// [{ role: 'examiner'|'candidate', part, text, audioMediaId?, seconds?, at }]
+  turns     Json     @default("[]")
+  /// yakuniy baho (rubrika, ball, tavsiyalar)
+  result    Json?
+  costUsd   Float    @default(0) @map("cost_usd")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("speaking_sessions")
+}
+
+/// Hamkor o'quv markazi (biz bilan shartnoma tuzgan)
+model LearningCenter {
+  id         String         @id @default(cuid())
+  name       String
+  city       String         @default("")
+  address    String         @default("")
+  phone      String         @default("")
+  contractNo String         @default("") @map("contract_no")
+  /// shartnoma muddati (YYYY-MM-DD); bo'sh — muddatsiz
+  contractUntil String?     @map("contract_until")
+  /// bir vaqtda faol Pro beriladigan o'quvchilar soni (0 — Pro berish o'chiq)
+  proSeats   Int            @default(0) @map("pro_seats")
+  active     Boolean        @default(true)
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  members CenterMember[]
+  grants  CenterProGrant[]
+
+  @@map("learning_centers")
+}
+
+/// O'quvchining markazga a'zoligi (o'quvchi so'raydi — markaz admini tasdiqlaydi). Bir o'quvchi — bitta markaz.
+model CenterMember {
+  id         String    @id @default(cuid())
+  centerId   String    @map("center_id")
+  userId     String    @unique @map("user_id")
+  /// pending | approved | rejected | removed
+  status     String    @default("pending")
+  /// o'quvchi kiritgan ism va guruh (markaz tanishi uchun)
+  fullName   String    @default("") @map("full_name")
+  groupName  String    @default("") @map("group_name")
+  requestedAt DateTime @default(now()) @map("requested_at")
+  decidedAt  DateTime? @map("decided_at")
+  decidedBy  String?   @map("decided_by")
+
+  center LearningCenter @relation(fields: [centerId], references: [id], onDelete: Cascade)
+  user   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([centerId, status])
+  @@map("center_members")
+}
+
+/// Markaz bergan Pro (har biri 30 kun)
+model CenterProGrant {
+  id        String   @id @default(cuid())
+  centerId  String   @map("center_id")
+  userId    String   @map("user_id")
+  days      Int      @default(30)
+  grantedBy String   @map("granted_by")
+  startsAt  DateTime @map("starts_at")
+  endsAt    DateTime @map("ends_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  center LearningCenter @relation(fields: [centerId], references: [id], onDelete: Cascade)
+
+  @@index([centerId, endsAt])
+  @@index([userId, endsAt])
+  @@map("center_pro_grants")
 }

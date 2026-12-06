@@ -4,7 +4,7 @@
  * Har bir yozuvchi admin harakati audit_log ga yoziladi.
  */
 
-export type AdminRole = 'owner' | 'content' | 'support';
+export type AdminRole = 'owner' | 'content' | 'support' | 'center';
 
 export type AdminPermission =
   | 'users.read'
@@ -18,12 +18,19 @@ export type AdminPermission =
   | 'settings.manage'
   | 'audit.read'
   /** Bot matnlari va xabar tarqatish. */
-  | 'bot.manage';
+  | 'bot.manage'
+  /** Murojaatlar («Bog'lanish») — javob berish. */
+  | 'support.reply'
+  /** O'quv markazlarini qo'shish/tahrirlash (bosh admin). */
+  | 'centers.manage'
+  /** O'z markazi: o'quvchilarni tasdiqlash, 30 kunlik Pro berish, natijalarini ko'rish (role = center). */
+  | 'center.own';
 
 export const ROLE_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
-  owner: ['users.read', 'users.ban', 'users.premium', 'payments.refund', 'analytics.read', 'content.write', 'admins.manage', 'settings.manage', 'audit.read', 'bot.manage'],
+  owner: ['users.read', 'users.ban', 'users.premium', 'payments.refund', 'analytics.read', 'content.write', 'admins.manage', 'settings.manage', 'audit.read', 'bot.manage', 'support.reply', 'centers.manage'],
   content: ['content.write', 'analytics.read'],
-  support: ['users.read'],
+  support: ['users.read', 'support.reply'],
+  center: ['center.own'],
 };
 
 export interface AdminMe {
@@ -32,6 +39,9 @@ export interface AdminMe {
   name: string;
   role: AdminRole;
   permissions: AdminPermission[];
+  /** role = center: markaz id va nomi */
+  centerId?: string | null;
+  centerName?: string | null;
 }
 
 export const EXPORT_MAX_ROWS = 20_000;
