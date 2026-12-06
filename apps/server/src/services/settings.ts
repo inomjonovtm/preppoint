@@ -88,6 +88,7 @@ export function maintenanceExempt(telegramId: string): boolean {
 function validJson(key: string, s: string): boolean {
   try {
     const v = JSON.parse(s) as unknown;
+    if (key === 'ai.ttsVoices') return !!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v as object).every(([k, x]) => k.trim().length > 0 && typeof x === 'string' && x.trim().length > 0);
     if (key === 'milliy.grades') return Array.isArray(v) && v.length > 0 && v.every((g) => !!g && typeof (g as { grade?: unknown }).grade === 'string' && typeof (g as { min?: unknown }).min === 'number');
     return true;
   } catch {

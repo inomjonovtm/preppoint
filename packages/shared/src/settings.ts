@@ -29,7 +29,7 @@ export const SETTING_GROUPS: { id: SettingGroup; title: string; hint?: string }[
   { id: 'click', title: 'Click', hint: "Click merchant kabinetidan olinadi. Narxlar so'mda." },
   { id: 'payme', title: 'Payme', hint: "Payme Business kabinetidan olinadi. Hisob maydoni (account): order_id. Narxlar so'mda." },
   { id: 'uzum', title: 'Uzum Bank', hint: "Uzum Bank merchant API. Narxlar so'mda." },
-  { id: 'ai', title: 'AI baholash (IELTS Writing / Speaking)', hint: "Faqat Pro foydalanuvchilar uchun. Writing — Anthropic Claude, Speaking — avval ovoz matnga o'giriladi (OpenAI), keyin Claude baholaydi. Oylik xarajat chegarasiga yetganda AI o'zi to'xtaydi va adminga xabar boradi." },
+  { id: 'ai', title: 'AI baholash (IELTS / CEFR Writing va Speaking)', hint: "Faqat Pro foydalanuvchilar uchun. Writing — Anthropic Claude, Speaking — avval ovoz matnga o'giriladi (OpenAI), keyin Claude baholaydi. Listening audiosi — OpenAI matn → ovoz. Oylik xarajat chegarasiga yetganda AI o'zi to'xtaydi va adminga xabar boradi." },
   { id: 'bot', title: 'Telegram bot', hint: "Bo'sh qoldirilsa .env dagi qiymat ishlatiladi. Token o'zgargach bot bir daqiqa ichida qayta ulanadi." },
   { id: 'legal', title: 'Huquqiy matnlar va baholash shkalasi' },
   { id: 'app', title: 'Ilova' },
@@ -100,6 +100,8 @@ export const SETTINGS: SettingDef[] = [
   { key: 'ai.model', group: 'ai', label: 'Claude modeli', type: 'text', default: 'claude-opus-5-5', help: 'Arzonroq: claude-sonnet-5-5 ($2 / $10 1M token uchun); standart Opus 5.5 — $4 / $20' },
   { key: 'ai.sttKey', group: 'ai', label: "OpenAI API kaliti (ovozni matnga o'girish)", type: 'secret', default: '', help: "Bo'sh bo'lsa Speaking baholanmaydi" },
   { key: 'ai.sttModel', group: 'ai', label: 'Ovoz → matn modeli', type: 'text', default: 'gpt-4o-mini-transcribe' },
+  { key: 'ai.ttsModel', group: 'ai', label: 'Matn → ovoz modeli (Listening audiosi)', type: 'text', default: 'gpt-4o-mini-tts', help: "OpenAI kaliti yuqoridagi «OpenAI API kaliti» dan olinadi" },
+  { key: 'ai.ttsVoices', group: 'ai', label: "Listening ovozlari (JSON: so'zlovchi → ovoz)", type: 'json', default: '{"NARRATOR":"alloy","A":"coral","B":"onyx","C":"sage","D":"ash","M":"echo","W":"nova"}', help: "Transkriptdagi «A: …», «B: …», «NARRATOR: …» qatorlari. Ovozlar: alloy, ash, ballad, coral, echo, fable, nova, onyx, sage, shimmer, verse" },
   { key: 'ai.dailyLimit', group: 'ai', label: 'Bir foydalanuvchiga kuniga nechta baholash', type: 'number', default: 5, min: 0, max: 100 },
   { key: 'ai.monthlyBudgetUsd', group: 'ai', label: 'Oylik xarajat chegarasi (AQSh dollari)', type: 'number', default: 30, min: 0, max: 100_000 },
 
@@ -116,7 +118,7 @@ export const SETTINGS: SettingDef[] = [
   { key: 'referral.days', group: 'app', label: "Taklif uchun Pro kunlari (ikkalasiga)", type: 'number', default: 3, min: 0, max: 30 },
   { key: 'ai.tutorDailyLimit', group: 'ai', label: "AI ustoz: kuniga nechta tushuntirish (Pro)", type: 'number', default: 20, min: 0, max: 200 },
 
-  { key: 'milliy.grades', group: 'legal', label: 'Milliy sertifikat darajalari (JSON)', type: 'json', default: '[{"grade":"A+","min":70},{"grade":"A","min":65},{"grade":"B+","min":60},{"grade":"B","min":55},{"grade":"C+","min":50},{"grade":"C","min":46}]', help: 'Ball chegaralari (100 ballik). Tartib: yuqoridan pastga' },
+  { key: 'milliy.grades', group: 'legal', label: 'Milliy sertifikat darajalari (JSON)', type: 'json', default: '[{"grade":"A+","min":70},{"grade":"A","min":65},{"grade":"B+","min":60},{"grade":"B","min":55},{"grade":"C+","min":50},{"grade":"C","min":46}]', help: 'Ball chegaralari (75 ballik shkala, taxminiy ball). Tartib: yuqoridan pastga' },
 
   { key: 'app.maintenance', group: 'app', label: 'Texnik ishlar rejimi (ilova yopiq)', type: 'boolean', default: false },
   { key: 'app.maintenanceText', group: 'app', label: 'Texnik ishlar matni', type: 'text', default: "Texnik ishlar olib borilmoqda. Tez orada qaytamiz!", help: "Ochiq turgan ilovalarda ham bir daqiqa ichida ko'rinadi" },

@@ -6,6 +6,7 @@ export const EXAM_NAMES: Record<ExamCode, string> = {
   sat: 'Digital SAT (College Board)',
   ielts: 'IELTS',
   milliy: "Uzbekistan National Certificate exam (Milliy sertifikat, DTM / Bilim va malakalarni baholash agentligi)",
+  cefr: 'CEFR Multilevel English exam (Uzbekistan, Bilim va malakalarni baholash agentligi)',
 };
 
 const LETTERS = 'abcdefghij';

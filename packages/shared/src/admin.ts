@@ -152,6 +152,8 @@ export interface AdminSubject {
   title: string;
   sort: number;
   active: boolean;
+  /** Onboardingda ko'rsatilmaydi (masalan Milliy «Ingliz tili» → CEFR). */
+  hidden: boolean;
   topics: AdminTopic[];
   tests: { published: number; draft: number };
 }
@@ -171,6 +173,7 @@ export interface AdminTestRow {
   pro: boolean;
   status: string;
   variant: string | null;
+  format: string;
   questionCount: number;
   attempts: number;
   updatedAt: string;
@@ -185,6 +188,10 @@ export interface AdminQuestion {
   topicId: string | null;
   mediaId: string | null;
   points: number;
+  /** false — sinov (pretest) savoli: ballga kirmaydi, o'quvchiga belgilanmaydi (SAT). */
+  scored: boolean;
+  /** Domen / ko'nikma yorlig'i (SAT domenlari, blueprint uchun). */
+  domain: string | null;
 }
 export interface AdminSection {
   id?: string;
@@ -193,7 +200,19 @@ export interface AdminSection {
   scoreKey: string | null;
   scoreTable: { raw: number; scaled: number }[];
   audioMediaId: string | null;
+  /** Listening bo'limida — transkript (o'quvchiga berilmaydi; TTS shundan audio yasaydi). */
   passage: { title: string; body: string } | null;
+  /** Bosqich: bir xil raqamli bo'limlar bitta taymer ostida (null — o'zi alohida bosqich). */
+  stage: number | null;
+  /** SAT adaptiv 2-modul varianti. */
+  variant: 'easy' | 'hard' | null;
+  /** Audio necha marta eshittiriladi (IELTS 1, CEFR 2). */
+  audioPlays: number;
+  /** Shu bo'limdan (bosqichdan) keyin tanaffus, daqiqa. */
+  breakAfter: number;
+  skill: 'listening' | 'reading' | 'writing' | 'speaking' | null;
+  /** Matnni o'quvchidan yashirish (skill = listening bo'lsa avtomatik). */
+  transcriptHidden: boolean;
   questions: AdminQuestion[];
 }
 export interface AdminTestFull {
@@ -208,7 +227,26 @@ export interface AdminTestFull {
   variant: string | null;
   topicId: string | null;
   scoreTable: { raw: number; scaled: number }[];
+  /** standard | sequential | sat_adaptive */
+  format: string;
+  /** { routing?: { math?: number, rw?: number }, delivery?: 'paper' | 'computer', stageTitles?: { [stage]: string } } */
+  meta: Record<string, unknown>;
   sections: AdminSection[];
+}
+/** POST /api/admin/sections/:id/tts — bo'lim matnidan (transkript) Listening audiosi (OpenAI TTS). */
+export interface AdminTtsReq {
+  /** So'zlovchi → ovoz (sozlamadagi `ai.ttsVoices` ustidan). */
+  voices?: Record<string, string>;
+  /** Ovoz ohangi bo'yicha ko'rsatma (gpt-4o-mini-tts). */
+  instructions?: string;
+}
+export interface AdminTtsRes {
+  mediaId: string;
+  url: string;
+  bytes: number;
+  segments: number;
+  speakers: string[];
+  warnings: string[];
 }
 export interface ImportRow {
   type: string;

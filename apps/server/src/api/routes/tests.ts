@@ -1,10 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { addDaysStr, formatScore, isExamCode, tashkentToday, type AttemptRes, type ResultView, type StatsRes, type SubjectView, type TestCard } from '@marra/shared';
+import { EXAM_CODES, addDaysStr, formatScore, isExamCode, tashkentToday, type AttemptRes, type ExamCode, type ResultView, type StatsRes, type SubjectView, type TestCard } from '@marra/shared';
 import { prisma } from '../../db';
 import { badRequest, notFound, rateLimited } from '../../lib/errors';
 import { hit } from '../../lib/rateLimit';
-import { getAttempt, saveAnswers, startAttempt, submitAttempt } from '../../services/attempts';
+import { getAttempt, nextSection, saveAnswers, startAttempt, submitAttempt } from '../../services/attempts';
+import { steerOf } from '../../services/goals';
 import { saveSpeaking } from '../../services/media';
 import '../../services/ai/review';
 import { isProUser } from '../../services/subscription';
@@ -13,17 +14,19 @@ import { testScope } from '../../services/plans';
 import { computeStreak } from '../../services/streak';
 
 const idZ = z.object({ id: z.string().min(1).max(40) });
+const examZ = z.enum(EXAM_CODES as [ExamCode, ...ExamCode[]]);
 const ANSWERS_MAX = 200 * 1024;
 
 export async function testRoutes(app: FastifyInstance) {
   app.get('/subjects', async (req): Promise<SubjectView[]> => {
-    const { exam } = z.object({ exam: z.enum(['sat', 'ielts', 'milliy']) }).parse(req.query);
+    const { exam } = z.object({ exam: examZ }).parse(req.query);
     const rows = await prisma.subject.findMany({ where: { examCode: exam, active: true }, orderBy: { sort: 'asc' }, include: { _count: { select: { tests: { where: { status: 'published' } } } } } });
-    return rows.map((s) => ({ id: s.id, examCode: exam, slug: s.slug, title: s.title, testCount: s._count.tests }));
+    // yashirin fanlar ham qaytadi (mavjud maqsadlar uchun) — onboarding `hidden` ni o'tkazib yuboradi
+    return rows.map((s) => ({ id: s.id, examCode: exam, slug: s.slug, title: s.title, testCount: s._count.tests, hidden: s.hidden, steerTo: s.hidden ? steerOf(exam, s.slug) : null }));
   });
 
   app.get('/tests', async (req): Promise<TestCard[]> => {
-    const q = z.object({ exam: z.enum(['sat', 'ielts', 'milliy']), subject: z.string().max(40).optional(), variant: z.enum(['academic', 'general']).optional() }).parse(req.query);
+    const q = z.object({ exam: examZ, subject: z.string().max(40).optional(), variant: z.enum(['academic', 'general']).optional() }).parse(req.query);
     const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId } });
     const pro = isProUser(user);
     const tests = await prisma.test.findMany({
@@ -75,6 +78,18 @@ export async function testRoutes(app: FastifyInstance) {
     if (!(await hit(req.userId, 'upload'))) throw rateLimited();
     const b = z.object({ mime: z.string().max(80), data: z.string().max(4_500_000), seconds: z.number().min(1).max(900) }).parse(req.body);
     return saveSpeaking(req.userId, id, questionId, b);
+  });
+
+  /**
+   * Ketma-ket test (format ≠ standard): joriy bosqichni yopish / tanaffusni o'tkazib yuborish. Body: SectionNextReq.
+   * Javob: keyingi bosqich AttemptView yoki (oxirgi bosqich bo'lsa) ResultView.
+   */
+  app.post('/attempts/:id/section/next', async (req): Promise<AttemptRes> => {
+    const { id } = idZ.parse(req.params);
+    if (!(await hit(req.userId, 'answers'))) throw rateLimited();
+    const b = z.object({ step: z.number().int().min(0).max(100).optional(), answers: z.record(z.string().max(40), z.unknown()).optional() }).parse(req.body ?? {});
+    if (b.answers && JSON.stringify(b.answers).length > ANSWERS_MAX) throw badRequest('Javoblar juda katta');
+    return nextSection(id, req.userId, b);
   });
 
   app.post('/attempts/:id/submit', async (req): Promise<ResultView> => submitAttempt(idZ.parse(req.params).id, req.userId));

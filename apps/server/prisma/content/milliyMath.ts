@@ -236,8 +236,8 @@ export function milliyMathTests(): SeedTest[] {
   const sec = (questions: SeedQuestion[]) => [{ title: 'Test', questions }];
   const tests: SeedTest[] = [
     { exam: 'milliy', subject: 'matematika', kind: 'diagnostic', title: 'Matematika: daraja testi', minutes: 30, sections: sec(build(r, MILLIY_MATH_GENS, 20)) },
-    { exam: 'milliy', subject: 'matematika', kind: 'mock', title: 'Matematika: mock #1', minutes: 120, sections: sec(build(r, MILLIY_MATH_GENS, 40)) },
-    { exam: 'milliy', subject: 'matematika', kind: 'mock', title: 'Matematika: mock #2', minutes: 120, sections: sec(build(r, MILLIY_MATH_GENS, 40)) },
+    { exam: 'milliy', subject: 'matematika', kind: 'mock', title: 'Matematika: mock #1 (qisqa)', minutes: 120, sections: sec(build(r, MILLIY_MATH_GENS, 40)) },
+    { exam: 'milliy', subject: 'matematika', kind: 'mock', title: 'Matematika: mock #2 (qisqa)', minutes: 120, sections: sec(build(r, MILLIY_MATH_GENS, 40)) },
   ];
   for (const g of MILLIY_MATH_GENS) tests.push({ exam: 'milliy', subject: 'matematika', kind: 'practice', title: `Mashq: ${g.topic}`, minutes: 15, topic: g.topic, sections: sec(build(r, MILLIY_MATH_GENS, 10, g.topic)) });
   return tests;

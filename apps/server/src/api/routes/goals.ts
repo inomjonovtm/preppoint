@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { tashkentToday, type CreateGoalsRes, type ExamDateView, type GoalSummary, type PlanRes, type TodayRes } from '@marra/shared';
+import { EXAM_CODES, tashkentToday, type ExamCode, type CreateGoalsRes, type ExamDateView, type GoalSummary, type PlanRes, type TodayRes } from '@marra/shared';
 import { prisma } from '../../db';
 import { createGoals, deleteGoal, updateGoal } from '../../services/goals';
 import { planView, todayView } from '../../services/plans';
@@ -28,7 +28,7 @@ export async function goalRoutes(app: FastifyInstance) {
 
   /** Rasmiy imtihon sanalari (onboarding kalendari uchun) — bugundan keyingilar. */
   app.get('/exam-dates', async (req): Promise<ExamDateView[]> => {
-    const { exam, subject } = z.object({ exam: z.enum(['sat', 'ielts', 'milliy']), subject: z.string().max(40).optional() }).parse(req.query);
+    const { exam, subject } = z.object({ exam: z.enum(EXAM_CODES as [ExamCode, ...ExamCode[]]), subject: z.string().max(40).optional() }).parse(req.query);
     const rows = await prisma.examDate.findMany({
       where: { examCode: exam, date: { gt: tashkentToday() }, ...(subject ? { OR: [{ subjectSlug: null }, { subjectSlug: subject }] } : {}) },
       orderBy: { date: 'asc' },

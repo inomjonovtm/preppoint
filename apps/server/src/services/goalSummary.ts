@@ -10,6 +10,7 @@ export function scoreOf(result: unknown): number | null {
 
 export async function subjectTitleOf(goal: Pick<Goal, 'examCode' | 'subjectSlug' | 'variant'>): Promise<string> {
   if (goal.examCode === 'ielts') return goal.variant === 'general' ? 'IELTS General' : 'IELTS Academic';
+  if (goal.examCode === 'cefr' && (!goal.subjectSlug || goal.subjectSlug === 'ingliz-tili')) return 'CEFR Multilevel';
   if (goal.examCode === 'sat' || !goal.subjectSlug) return EXAMS.find((e) => e.code === goal.examCode)?.title ?? goal.examCode;
   const s = await prisma.subject.findUnique({ where: { examCode_slug: { examCode: goal.examCode, slug: goal.subjectSlug } }, select: { title: true } });
   return s?.title ?? goal.subjectSlug;
@@ -20,13 +21,14 @@ const PREDICT_WINDOW = 6;
 /** Kunlik trend so'nish koeffitsiyenti: uzoq muddatda o'sish ~1/(1−φ) ≈ 33 kunlik trend bilan cheklanadi. */
 const PREDICT_DAMPING = 0.97;
 /** Joriy balldan ortiq (yoki kam) bashorat qilinmaydi. */
-const PREDICT_CAP: Record<ExamCode, number> = { sat: 150, ielts: 1, milliy: 15 };
+const PREDICT_CAP: Record<ExamCode, number> = { sat: 150, ielts: 1, milliy: 15, cefr: 10 };
 
 function clampToScale(exam: ExamCode, v: number): number {
   const s = EXAMS.find((e) => e.code === exam)!.scale;
   const c = Math.min(s.max, Math.max(s.min, v));
   if (exam === 'sat') return Math.min(s.max, Math.max(s.min, Math.round(c / 10) * 10));
   if (exam === 'ielts') return Math.min(s.max, Math.max(s.min, Math.round(c * 2) / 2));
+  if (exam === 'cefr') return Math.round(c);
   return Math.round(c * 10) / 10;
 }
 

@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '../db';
 import { notFound } from '../lib/errors';
 import { log } from '../lib/log';
-import { mediaUrl, onAttemptSubmitted, questionPublic } from './attempts';
+import { mediaUrl, onAttemptSubmitted, questionPublic, transcriptHidden } from './attempts';
 import { isProUser } from './subscription';
 
 /**
@@ -104,7 +104,7 @@ export async function nextReview(userId: string, opts: { exam?: ExamCode; limit?
       box: c.box,
       lapses: c.lapses,
       question: questionPublic(q, i + 1),
-      passage: q.section.passage ? { title: q.section.passage.title, body: q.section.passage.body } : null,
+      passage: q.section.passage && !transcriptHidden(q.section) ? { title: q.section.passage.title, body: q.section.passage.body } : null,
       audioUrl: mediaUrl(q.section.audioMediaId),
     };
   });

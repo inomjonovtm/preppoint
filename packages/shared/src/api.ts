@@ -6,7 +6,7 @@
  */
 
 import type { Lang, Tier, PaidTier } from './constants';
-import type { ExamCode, QuestionType } from './exam';
+import type { CefrLevel, ExamCode, ModuleVariant, QuestionType, Skill, TestFormat } from './exam';
 import type { PlanItemKind } from './planner';
 
 export interface ApiError {
@@ -209,7 +209,11 @@ export interface CreateGoalsReq {
   subjectSlugs?: string[];
   /** IELTS: academic | general */
   variant?: 'academic' | 'general';
-  target: number;
+  /**
+   * Maqsad ball imtihon shkalasida (EXAMS[].scale). CEFR: 0–75 yoki daraja ('B1' | 'B2' | 'C1' — server eng kichik
+   * ballga aylantiradi: 38 / 51 / 65). CEFR da `subjectSlugs` ixtiyoriy (standart — ['ingliz-tili']).
+   */
+  target: number | 'B1' | 'B2' | 'C1';
   examDate: string;
   minutesPerDay: 20 | 40 | 60 | 90;
   studyDays: number[];
@@ -263,6 +267,13 @@ export interface SubjectView {
   slug: string;
   title: string;
   testCount: number;
+  /**
+   * Onboardingda ko'rsatilmaydi (yangi maqsad yaratib bo'lmaydi), lekin mavjud maqsadlar va testlar uchun ro'yxatda
+   * qoladi. Masalan Milliy «Ingliz tili» — chet tili milliy sertifikati CEFR Multilevel: `steerTo: 'cefr'`.
+   */
+  hidden: boolean;
+  /** Yashirin fan o'rniga taklif qilinadigan imtihon (bo'lsa). */
+  steerTo: ExamCode | null;
 }
 export interface TestCard {
   id: string;
@@ -278,7 +289,14 @@ export interface TestCard {
   lastAttemptId: string | null;
   inProgressAttemptId: string | null;
 }
-/** Test yechilayotganda savol — to'g'ri javob va izohsiz. */
+/**
+ * Test yechilayotganda savol — to'g'ri javob va izohsiz.
+ * `options` turiga qarab:
+ *  - single/multi: string[]; matching: { left: string[], right: string[] }; tfng/ynng/short: [];
+ *  - speaking: SpeakingOptions ({ part, prepSec, speakSec, images?, table?, cue? }) + server qo'shadigan
+ *    `imageUrls: string[]` (images media id lari → `/api/media/<id>`). Eski testlarda [] (taymersiz);
+ *  - writing: WritingOptions ({ task: '1' | '1.1' | '1.2' | '2', minWords?, maxWords? }); eski testlarda { task: 1 | 2 }.
+ */
 export interface QuestionPublic {
   id: string;
   n: number;
@@ -292,9 +310,44 @@ export interface SectionPublic {
   id: string;
   title: string;
   minutes: number | null;
+  /** Listening bo'limida (skill = listening yoki transcriptHidden) — har doim null: transkript o'quvchiga berilmaydi. */
   passage: { title: string; body: string } | null;
   audioUrl: string | null;
+  /** Audio necha marta eshittiriladi (IELTS 1, CEFR 2). */
+  audioPlays: number;
+  /** Bosqich raqami (null — bo'lim o'zi alohida bosqich). */
+  stage: number | null;
+  skill: Skill | null;
   questions: QuestionPublic[];
+}
+
+/**
+ * Ketma-ket test (format ≠ standard) bosqichi. Bosqich — bitta taymer ostidagi bo'limlar guruhi: bir xil `stage`
+ * raqamli bo'limlar (masalan CEFR Listening 1–6-qismlar) yoki `stage = null` bo'lsa bitta bo'lim. SAT adaptiv
+ * 2-modulida bosqich 1-modul yopilgach tanlangan variant bo'limlaridan iborat.
+ */
+export interface FlowStep {
+  index: number;
+  stage: number | null;
+  title: string;
+  skill: Skill | null;
+  scoreKey: string | null;
+  minutes: number;
+  questionCount: number;
+  /** Shu bosqichdan keyingi tanaffus (daqiqa). */
+  breakAfter: number;
+  state: 'done' | 'current' | 'locked';
+}
+export interface AttemptFlow {
+  /** `break` — tanaffus: `sections` bo'sh, `breakUntil` gacha kutiladi (yoki POST /section/next bilan o'tkazib yuboriladi). */
+  phase: 'section' | 'break';
+  /** Joriy bosqich indeksi (`steps[step]`). */
+  step: number;
+  stepCount: number;
+  /** Joriy bosqich muddati (ISO). Tanaffusda — tanaffusdan keyingi bosqich muddati. Taymer shunga qarab yuradi. */
+  sectionDeadline: string;
+  breakUntil: string | null;
+  steps: FlowStep[];
 }
 export interface AttemptView {
   status: 'in_progress';
@@ -303,12 +356,25 @@ export interface AttemptView {
   title: string;
   kind: 'diagnostic' | 'mock' | 'practice';
   examCode: ExamCode;
+  format: TestFormat;
+  /** Umumiy yuqori chegara. standard — test taymeri; boshqa formatlarda taymer `flow.sectionDeadline` bo'yicha. */
   deadlineAt: string;
   serverNow: string;
+  /** standard — barcha bo'limlar; boshqa formatlar — faqat joriy bosqich bo'limlari (tanaffusda bo'sh). */
   sections: SectionPublic[];
+  /** standard — null. */
+  flow: AttemptFlow | null;
   answers: Record<string, unknown>;
 }
+/** POST /attempts/:id/section/next — joriy bosqichni yopish (ixtiyoriy: oxirgi javoblar bilan birga). */
+export interface SectionNextReq {
+  /** Yopilayotgan bosqich indeksi (`flow.step`). Berilsa va joriy bosqich boshqa bo'lsa — hech narsa o'zgarmaydi (idempotent). */
+  step?: number;
+  /** Joriy bosqich savollariga javoblar — yopishdan oldin saqlanadi. */
+  answers?: Record<string, unknown>;
+}
 export interface AiReviewView {
+  /** unavailable sababi (`reason`): free | off | no_key | daily | budget. */
   status: 'queued' | 'done' | 'failed' | 'unavailable';
   reason: string | null;
   band: number | null;
@@ -320,6 +386,7 @@ export interface AiReviewView {
 }
 export interface ResultQuestion {
   id: string;
+  sectionId: string;
   n: number;
   type: QuestionType;
   prompt: string;
@@ -330,7 +397,43 @@ export interface ResultQuestion {
   /** Faqat Pro. */
   right?: unknown;
   explanation?: string;
+  /** Savol bo'yicha AI baho (eski IELTS Writing / Speaking). Yaxlit baholanganda null — `ResultView.skillReviews`. */
   ai?: AiReviewView | null;
+}
+
+export type AiRubric = 'ielts_speaking' | 'cefr_speaking' | 'cefr_writing';
+/**
+ * Ko'nikma bo'yicha yaxlit AI baho (bitta imtihonchi kabi): IELTS Speaking (FC, LR, GRA, P — P transkriptdan taxminiy),
+ * CEFR Speaking (bloklar 1.1 / 1.2 / 2 / 3 = 5 / 5 / 5 / 6), CEFR Writing (vazifalar 1.1 / 1.2 / 2 = 5 / 5 / 6).
+ * `band` — IELTS bandi yoki CEFR 0–75 ball.
+ */
+export interface SkillReviewView extends AiReviewView {
+  skill: 'writing' | 'speaking';
+  rubric: AiRubric;
+  /** Mezon / blok / vazifa ballari. */
+  parts: { key: string; label: string; score: number; max: number; feedback: string | null }[];
+  /** CEFR: xom ball va maksimum (Speaking 21, Writing 16), 0–75 ball va daraja. IELTS: null. */
+  raw: number | null;
+  max: number | null;
+  scaled: number | null;
+  level: CefrLevel | null;
+}
+
+/** Natijadagi bo'lim / ko'nikma balli. */
+export interface ScoreSection {
+  key: string;
+  title: string;
+  value: number | null;
+  display: string;
+  /** scored — hisoblangan; pending — AI baholamoqda; not_graded — baholanmadi (AI yo'q / javob yo'q). */
+  status?: 'scored' | 'pending' | 'not_graded';
+  /** Xom ball (SAT da berilmaydi — sinov savollari yashirin). */
+  raw?: number | null;
+  max?: number | null;
+  /** CEFR ko'nikma darajasi. */
+  level?: CefrLevel | null;
+  /** SAT: 2-modul yo'li. */
+  route?: ModuleVariant | null;
 }
 export interface ResultView {
   status: 'submitted';
@@ -340,13 +443,27 @@ export interface ResultView {
   kind: 'diagnostic' | 'mock' | 'practice';
   examCode: ExamCode;
   submittedAt: string;
-  score: { total: number | null; display: string; estimated: boolean; sections: { key: string; title: string; value: number | null; display: string }[] };
+  format: TestFormat;
+  score: {
+    total: number | null;
+    display: string;
+    /** Taxminiy (SAT — rasmiy IRT emas, Milliy — Rasch emas, ko'nikma yetishmasa ham). */
+    estimated: boolean;
+    sections: ScoreSection[];
+    /** CEFR: umumiy daraja va yozuvi («B1 dan past»). */
+    level?: CefrLevel | null;
+    levelLabel?: string | null;
+    /** Izoh: «taxminiy» va h.k. */
+    note?: string | null;
+  };
   grade: string | null;
   target: number | null;
   correctCount: number;
   questionCount: number;
   topics: { topicId: string; title: string; correct: number; total: number }[];
   questions: ResultQuestion[];
+  /** Yaxlit AI baholar (CEFR Writing/Speaking, ketma-ket IELTS Speaking). */
+  skillReviews: SkillReviewView[];
   /** Tekin: to'g'ri javob va izohlar yopiq. */
   proLocked: boolean;
 }

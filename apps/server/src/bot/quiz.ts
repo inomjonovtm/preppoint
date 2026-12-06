@@ -4,7 +4,7 @@ import type { User } from '@prisma/client';
 import { prisma } from '../db';
 import { log } from '../lib/log';
 import { HttpError } from '../lib/errors';
-import { GRACE_MS, getAttempt, onAttemptSubmitted, saveAnswers, startAttempt, submitAttempt } from '../services/attempts';
+import { GRACE_MS, getAttempt, onAttemptSubmitted, saveAnswers, startAttempt, submitAttempt, transcriptHidden } from '../services/attempts';
 import { testScope, todayView } from '../services/plans';
 import { subjectTitleOf } from '../services/goalSummary';
 import { isProUser } from '../services/subscription';
@@ -102,7 +102,8 @@ export function addReviewButton(kb: InlineKeyboard, due: number): InlineKeyboard
 async function sendSectionMaterial(api: Api, chat: Chat, st: QuizState, s: FlatQuestion['section']): Promise<QuizState> {
   if (st.sent.includes(s.id) || (!s.passage && !s.audioMediaId)) return st;
   if (s.audioMediaId) await sendAudioCached(api, chat, s.audioMediaId, s.title);
-  if (s.passage) await sendPassage(api, chat, s.passage);
+  // Listening transkripti o'quvchiga yuborilmaydi
+  if (s.passage && !transcriptHidden(s)) await sendPassage(api, chat, s.passage);
   return { ...st, sent: [...st.sent, s.id] };
 }
 

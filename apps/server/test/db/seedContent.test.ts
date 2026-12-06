@@ -17,7 +17,7 @@ describe("boshlang'ich kontent", () => {
   }, 120_000);
 
   it('SAT mock: Reading & Writing va Math bitta testda, 98 savol', async () => {
-    const t = await prisma.test.findFirstOrThrow({ where: { title: 'SAT mock #1' }, include: { sections: { orderBy: { sort: 'asc' }, include: { _count: { select: { questions: true } } } } } });
+    const t = await prisma.test.findFirstOrThrow({ where: { title: 'SAT mock #1 (qisqa)' }, include: { sections: { orderBy: { sort: 'asc' }, include: { _count: { select: { questions: true } } } } } });
     expect(t.sections.map((s) => s.scoreKey)).toEqual(['rw', 'math']);
     expect(t.sections.reduce((n, s) => n + s._count.questions, 0)).toBe(98);
   });

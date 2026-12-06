@@ -602,8 +602,8 @@ function practice(topic: string, questions: SeedQuestion[]): SeedTest {
 
 const tests: SeedTest[] = [
   { exam: 'sat', subject: 'rw', kind: 'diagnostic', title: 'SAT daraja testi', minutes: 32, sections: [rwSection(diagnostic, 27)] },
-  { exam: 'sat', subject: 'rw', kind: 'mock', title: 'SAT mock #1', minutes: 64, sections: [rwSection(mock1, 54)] },
-  { exam: 'sat', subject: 'rw', kind: 'mock', title: 'SAT mock #2', minutes: 64, sections: [rwSection(mock2, 54)] },
+  { exam: 'sat', subject: 'rw', kind: 'mock', title: 'SAT mock #1 (qisqa)', minutes: 64, sections: [rwSection(mock1, 54)] },
+  { exam: 'sat', subject: 'rw', kind: 'mock', title: 'SAT mock #2 (qisqa)', minutes: 64, sections: [rwSection(mock2, 54)] },
   practice(CS, practiceCS),
   practice(II, practiceII),
   practice(SEC, practiceSEC),

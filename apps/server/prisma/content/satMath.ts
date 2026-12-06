@@ -280,8 +280,8 @@ export function satMathTests(): SeedTest[] {
   const r = rng(20261205);
   const tests: SeedTest[] = [
     { exam: 'sat', subject: 'math', kind: 'diagnostic', title: 'SAT daraja testi', minutes: 35, sections: [mathSection(build(r, SAT_GENS, 22), 35)] },
-    { exam: 'sat', subject: 'math', kind: 'mock', title: 'SAT mock #1', minutes: 70, sections: [mathSection(build(r, SAT_GENS, 44), 70)] },
-    { exam: 'sat', subject: 'math', kind: 'mock', title: 'SAT mock #2', minutes: 70, sections: [mathSection(build(r, SAT_GENS, 44), 70)] },
+    { exam: 'sat', subject: 'math', kind: 'mock', title: 'SAT mock #1 (qisqa)', minutes: 70, sections: [mathSection(build(r, SAT_GENS, 44), 70)] },
+    { exam: 'sat', subject: 'math', kind: 'mock', title: 'SAT mock #2 (qisqa)', minutes: 70, sections: [mathSection(build(r, SAT_GENS, 44), 70)] },
   ];
   for (const g of SAT_GENS) {
     tests.push({ exam: 'sat', subject: 'math', kind: 'practice', title: `Mashq: ${g.topic}`, minutes: 15, topic: g.topic, sections: [{ title: 'Math', scoreKey: 'math', questions: build(r, SAT_GENS, 10, g.topic) }] });

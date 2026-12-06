@@ -90,7 +90,7 @@ export async function adminInsightRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  const segmentZ = z.object({ activeDays: z.number().int().min(1).max(365).optional(), tier: z.enum(['free', 'pro']).optional(), exam: z.enum(['sat', 'ielts', 'milliy']).optional() });
+  const segmentZ = z.object({ activeDays: z.number().int().min(1).max(365).optional(), tier: z.enum(['free', 'pro']).optional(), exam: z.enum(['sat', 'ielts', 'milliy', 'cefr']).optional() });
   const toRow = (b: { id: string; text: string; status: string; scheduledAt: Date; total: number; sent: number; failed: number; segment: unknown; createdBy: string; createdAt: Date }): AdminBroadcast => ({ ...b, segment: (b.segment ?? {}) as Segment, scheduledAt: b.scheduledAt.toISOString(), createdAt: b.createdAt.toISOString() });
 
   app.get('/bot/broadcasts', botGuard, async () => (await prisma.broadcast.findMany({ orderBy: { createdAt: 'desc' }, take: 100 })).map(toRow));

@@ -6,7 +6,7 @@ import { loadTest } from './attempts';
 
 /**
  * Botda test yechish — bazaga va Telegramga bog'liq bo'lmagan qismlar:
- *  - qaysi testlar botga mos (faqat daraja testi va mashq; savollari: single, multi, tfng, ynng, short);
+ *  - qaysi testlar botga mos (faqat «standard» formatli daraja testi va mashq; savollari: single, multi, tfng, ynng, short);
  *  - callback_data kodlash (≤ 64 bayt);
  *  - holat mashinasi (joriy savol, javob berilganlar, «oxiriga yetildi» / «yakunlashni tasdiqlash»);
  *  - Redis'dagi holat (`botquiz:<telegramId>`), qulf (ikki marta bosish) va natija bir marta yuborilishi belgisi.
@@ -32,16 +32,16 @@ export const TRI: Record<'tfng' | 'ynng', { value: string; label: string }[]> = 
 
 export const isBotType = (t: string): boolean => (BOT_TYPES as readonly string[]).includes(t);
 
-/** Test botda yechiladimi: turi va barcha savollari. */
-export function isBotTest(t: { kind: string; sections: { questions: { type: string }[] }[] }): boolean {
+/** Test botda yechiladimi: format (faqat standard — ketma-ket/adaptiv testlar ilovada), turi va barcha savollari. */
+export function isBotTest(t: { kind: string; format?: string | null; sections: { questions: { type: string }[] }[] }): boolean {
   const qs = t.sections.flatMap((s) => s.questions);
-  return (BOT_KINDS as readonly string[]).includes(t.kind) && qs.length > 0 && qs.every((q) => isBotType(q.type));
+  return (t.format ?? 'standard') === 'standard' && (BOT_KINDS as readonly string[]).includes(t.kind) && qs.length > 0 && qs.every((q) => isBotType(q.type));
 }
 
 /** Prisma filtri: botga mos nashr qilingan testlar. */
 export function botTestWhere(scope: Prisma.TestWhereInput): Prisma.TestWhereInput {
   return {
-    AND: [scope, { status: 'published', kind: { in: [...BOT_KINDS] } }],
+    AND: [scope, { status: 'published', format: 'standard', kind: { in: [...BOT_KINDS] } }],
     sections: { some: { questions: { some: {} } }, every: { questions: { every: { type: { in: [...BOT_TYPES] } } } } },
   };
 }

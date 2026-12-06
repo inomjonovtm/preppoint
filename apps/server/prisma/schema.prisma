@@ -263,7 +263,7 @@ model BotContent {
 
 // ───────────────────────── Imtihonlar va test bazasi ─────────────────────────
 
-/// sat | ielts | milliy
+/// sat | ielts | milliy | cefr
 model Exam {
   code     String    @id
   title    String
@@ -281,6 +281,8 @@ model Subject {
   title    String
   sort     Int     @default(0)
   active   Boolean @default(true)
+  /// Onboardingda ko'rsatilmaydi (yangi maqsad yo'q); mavjud maqsad va testlar ishlayveradi. Milliy «Ingliz tili» → CEFR
+  hidden   Boolean @default(false)
 
   exam   Exam    @relation(fields: [examCode], references: [code], onDelete: Cascade)
   topics Topic[]
@@ -319,6 +321,10 @@ model Test {
   topicId    String?  @map("topic_id")
   /// Xom ball → shkala: [{ raw, scaled }] (SAT bo'lim, IELTS L/R). SAT da bo'limlar uchun alohida — TestSection.scoreTable
   scoreTable Json     @default("[]") @map("score_table")
+  /// standard (hozirgi: bitta taymer) | sequential (bosqichlar ketma-ket, o'z taymeri, qaytib bo'lmaydi) | sat_adaptive (+ 2-modul marshruti)
+  format     String   @default("standard")
+  /// { routing?: { math?, rw? }, delivery?: 'paper' | 'computer', stageTitles?: { "<stage>": title } }
+  meta       Json     @default("{}")
   sort       Int      @default(0)
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
@@ -343,6 +349,18 @@ model TestSection {
   scoreTable   Json     @default("[]") @map("score_table")
   audioMediaId String?  @map("audio_media_id")
   passageId    String?  @map("passage_id")
+  /// Bosqich (modul / qism guruhi): bir xil raqamli bo'limlar bitta taymer ostida; null — bo'lim o'zi alohida bosqich
+  stage        Int?
+  /// SAT adaptiv 2-modul varianti: easy | hard (null — oddiy bo'lim)
+  variant      String?
+  /// Audio necha marta eshittiriladi (IELTS 1, CEFR 2)
+  audioPlays   Int      @default(1) @map("audio_plays")
+  /// Shu bo'limdan keyin tanaffus (daqiqa)
+  breakAfter   Int      @default(0) @map("break_after")
+  /// listening | reading | writing | speaking (CEFR, IELTS)
+  skill        String?
+  /// Matn (passage) o'quvchiga berilmaydi — Listening transkripti (skill = listening bo'lsa avtomatik)
+  transcriptHidden Boolean @default(false) @map("transcript_hidden")
 
   test      Test       @relation(fields: [testId], references: [id], onDelete: Cascade)
   passage   Passage?   @relation(fields: [passageId], references: [id], onDelete: SetNull)
@@ -378,6 +396,10 @@ model Question {
   topicId     String? @map("topic_id")
   mediaId     String? @map("media_id")
   points      Int     @default(1)
+  /// false — sinov (pretest) savoli: ballga kirmaydi (SAT), o'quvchiga belgilanmaydi
+  scored      Boolean @default(true)
+  /// Domen yorlig'i (SAT: algebra, craft_structure, …) — blueprint uchun
+  domain      String?
 
   section TestSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   topic   Topic?      @relation(fields: [topicId], references: [id], onDelete: SetNull)
@@ -476,6 +498,8 @@ model Attempt {
   answers     Json      @default("{}")
   /// Natija (ResultView ning saqlanadigan qismi)
   result      Json?
+  /// Ketma-ket test holati (services/examFlow.ts → ExamProgress); standard — null
+  progress    Json?
 
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   test      Test       @relation(fields: [testId], references: [id], onDelete: Cascade)
@@ -489,9 +513,14 @@ model Attempt {
 model AiReview {
   id           String   @id @default(cuid())
   attemptId    String   @map("attempt_id")
+  /// Savol id si; yaxlit baholashda (scope = skill) — «skill:writing» / «skill:speaking»
   questionId   String   @map("question_id")
   /// writing | speaking
   kind         String
+  /// question — bitta savol (eski IELTS); skill — ko'nikma bo'yicha yaxlit (bitta imtihonchi kabi)
+  scope        String   @default("question")
+  /// ielts_speaking | cefr_speaking | cefr_writing (scope = skill)
+  rubric       String?
   /// queued | done | failed | unavailable
   status       String   @default("queued")
   /// unavailable sababi: free | off | daily | budget | no_key

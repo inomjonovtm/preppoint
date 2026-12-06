@@ -141,7 +141,7 @@ const mock1: SeedTest = {
   exam: 'milliy',
   subject: 'ingliz-tili',
   kind: 'mock',
-  title: 'Ingliz tili: mock #1',
+  title: 'Ingliz tili: mock #1 (qisqa)',
   minutes: 100,
   sections: [
     {
@@ -319,7 +319,7 @@ const mock2: SeedTest = {
   exam: 'milliy',
   subject: 'ingliz-tili',
   kind: 'mock',
-  title: 'Ingliz tili: mock #2',
+  title: 'Ingliz tili: mock #2 (qisqa)',
   minutes: 100,
   sections: [
     {

@@ -21,7 +21,7 @@ export async function seedCatalog(db: PrismaClient = prisma): Promise<{ subjects
     for (const [si, s] of exam.subjects.entries()) {
       let sub = await db.subject.findUnique({ where: { examCode_slug: { examCode: exam.code, slug: s.slug } } });
       if (!sub) {
-        sub = await db.subject.create({ data: { examCode: exam.code, slug: s.slug, title: s.title, sort: si } });
+        sub = await db.subject.create({ data: { examCode: exam.code, slug: s.slug, title: s.title, sort: si, hidden: s.hidden ?? false } });
         subjects++;
       }
       const have = new Set((await db.topic.findMany({ where: { subjectId: sub.id }, select: { title: true } })).map((t) => t.title));

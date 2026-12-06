@@ -12,7 +12,7 @@ import { notify } from './notifications';
 export interface Segment {
   activeDays?: number;
   tier?: 'free' | 'pro';
-  exam?: 'sat' | 'ielts' | 'milliy';
+  exam?: 'sat' | 'ielts' | 'milliy' | 'cefr';
 }
 const BATCH = 200;
 

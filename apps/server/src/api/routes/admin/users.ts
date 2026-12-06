@@ -18,7 +18,7 @@ import { orderRow, paymentRow, userInclude, userRef } from './platform';
 const listQuery = z.object({
   q: z.string().trim().max(100).optional(),
   tier: z.enum(['free', 'pro']).optional(),
-  exam: z.enum(['sat', 'ielts', 'milliy']).optional(),
+  exam: z.enum(['sat', 'ielts', 'milliy', 'cefr']).optional(),
   banned: z.enum(['true', 'false']).optional(),
 });
 

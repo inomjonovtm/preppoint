@@ -21,7 +21,7 @@ import { gradeVocab, vocabDecks, vocabNext } from '../../services/vocab';
  */
 
 const id = z.string().min(1).max(40);
-const exam = z.enum(['sat', 'ielts', 'milliy']);
+const exam = z.enum(['sat', 'ielts', 'milliy', 'cefr']);
 /** Javob (savol turiga ko'ra satr, massiv yoki obyekt) — hajmi cheklanadi. */
 const ANSWER_MAX = 10_000;
 const answerZ = z.unknown().refine((v) => v === undefined || JSON.stringify(v).length <= ANSWER_MAX, 'Javob juda katta');

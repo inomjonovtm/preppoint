@@ -437,8 +437,8 @@ const practice: Record<string, SeedQuestion[]> = {
 
 const tests: SeedTest[] = [
   test('diagnostic', 'Ona tili: daraja testi', 30, diagnostic),
-  test('mock', 'Ona tili: mock #1', 120, mock1),
-  test('mock', 'Ona tili: mock #2', 120, mock2),
+  test('mock', 'Ona tili: mock #1 (qisqa)', 120, mock1),
+  test('mock', 'Ona tili: mock #2 (qisqa)', 120, mock2),
   ...[FON, LEK, SOZ, MOR, SIN, TIN, USL, MUM, XX, NAZ].map((t) => test('practice', `Mashq: ${t}`, 15, practice[t], t)),
 ];
 

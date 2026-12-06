@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { addDaysStr, isDayStr, tashkentToday, validTarget, type CreateGoalsRes, type GoalSummary } from '@marra/shared';
+import { EXAM_CODES, addDaysStr, cefrLevelTarget, isDayStr, tashkentToday, validTarget, type CreateGoalsRes, type ExamCode, type GoalSummary } from '@marra/shared';
 import { prisma } from '../db';
-import { badRequest, notFound } from '../lib/errors';
+import { HttpError, badRequest, notFound } from '../lib/errors';
 import { track } from './events';
 import { regeneratePlan } from './plans';
 import { toGoalSummary } from './goalSummary';
@@ -16,11 +16,18 @@ const studyDays = z
   .transform((d) => [...new Set(d)].sort());
 const minutes = z.union([z.literal(20), z.literal(40), z.literal(60), z.literal(90)]);
 
+/** Yashirin fan o'rniga taklif qilinadigan imtihon: chet tili milliy sertifikati — CEFR Multilevel. */
+const STEER: Record<string, ExamCode> = { 'milliy/ingliz-tili': 'cefr' };
+export const steerOf = (exam: string, slug: string): ExamCode | null => STEER[`${exam}/${slug}`] ?? null;
+
+/** CEFR maqsadi daraja bilan berilishi mumkin: B1 → 38, B2 → 51, C1 → 65. */
+const targetZ = z.union([z.number(), z.enum(['B1', 'B2', 'C1']).transform((l) => cefrLevelTarget(l))]);
+
 export const createGoalsZ = z.object({
-  examCode: z.enum(['sat', 'ielts', 'milliy']),
+  examCode: z.enum(EXAM_CODES as [ExamCode, ...ExamCode[]]),
   subjectSlugs: z.array(z.string().min(1).max(40)).min(1).max(10).optional(),
   variant: z.enum(['academic', 'general']).optional(),
-  target: z.number(),
+  target: targetZ,
   examDate: z.string(),
   minutesPerDay: minutes,
   studyDays,
@@ -29,7 +36,7 @@ export const createGoalsZ = z.object({
 });
 
 export const updateGoalZ = z.object({
-  target: z.number().optional(),
+  target: targetZ.optional(),
   examDate: z.string().optional(),
   minutesPerDay: minutes.optional(),
   studyDays: studyDays.optional(),
@@ -48,12 +55,18 @@ export async function createGoals(userId: string, raw: unknown): Promise<CreateG
   if (!validTarget(b.examCode, b.target)) throw badRequest("Maqsad ball imtihon shkalasida emas");
   if (b.baseline.type === 'score' && !validTarget(b.examCode, b.baseline.value)) throw badRequest("Oldingi ball imtihon shkalasida emas");
   let slugs: (string | null)[] = [null];
-  if (b.examCode === 'milliy') {
+  if (b.examCode === 'milliy' || (b.examCode === 'cefr' && b.subjectSlugs?.length)) {
     if (!b.subjectSlugs?.length) throw badRequest('Kamida bitta fan tanlang');
-    const found = await prisma.subject.findMany({ where: { examCode: 'milliy', slug: { in: b.subjectSlugs }, active: true }, select: { slug: true } });
+    const found = await prisma.subject.findMany({ where: { examCode: b.examCode, slug: { in: b.subjectSlugs }, active: true }, select: { slug: true, hidden: true } });
     if (found.length !== new Set(b.subjectSlugs).size) throw badRequest('Fan topilmadi');
+    // yashirin fan (Milliy «Ingliz tili») — yangi maqsad yo'q: CEFR Multilevel tanlansin
+    const hidden = found.find((f) => f.hidden);
+    if (hidden) {
+      const steer = steerOf(b.examCode, hidden.slug);
+      throw new HttpError(400, 'subject_hidden', steer === 'cefr' ? "Chet tili milliy sertifikati — CEFR Multilevel imtihoni. «CEFR Multilevel» ni tanlang" : 'Bu fan uchun yangi maqsad yaratilmaydi', { slug: hidden.slug, steerTo: steer });
+    }
     slugs = [...new Set(b.subjectSlugs)];
-  }
+  } else if (b.examCode === 'cefr') slugs = ['ingliz-tili'];
   if (b.examCode === 'ielts' && !b.variant) throw badRequest('IELTS turi: Academic yoki General');
   const created = [];
   for (const slug of slugs) {

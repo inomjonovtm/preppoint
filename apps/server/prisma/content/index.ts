@@ -65,7 +65,14 @@ export async function seedContent(db: PrismaClient, tests: SeedTest[]): Promise<
       minutes: s.minutes ?? null,
       scoreKey: s.scoreKey ?? null,
       scoreTable: s.scoreTable ?? [],
-      ...(s.passage ? { passage: { create: s.passage } } : {}),
+      stage: s.stage ?? null,
+      variant: s.variant ?? null,
+      skill: s.skill ?? null,
+      audioPlays: s.audioPlays ?? 1,
+      breakAfter: s.breakAfter ?? 0,
+      // Listening transkripti — bo'lim matni sifatida, o'quvchidan yashirin (TTS shundan audio yasaydi)
+      transcriptHidden: !!s.transcript,
+      ...(s.transcript ? { passage: { create: { title: s.title, body: s.transcript } } } : s.passage ? { passage: { create: s.passage } } : {}),
       questions: {
         create: s.questions.map((q, qi) => ({
           sort: qi,
@@ -75,6 +82,8 @@ export async function seedContent(db: PrismaClient, tests: SeedTest[]): Promise<
           correct: (q.correct ?? 'null') as Prisma.InputJsonValue,
           explanation: q.explanation,
           points: q.points ?? 1,
+          scored: q.scored ?? true,
+          domain: q.domain ?? null,
           topicId: topicId(q.topic ?? t.topic),
         })),
       },
@@ -89,6 +98,8 @@ export async function seedContent(db: PrismaClient, tests: SeedTest[]): Promise<
         variant: t.variant ?? null,
         topicId: t.kind === 'practice' ? topicId(t.topic) : null,
         scoreTable: t.scoreTable ?? [],
+        format: t.format ?? 'standard',
+        meta: (t.meta ?? {}) as Prisma.InputJsonValue,
         status: t.draft ? 'draft' : 'published',
         sort: ti,
         sections: { create: sections },
