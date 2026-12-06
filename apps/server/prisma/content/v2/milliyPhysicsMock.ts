@@ -232,21 +232,21 @@ const mock1: SeedQuestion[] = [
   mc(
     T.est,
     1,
-    "4 nC nuqtaviy zaryaddan 20 sm masofadagi elektr maydon kuchlanganligini toping ($k = 9\\cdot10^{9}$ N·m²/C²).",
-    ['900 N/C', '180 N/C', '450 N/C', '1800 N/C'],
-    "Nuqtaviy zaryad maydoni: $E = k\\frac{q}{r^2} = 9\\cdot10^{9} \\cdot \\frac{4\\cdot10^{-9}}{0{,}2^2} = \\frac{36}{0{,}04} = 900$ N/C. 180 N/C masofa kvadratga ko'tarilmaganda chiqadi.",
+    "4 nKl nuqtaviy zaryaddan 20 sm masofadagi elektr maydon kuchlanganligini toping ($k = 9\\cdot10^{9}$ N·m²/Kl²).",
+    ['900 N/Kl', '180 N/Kl', '450 N/Kl', '1800 N/Kl'],
+    "Nuqtaviy zaryad maydoni: $E = k\\frac{q}{r^2} = 9\\cdot10^{9} \\cdot \\frac{4\\cdot10^{-9}}{0{,}2^2} = \\frac{36}{0{,}04} = 900$ N/Kl. 180 N/Kl masofa kvadratga ko'tarilmaganda chiqadi.",
   ),
   mc(
     T.tok,
     1,
-    "Qarshiliklari 6 Ω va 3 Ω bo'lgan ikki rezistor parallel ulangan. Ularning umumiy qarshiligini toping.",
-    ['2 Ω', '9 Ω', '4,5 Ω', '0,5 Ω'],
-    "Parallel ulanishda $\\frac{1}{R} = \\frac{1}{R_1} + \\frac{1}{R_2} = \\frac{1}{6} + \\frac{1}{3} = \\frac{1}{2}$, demak $R = 2$ Ω. Yoki $R = \\frac{R_1 R_2}{R_1 + R_2} = \\frac{18}{9} = 2$ Ω. 9 Ω — ketma-ket ulanish uchun javob.",
+    "Qarshiliklari 6 Om va 3 Om bo'lgan ikki rezistor parallel ulangan. Ularning umumiy qarshiligini toping.",
+    ['2 Om', '9 Om', '4,5 Om', '0,5 Om'],
+    "Parallel ulanishda $\\frac{1}{R} = \\frac{1}{R_1} + \\frac{1}{R_2} = \\frac{1}{6} + \\frac{1}{3} = \\frac{1}{2}$, demak $R = 2$ Om. Yoki $R = \\frac{R_1 R_2}{R_1 + R_2} = \\frac{18}{9} = 2$ Om. 9 Om — ketma-ket ulanish uchun javob.",
   ),
   mc(
     T.tok,
     2,
-    "EYK 12 V, ichki qarshiligi 1 Ω bo'lgan tok manbaiga 5 Ω qarshilikli rezistor ulangan. Rezistordagi kuchlanishni toping.",
+    "EYK 12 V, ichki qarshiligi 1 Om bo'lgan tok manbaiga 5 Om qarshilikli rezistor ulangan. Rezistordagi kuchlanishni toping.",
     ['10 V', '12 V', '2 V', '11 V'],
     "To'la zanjir uchun Om qonuni: $I = \\frac{\\mathcal{E}}{R + r} = \\frac{12}{5 + 1} = 2$ A. Tashqi qarshilikdagi kuchlanish $U = IR = 2 \\cdot 5 = 10$ V. 2 V — bu manba ichidagi kuchlanish tushuvi.",
   ),
@@ -260,7 +260,7 @@ const mock1: SeedQuestion[] = [
   mc(
     T.mag,
     1,
-    "Uzunligi 20 sm bo'lgan to'g'ri o'tkazgichdan 4 A tok o'tmoqda. O'tkazgich induksiyasi 0,5 T bo'lgan bir jinsli magnit maydonida induksiya chiziqlariga 30° burchak ostida joylashgan. O'tkazgichga ta'sir qiluvchi Amper kuchini toping.",
+    "Uzunligi 20 sm bo'lgan to'g'ri o'tkazgichdan 4 A tok o'tmoqda. O'tkazgich induksiyasi 0,5 Tl bo'lgan bir jinsli magnit maydonida induksiya chiziqlariga 30° burchak ostida joylashgan. O'tkazgichga ta'sir qiluvchi Amper kuchini toping.",
     ['0,2 N', '0,4 N', '0,35 N', '0,1 N'],
     "Amper kuchi $F = BIl\\sin\\alpha = 0{,}5 \\cdot 4 \\cdot 0{,}2 \\cdot \\sin 30^\\circ = 0{,}4 \\cdot 0{,}5 = 0{,}2$ N. 0,4 N — $\\sin\\alpha$ hisobga olinmaganda, 0,35 N esa sinus o'rniga kosinus olinganda chiqadi.",
   ),
@@ -274,14 +274,14 @@ const mock1: SeedQuestion[] = [
   mc(
     T.mag,
     1,
-    "50 o'ramli g'altakni kesib o'tuvchi magnit oqimi 0,3 s davomida 0,8 Wb dan 0,2 Wb gacha tekis kamaydi. G'altakda hosil bo'lgan induksiya EYK ini toping.",
+    "50 o'ramli g'altakni kesib o'tuvchi magnit oqimi 0,3 s davomida 0,8 Vb dan 0,2 Vb gacha tekis kamaydi. G'altakda hosil bo'lgan induksiya EYK ini toping.",
     ['100 V', '2 V', '9 V', '50 V'],
     "Faradeyning elektromagnit induksiya qonuni: $|\\mathcal{E}| = N\\frac{|\\Delta\\Phi|}{\\Delta t} = 50 \\cdot \\frac{0{,}8 - 0{,}2}{0{,}3} = 50 \\cdot 2 = 100$ V. 2 V — o'ramlar soni hisobga olinmaganda chiqadi.",
   ),
   mc(
     T.teb,
     3,
-    "Ideal transformatorning birlamchi chulg'amida 1000 o'ram, ikkilamchi chulg'amida 200 o'ram bor. Birlamchi chulg'am 220 V kuchlanishli tarmoqqa ulangan, ikkilamchi chulg'amga 11 Ω qarshilikli iste'molchi ulangan. Birlamchi chulg'amdagi tok kuchini toping.",
+    "Ideal transformatorning birlamchi chulg'amida 1000 o'ram, ikkilamchi chulg'amida 200 o'ram bor. Birlamchi chulg'am 220 V kuchlanishli tarmoqqa ulangan, ikkilamchi chulg'amga 11 Om qarshilikli iste'molchi ulangan. Birlamchi chulg'amdagi tok kuchini toping.",
     ['0,8 A', '4 A', '20 A', '0,16 A'],
     "Ikkilamchi kuchlanish $U_2 = U_1 \\frac{N_2}{N_1} = 220 \\cdot \\frac{200}{1000} = 44$ V, tok $I_2 = \\frac{44}{11} = 4$ A. Ideal transformatorda quvvatlar teng: $U_1 I_1 = U_2 I_2$, demak $I_1 = \\frac{44 \\cdot 4}{220} = 0{,}8$ A. 20 A — transformatsiya koeffitsiyentini teskari qo'llash xatosi.",
   ),
@@ -453,11 +453,11 @@ const mock1: SeedQuestion[] = [
   ...ab(
     T.tok,
     2,
-    "EYK 30 V, ichki qarshiligi 2 Ω bo'lgan manbaga quyidagi zanjir ulangan: o'zaro parallel ulangan $R_1 = 6$ Ω va $R_2 = 12$ Ω rezistorlar bilan ketma-ket $R_3 = 4$ Ω rezistor ulangan.",
+    "EYK 30 V, ichki qarshiligi 2 Om bo'lgan manbaga quyidagi zanjir ulangan: o'zaro parallel ulangan $R_1 = 6$ Om va $R_2 = 12$ Om rezistorlar bilan ketma-ket $R_3 = 4$ Om rezistor ulangan.",
     {
       q: "Manbadan o'tayotgan tok kuchini toping (A da).",
       ans: '3',
-      exp: "Parallel qism qarshiligi $R_{12} = \\frac{6 \\cdot 12}{6 + 12} = 4$ Ω, tashqi zanjir qarshiligi $R = 4 + 4 = 8$ Ω. To'la zanjir uchun Om qonuni: $I = \\frac{\\mathcal{E}}{R + r} = \\frac{30}{8 + 2} = 3$ A.",
+      exp: "Parallel qism qarshiligi $R_{12} = \\frac{6 \\cdot 12}{6 + 12} = 4$ Om, tashqi zanjir qarshiligi $R = 4 + 4 = 8$ Om. To'la zanjir uchun Om qonuni: $I = \\frac{\\mathcal{E}}{R + r} = \\frac{30}{8 + 2} = 3$ A.",
     },
     {
       q: "$R_2$ rezistorda ajralayotgan quvvatni toping (Vt da).",
@@ -469,7 +469,7 @@ const mock1: SeedQuestion[] = [
   ...ab(
     T.mag,
     2,
-    "Gorizontal parallel relslar orasidagi masofa 0,5 m. Relslar ustida o'tkazgich sterjen 10 m/s o'zgarmas tezlik bilan sirpanmoqda. Relslar tekisligiga perpendikulyar magnit maydon induksiyasi 0,4 T. Relslar uchlari 0,5 Ω qarshilikli rezistor bilan tutashtirilgan; sterjen va relslar qarshiligini, ishqalanishni hisobga olmang.",
+    "Gorizontal parallel relslar orasidagi masofa 0,5 m. Relslar ustida o'tkazgich sterjen 10 m/s o'zgarmas tezlik bilan sirpanmoqda. Relslar tekisligiga perpendikulyar magnit maydon induksiyasi 0,4 Tl. Relslar uchlari 0,5 Om qarshilikli rezistor bilan tutashtirilgan; sterjen va relslar qarshiligini, ishqalanishni hisobga olmang.",
     {
       q: 'Sterjenda hosil bo\'ladigan induksiya EYK ini toping (V da).',
       ans: '2',
@@ -602,7 +602,7 @@ const mock2: SeedQuestion[] = [
   mc(
     T.teb,
     1,
-    "Havoda tovush tezligi 340 m/s. Chastotasi 680 Hz bo'lgan tovush to'lqinining uzunligini toping.",
+    "Havoda tovush tezligi 340 m/s. Chastotasi 680 Gs bo'lgan tovush to'lqinining uzunligini toping.",
     ['0,5 m', '2 m', '1 m', '0,25 m'],
     "To'lqin uzunligi $\\lambda = \\frac{v}{\\nu} = \\frac{340}{680} = 0{,}5$ m. 2 m — formula teskari ($\\frac{\\nu}{v}$) qo'llanganda chiqadi.",
   ),
@@ -648,7 +648,7 @@ const mock2: SeedQuestion[] = [
   mc(
     T.est,
     1,
-    "2 mkC va 5 mkC nuqtaviy zaryadlar vakuumda bir-biridan 30 sm masofada joylashgan. Ularning o'zaro ta'sir kuchini toping ($k = 9\\cdot10^{9}$ N·m²/C²).",
+    "2 mkKl va 5 mkKl nuqtaviy zaryadlar vakuumda bir-biridan 30 sm masofada joylashgan. Ularning o'zaro ta'sir kuchini toping ($k = 9\\cdot10^{9}$ N·m²/Kl²).",
     ['1 N', '0,3 N', '10 N', '3 N'],
     "Kulon qonuni: $F = k\\frac{q_1 q_2}{r^2} = 9\\cdot10^{9} \\cdot \\frac{2\\cdot10^{-6} \\cdot 5\\cdot10^{-6}}{0{,}3^2} = \\frac{0{,}09}{0{,}09} = 1$ N. 0,3 N masofa kvadratga ko'tarilmaganda chiqadi.",
   ),
@@ -664,26 +664,26 @@ const mock2: SeedQuestion[] = [
     3,
     "Sig'imlari 3 mkF va 6 mkF bo'lgan ikki kondensator ketma-ket ulanib, 12 V kuchlanishli manbaga ulandi. 3 mkF li kondensatordagi kuchlanishni toping.",
     ['8 V', '4 V', '6 V', '12 V'],
-    "Ketma-ket ulanishda umumiy sig'im $C = \\frac{3 \\cdot 6}{3 + 6} = 2$ mkF, har bir kondensatordagi zaryad bir xil: $q = CU = 2 \\cdot 12 = 24$ mkC. 3 mkF li kondensatordagi kuchlanish $U_1 = \\frac{q}{C_1} = \\frac{24}{3} = 8$ V (ikkinchisida 4 V). Kichik sig'imli kondensatorga kattaroq kuchlanish to'g'ri keladi.",
+    "Ketma-ket ulanishda umumiy sig'im $C = \\frac{3 \\cdot 6}{3 + 6} = 2$ mkF, har bir kondensatordagi zaryad bir xil: $q = CU = 2 \\cdot 12 = 24$ mkKl. 3 mkF li kondensatordagi kuchlanish $U_1 = \\frac{q}{C_1} = \\frac{24}{3} = 8$ V (ikkinchisida 4 V). Kichik sig'imli kondensatorga kattaroq kuchlanish to'g'ri keladi.",
   ),
   mc(
     T.tok,
     1,
-    "Uzunligi 100 m, ko'ndalang kesim yuzi 1 mm² bo'lgan mis simning qarshiligini toping (misning solishtirma qarshiligi $1{,}7\\cdot10^{-8}$ Ω·m).",
-    ['1,7 Ω', '0,17 Ω', '17 Ω', '$1{,}7\\cdot10^{-6}$ Ω'],
-    "O'tkazgich qarshiligi $R = \\rho\\frac{l}{S}$, bunda $S = 1$ mm² $= 10^{-6}$ m². $R = 1{,}7\\cdot10^{-8} \\cdot \\frac{100}{10^{-6}} = 1{,}7$ Ω. $1{,}7\\cdot10^{-6}$ Ω yuzani m² ga o'tkazmaslik xatosidan kelib chiqadi.",
+    "Uzunligi 100 m, ko'ndalang kesim yuzi 1 mm² bo'lgan mis simning qarshiligini toping (misning solishtirma qarshiligi $1{,}7\\cdot10^{-8}$ Om·m).",
+    ['1,7 Om', '0,17 Om', '17 Om', '$1{,}7\\cdot10^{-6}$ Om'],
+    "O'tkazgich qarshiligi $R = \\rho\\frac{l}{S}$, bunda $S = 1$ mm² $= 10^{-6}$ m². $R = 1{,}7\\cdot10^{-8} \\cdot \\frac{100}{10^{-6}} = 1{,}7$ Om. $1{,}7\\cdot10^{-6}$ Om yuzani m² ga o'tkazmaslik xatosidan kelib chiqadi.",
   ),
   mc(
     T.tok,
     2,
     "220 V, 100 Vt deb yozilgan cho'g'lanma lampa 110 V kuchlanishli tarmoqqa ulandi. Lampaning qarshiligi o'zgarmaydi deb hisoblab, uning iste'mol qiladigan quvvatini toping.",
     ['25 Vt', '50 Vt', '100 Vt', '12,5 Vt'],
-    "Lampaning qarshiligi $R = \\frac{U_n^2}{P_n} = \\frac{220^2}{100} = 484$ Ω. 110 V da quvvat $P = \\frac{U^2}{R} = \\frac{110^2}{484} = 25$ Vt. Kuchlanish 2 marta kamayganda quvvat $2^2 = 4$ marta kamayadi, 2 marta emas.",
+    "Lampaning qarshiligi $R = \\frac{U_n^2}{P_n} = \\frac{220^2}{100} = 484$ Om. 110 V da quvvat $P = \\frac{U^2}{R} = \\frac{110^2}{484} = 25$ Vt. Kuchlanish 2 marta kamayganda quvvat $2^2 = 4$ marta kamayadi, 2 marta emas.",
   ),
   mc(
     T.tok,
     2,
-    "Mis kuporosi eritmasidan 16 min 40 s davomida 2 A tok o'tkazildi. Katodda qancha mis ajralib chiqadi? (misning elektrokimyoviy ekvivalenti $3{,}3\\cdot10^{-7}$ kg/C)",
+    "Mis kuporosi eritmasidan 16 min 40 s davomida 2 A tok o'tkazildi. Katodda qancha mis ajralib chiqadi? (misning elektrokimyoviy ekvivalenti $3{,}3\\cdot10^{-7}$ kg/Kl)",
     ['0,66 g', '0,33 g', '660 g', '1,32 g'],
     "Faradeyning elektroliz qonuni: $m = kIt$, bunda $t = 16 \\cdot 60 + 40 = 1000$ s. $m = 3{,}3\\cdot10^{-7} \\cdot 2 \\cdot 1000 = 6{,}6\\cdot10^{-4}$ kg = 0,66 g. 660 g — kilogrammdan grammga o'tkazishdagi xato.",
   ),
@@ -697,21 +697,21 @@ const mock2: SeedQuestion[] = [
   mc(
     T.mag,
     1,
-    "Proton ($q = 1{,}6\\cdot10^{-19}$ C) induksiyasi 0,5 T bo'lgan bir jinsli magnit maydoniga induksiya chiziqlariga perpendikulyar ravishda $2\\cdot10^{6}$ m/s tezlik bilan uchib kirdi. Protonga ta'sir qiluvchi Lorens kuchini toping.",
+    "Proton ($q = 1{,}6\\cdot10^{-19}$ Kl) induksiyasi 0,5 Tl bo'lgan bir jinsli magnit maydoniga induksiya chiziqlariga perpendikulyar ravishda $2\\cdot10^{6}$ m/s tezlik bilan uchib kirdi. Protonga ta'sir qiluvchi Lorens kuchini toping.",
     ['$1{,}6\\cdot10^{-13}$ N', '$3{,}2\\cdot10^{-13}$ N', '$6{,}4\\cdot10^{-13}$ N', '$8\\cdot10^{-13}$ N'],
     "Lorens kuchi $F = qvB\\sin\\alpha$, bunda $\\alpha = 90^\\circ$: $F = 1{,}6\\cdot10^{-19} \\cdot 2\\cdot10^{6} \\cdot 0{,}5 = 1{,}6\\cdot10^{-13}$ N. $3{,}2\\cdot10^{-13}$ N induksiya hisobga olinmaganda chiqadi.",
   ),
   mc(
     T.mag,
     2,
-    "Induktivligi 0,2 H bo'lgan g'altakdagi tok kuchi 0,1 s davomida 5 A dan 1 A gacha tekis kamaydi. G'altakda hosil bo'lgan o'zinduksiya EYK ini toping.",
+    "Induktivligi 0,2 Gn bo'lgan g'altakdagi tok kuchi 0,1 s davomida 5 A dan 1 A gacha tekis kamaydi. G'altakda hosil bo'lgan o'zinduksiya EYK ini toping.",
     ['8 V', '2 V', '12 V', '0,08 V'],
     "O'zinduksiya EYK i $|\\mathcal{E}| = L\\frac{|\\Delta I|}{\\Delta t} = 0{,}2 \\cdot \\frac{5 - 1}{0{,}1} = 8$ V. 12 V tok qiymatlarini qo'shish (6 A) xatosidan, 2 V esa faqat oxirgi qiymat (1 A) olinganda chiqadi.",
   ),
   mc(
     T.teb,
     3,
-    "Tebranish konturi induktivligi 0,1 H bo'lgan g'altak va sig'imi 10 mkF bo'lgan kondensatordan iborat. Kondensator zaryadining amplitudasi $2\\cdot10^{-4}$ C. Konturdagi tok kuchining amplitudasini toping (qarshilik yo'q).",
+    "Tebranish konturi induktivligi 0,1 Gn bo'lgan g'altak va sig'imi 10 mkF bo'lgan kondensatordan iborat. Kondensator zaryadining amplitudasi $2\\cdot10^{-4}$ Kl. Konturdagi tok kuchining amplitudasini toping (qarshilik yo'q).",
     ['0,2 A', '200 A', '0,02 A', '2 A'],
     "Energiyaning saqlanishi: $\\frac{q_m^2}{2C} = \\frac{LI_m^2}{2}$, demak $I_m = \\frac{q_m}{\\sqrt{LC}}$. $\\sqrt{LC} = \\sqrt{0{,}1 \\cdot 10^{-5}} = 10^{-3}$ s, shuning uchun $I_m = \\frac{2\\cdot10^{-4}}{10^{-3}} = 0{,}2$ A (siklik chastota $\\omega = 1000$ rad/s). 200 A ildiz olinmaganda chiqadi.",
   ),
@@ -886,9 +886,9 @@ const mock2: SeedQuestion[] = [
     1,
     "Sig'imi 10 mkF bo'lgan kondensator 200 V kuchlanishgacha zaryadlanib, manbadan uzildi. So'ng u sig'imi 30 mkF bo'lgan zaryadsiz kondensatorga parallel ulandi.",
     {
-      q: "Birinchi kondensatorning dastlabki zaryadini toping (mC da).",
+      q: "Birinchi kondensatorning dastlabki zaryadini toping (mKl da).",
       ans: '2',
-      exp: "Kondensator zaryadi sig'im va kuchlanish ko'paytmasiga teng: $q = CU$. Sig'imni faradga o'tkazamiz: 10 mkF $= 10^{-5}$ F. $q = 10^{-5} \\cdot 200 = 2\\cdot10^{-3}$ C, ya'ni 2 mC.",
+      exp: "Kondensator zaryadi sig'im va kuchlanish ko'paytmasiga teng: $q = CU$. Sig'imni faradga o'tkazamiz: 10 mkF $= 10^{-5}$ F. $q = 10^{-5} \\cdot 200 = 2\\cdot10^{-3}$ Kl, ya'ni 2 mKl.",
     },
     {
       q: 'Ulangandan keyin kondensatorlardagi kuchlanishni toping (V da).',
@@ -900,7 +900,7 @@ const mock2: SeedQuestion[] = [
   ...ab(
     T.mag,
     2,
-    "Massasi 20 g, uzunligi 0,5 m bo'lgan to'g'ri o'tkazgich ikkita vertikal yengil ipga gorizontal osilgan. O'tkazgich induksiyasi 0,4 T bo'lgan, gorizontal yo'nalgan va o'tkazgichga perpendikulyar bir jinsli magnit maydonida joylashgan. g = 10 m/s².",
+    "Massasi 20 g, uzunligi 0,5 m bo'lgan to'g'ri o'tkazgich ikkita vertikal yengil ipga gorizontal osilgan. O'tkazgich induksiyasi 0,4 Tl bo'lgan, gorizontal yo'nalgan va o'tkazgichga perpendikulyar bir jinsli magnit maydonida joylashgan. g = 10 m/s².",
     {
       q: "O'tkazgichdan qanday tok o'tkazilganda iplarning taranglik kuchi nolga teng bo'ladi? (A da)",
       ans: '1',
@@ -948,7 +948,7 @@ const mock2: SeedQuestion[] = [
   ...ab(
     T.atom,
     2,
-    "Metall sirtiga to'lqin uzunligi 330 nm bo'lgan ultrabinafsha nurlar tushmoqda. Metalldan elektronlarning chiqish ishi 2,5 eV. ($h = 6{,}6\\cdot10^{-34}$ J·s, $c = 3\\cdot10^{8}$ m/s, $e = 1{,}6\\cdot10^{-19}$ C)",
+    "Metall sirtiga to'lqin uzunligi 330 nm bo'lgan ultrabinafsha nurlar tushmoqda. Metalldan elektronlarning chiqish ishi 2,5 eV. ($h = 6{,}6\\cdot10^{-34}$ J·s, $c = 3\\cdot10^{8}$ m/s, $e = 1{,}6\\cdot10^{-19}$ Kl)",
     {
       q: 'Tushayotgan foton energiyasini toping (eV da).',
       ans: '3.75',

@@ -46,7 +46,7 @@ export interface NumDraft {
   wrong: V[];
   /** Mustaqil tekshiruv natijasi (javob boshqa usul bilan tasdiqlangan). */
   verify: boolean;
-  /** Variant ko'rinishi (standart: butun yoki \frac). */
+  /** Variant ko'rinishi (standart: butun yoki \\frac). */
   fmt?: (v: number) => string;
   /** Chalg'ituvchi yetmasa to'ldirish qadami. */
   step?: number;
@@ -95,12 +95,12 @@ export const dec = (v: number) => {
   const s = (Math.round(v * 10000) / 10000).toString();
   return s === '-0' ? '0' : s;
 };
-/** LaTeX: butun, \frac{p}{q} yoki o'nli (qavssiz, $ siz). */
+/** LaTeX: butun, \\frac{p}{q} yoki o'nli (qavssiz, $ siz). */
 export function tex(v: number): string {
   const f = toFrac(v);
   if (!f) return dec(v);
   const [p, q] = f;
-  if (q === 1) return String(p);
+  if (q === 1) return Math.abs(p) >= 10000 ? bigTex(p) : String(p);
   return `${p < 0 ? '-' : ''}\\frac{${Math.abs(p)}}{${q}}`;
 }
 /** Oddiy matn: «3/4» yoki «12». */
@@ -249,7 +249,8 @@ export function draw(t: Tpl, r: Rng, mode: Mode, scored = true): Pending {
   if (!t.modes.includes(mode)) mode = t.modes[0];
   for (let i = 0; i < 60; i++) {
     const draft = t.make(r, mode);
-    if (SEEN.has(draft.prompt)) continue;
+    if (!draft.prompt || SEEN.has(draft.prompt)) continue;
+    if (mode === 'spr' && (draft.kind !== 'num' || typeof draft.ans !== 'number')) continue;
     // MC son variantlari: to'g'ri javobdan farqli chalg'ituvchi yetarli bo'lishi kerak
     SEEN.add(draft.prompt);
     return { tpl: t, mode, draft, scored };
@@ -270,10 +271,12 @@ function numCandidates(d: NumDraft): { ans: number; cands: V[] } {
   const ans = valOf(d.ans);
   const intAns = Number.isInteger(ans) && !d.keepFrac;
   const cands: V[] = [];
-  for (const w of d.wrong) {
+  for (const w0 of d.wrong) {
+    // javob butun bo'lsa, kasr chiqqan xato natija yaxlitlanadi (o'quvchi kalkulyator natijasini yaxlitlagandek)
+    const w: V = intAns && typeof w0 === 'number' && Number.isFinite(w0) && !Number.isInteger(w0) ? Math.round(w0) : w0;
     const v = valOf(w);
     if (!Number.isFinite(v) || eq(v, ans)) continue;
-    if (intAns && typeof w === 'number' && !Number.isInteger(v)) continue;
+    if (intAns && typeof w === 'number' && Math.abs(v) > 50 * Math.max(10, Math.abs(ans))) continue;
     if (cands.some((c) => eq(valOf(c), v))) continue;
     if (typeof w !== 'number' && cands.some((c) => typeof c !== 'number' && c.t === w.t)) continue;
     cands.push(w);
@@ -320,7 +323,8 @@ function finalize(p: Pending, target: number): SeedQuestion {
     const above = cands.filter((c) => valOf(c) > ans);
     const pickB = below.slice(0, target);
     const pickA = above.slice(0, 3 - target);
-    const step = d.step ?? (Number.isInteger(ans) ? 1 : 1 / (toFrac(ans)?.[1] ?? 10));
+    const a = Math.abs(ans);
+    const step = d.step ?? (Number.isInteger(ans) ? (a < 20 ? 1 : a < 60 ? 2 : a < 200 ? 5 : a < 1000 ? 10 : 100) : 1 / (toFrac(ans)?.[1] ?? 10));
     const used = [ans, ...cands.map(valOf)];
     let k = 1;
     while (pickB.length < target) {
