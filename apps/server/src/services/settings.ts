@@ -152,6 +152,8 @@ export async function updateSettings(values: Record<string, Value | null>): Prom
       if (def.type === 'json' && !validJson(key, s)) throw badRequest(`${def.label}: JSON noto'g'ri`);
       if ((key === 'bot.reminderDefault' || key === 'bot.dailyTime') && !/^([01]\d|2[0-3]):[0-5]\d$/.test(s)) throw badRequest(`${def.label}: HH:MM ko'rinishida (masalan 19:00)`);
       if (key === 'bot.dailyChannel' && s && !/^(@[A-Za-z][A-Za-z0-9_]{3,31}|-100\d{5,15})$/.test(s)) throw badRequest(`${def.label}: @kanal_nomi yoki -100… raqamli id`);
+      // murojaatlar chati: guruh (-…, superguruh -100…), shaxsiy chat (musbat id) yoki ochiq guruh @username
+      if (key === 'bot.supportChatId' && s && !/^(@[A-Za-z][A-Za-z0-9_]{3,31}|-?\d{5,16})$/.test(s)) throw badRequest(`${def.label}: -100… / -… raqamli id yoki @guruh_nomi`);
       if (key === 'bot.token' &&!/^\d{5,}:[A-Za-z0-9_-]{30,}$/.test(s)) throw badRequest(`${def.label}: token formati noto'g'ri (123456:ABC...)`);
       val = s;
     }

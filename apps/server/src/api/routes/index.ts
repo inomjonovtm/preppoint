@@ -7,12 +7,15 @@ import { adminRoutes as admin } from './admin';
 import { goalRoutes } from './goals';
 import { mediaRoutes, testRoutes } from './tests';
 import { learnRoutes } from './learn';
+import { supportRoutes } from './support';
+import { centerRoutes } from './centers';
+import { speakingRoutes } from './speaking';
 
 type RouteModule = (app: FastifyInstance) => Promise<void>;
 
 /** Kirishsiz yo'llar: sozlamalar, Telegram orqali kirish, to'lov tizimlari webhook'lari. */
 export const openRoutes: RouteModule[] = [publicRoutes, payRoutes, mediaRoutes];
 /** Foydalanuvchi tokeni talab qilinadigan yo'llar. */
-export const userRoutes: RouteModule[] = [meRoutes, premiumRoutes, goalRoutes, testRoutes, learnRoutes];
+export const userRoutes: RouteModule[] = [meRoutes, premiumRoutes, goalRoutes, testRoutes, learnRoutes, supportRoutes, centerRoutes, speakingRoutes];
 /** `/api/admin` — admin panel. */
 export const adminRoutes: RouteModule | null = admin;

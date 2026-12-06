@@ -66,4 +66,10 @@ export const RATE_LIMITS = {
   report: [20, 3600],
   /** AI ustoz so'rovi (kunlik limit alohida — ai.tutorDailyLimit). */
   tutor: [10, 60],
+  /** AI Speaking imtihoni: boshlash va javob yuklash (kunlik limit alohida — ai.speakingPerDay). */
+  speaking: [60, 3600],
+  /** «Bog'lanish» — murojaat xabari (ilovadan). */
+  support: [30, 3600],
+  /** O'quv markaziga a'zolik so'rovi. */
+  centerJoin: [10, 3600],
 } as const satisfies Record<string, readonly [number, number]>;

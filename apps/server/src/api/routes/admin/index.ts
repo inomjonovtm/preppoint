@@ -17,6 +17,8 @@ import { adminContentRoutes } from './content';
 import { adminPlatformRoutes } from './platform';
 import { adminInsightRoutes } from './insights';
 import { adminQualityRoutes } from './quality';
+import { adminSupportRoutes } from './support';
+import { adminCenterRoutes, centerRoleAllows } from './centers';
 
 authenticator.options = { window: 1 };
 
@@ -28,14 +30,37 @@ const MAX_FAILS = 8;
 const LOCK_SEC = 15 * 60;
 const failKey = (email: string) => `adminfail:${email}`;
 
+/**
+ * Admin tokenlari avlodi: parol almashtirilganda, admin o'chirilganda yoki roli o'zgarganda oshiriladi —
+ * avvalgi (masalan, o'g'irlangan) tokenlar darhol 401 oladi. Redis ma'lumoti yo'qolsa avlod 0 ga qaytadi:
+ * oshirilgan avlodli tokenlar ham yaroqsiz bo'ladi (qayta kirish kerak) — xavfsiz tomonga.
+ */
+const genKey = (adminId: string) => `admin:tokgen:${adminId}`;
+export async function adminTokenGen(adminId: string): Promise<number> {
+  return Number(await redis().get(genKey(adminId))) || 0;
+}
+export async function revokeAdminTokens(adminId: string): Promise<number> {
+  return redis().incr(genKey(adminId));
+}
+
 async function requireAdmin(req: FastifyRequest, _reply: FastifyReply) {
   const h = req.headers.authorization;
   const p = h?.startsWith('Bearer ') ? verifyAdminToken(h.slice(7)) : null;
   if (!p) throw unauthorized();
   const a = await prisma.adminUser.findUnique({ where: { id: p.sub } });
   if (!a || !a.isActive) throw unauthorized();
+  if ((p.gen ?? 0) !== (await adminTokenGen(a.id))) throw unauthorized('Sessiya yakunlangan — qayta kiring');
   const role = a.role as AdminRole;
   req.admin = { id: a.id, email: a.email, role, permissions: ROLE_PERMISSIONS[role] ?? [] };
+  // o'quv markaz admini: faqat /center* va /me* (ruxsatsiz yo'llar ham, kelajakdagilari ham — yopiq)
+  if (role === 'center' && !centerRoleAllows(req.routeOptions.url ?? '')) throw forbidden('forbidden', "Ruxsat yo'q");
+}
+
+/** Admin profili; markaz admini uchun markaz id va nomi ham. */
+async function adminMe(a: AdminUser): Promise<AdminMe> {
+  const role = a.role as AdminRole;
+  const center = role === 'center' && a.centerId ? await prisma.learningCenter.findUnique({ where: { id: a.centerId }, select: { id: true, name: true } }) : null;
+  return { id: a.id, email: a.email, name: a.name, role, permissions: ROLE_PERMISSIONS[role] ?? [], centerId: center?.id ?? null, centerName: center?.name ?? null };
 }
 
 function accountRow(a: AdminUser): AdminAccountRow {
@@ -110,8 +135,8 @@ export async function adminRoutes(app: FastifyInstance) {
     await prisma.adminUser.update({ where: { id: a.id }, data: { lastLoginAt: new Date() } });
     await prisma.auditLog.create({ data: { actor: a.email, action: 'login', entity: 'admin', entityId: a.id, data: { ip: req.ip } } });
     const role = a.role as AdminRole;
-    const admin: AdminMe = { id: a.id, email: a.email, name: a.name, role, permissions: ROLE_PERMISSIONS[role] ?? [] };
-    return { token: signAdminToken(a.id, role), admin };
+    const admin: AdminMe = await adminMe(a);
+    return { token: signAdminToken(a.id, role, await adminTokenGen(a.id)), admin };
   });
 
   await app.register(async (secured) => {
@@ -119,7 +144,7 @@ export async function adminRoutes(app: FastifyInstance) {
 
     secured.get('/me', async (req): Promise<AdminMe> => {
       const a = await prisma.adminUser.findUniqueOrThrow({ where: { id: req.admin.id } });
-      return { id: a.id, email: a.email, name: a.name, role: req.admin.role, permissions: req.admin.permissions };
+      return adminMe(a);
     });
 
     /** O'z parolini o'zgartirish (har qanday rol). */
@@ -130,8 +155,10 @@ export async function adminRoutes(app: FastifyInstance) {
       if (!(await bcrypt.compare(body.currentPassword, a.passwordHash))) throw new HttpError(400, 'invalid_credentials', "Joriy parol noto'g'ri");
       if (body.currentPassword === body.newPassword) throw badRequest('Yangi parol eskisidan farq qilsin');
       await prisma.adminUser.update({ where: { id: a.id }, data: { passwordHash: await bcrypt.hash(body.newPassword, 12) } });
+      // boshqa qurilmalardagi (yoki o'g'irlangan) sessiyalar yopiladi; joriy sessiyaga yangi token
+      const gen = await revokeAdminTokens(a.id);
       await audit(req, 'change_password', 'admin', a.id);
-      return { ok: true };
+      return { ok: true, token: signAdminToken(a.id, req.admin.role, gen) };
     });
 
     /**
@@ -194,6 +221,8 @@ export async function adminRoutes(app: FastifyInstance) {
       if (body.name !== undefined) data.name = body.name;
       if (body.password) data.passwordHash = await bcrypt.hash(body.password, 12);
       const a = await prisma.adminUser.update({ where: { id }, data });
+      // parol tiklangan, o'chirilgan yoki roli o'zgargan admin — mavjud tokenlari darhol yaroqsiz
+      if (body.password || body.isActive === false || (body.role !== undefined && body.role !== target.role)) await revokeAdminTokens(id);
       const { password, ...rest } = body;
       await audit(req, 'update', 'admin', id, { ...rest, ...(password ? { passwordReset: true } : {}), before: { role: target.role, isActive: target.isActive, name: target.name } });
       return accountRow(a);
@@ -221,5 +250,7 @@ export async function adminRoutes(app: FastifyInstance) {
     await secured.register(adminPlatformRoutes);
     await secured.register(adminInsightRoutes);
     await secured.register(adminQualityRoutes);
+    await secured.register(adminSupportRoutes);
+    await secured.register(adminCenterRoutes);
   });
 }
