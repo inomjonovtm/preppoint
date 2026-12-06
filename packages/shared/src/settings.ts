@@ -109,6 +109,12 @@ export const SETTINGS: SettingDef[] = [
 
   { key: 'bot.requirePhone', group: 'bot', label: 'Telefon raqami majburiy', type: 'boolean', default: false, help: "Yoqilsa — raqam yubormagan foydalanuvchi uchun bot ilovani ochish tugmasini bermaydi" },
   { key: 'bot.reminderDefault', group: 'bot', label: 'Eslatma soati (standart, HH:MM)', type: 'text', default: '19:00' },
+  { key: 'bot.dailyChannel', group: 'bot', label: 'Kunlik savol kanali (@kanal yoki -100… id)', type: 'text', default: '', help: "Bo'sh — o'chiq. Bot kanalga admin qilib qo'shilishi kerak" },
+  { key: 'bot.dailyTime', group: 'bot', label: 'Kunlik savol vaqti (HH:MM, Toshkent)', type: 'text', default: '09:00' },
+  { key: 'bot.weeklyReport', group: 'bot', label: 'Yakshanba kuni haftalik hisobot', type: 'boolean', default: true },
+  { key: 'referral.enabled', group: 'app', label: "Do'stni taklif qilish yoqilgan", type: 'boolean', default: true },
+  { key: 'referral.days', group: 'app', label: "Taklif uchun Pro kunlari (ikkalasiga)", type: 'number', default: 3, min: 0, max: 30 },
+  { key: 'ai.tutorDailyLimit', group: 'ai', label: "AI ustoz: kuniga nechta tushuntirish (Pro)", type: 'number', default: 20, min: 0, max: 200 },
 
   { key: 'milliy.grades', group: 'legal', label: 'Milliy sertifikat darajalari (JSON)', type: 'json', default: '[{"grade":"A+","min":70},{"grade":"A","min":65},{"grade":"B+","min":60},{"grade":"B","min":55},{"grade":"C+","min":50},{"grade":"C","min":46}]', help: 'Ball chegaralari (100 ballik). Tartib: yuqoridan pastga' },
 

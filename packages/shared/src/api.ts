@@ -57,6 +57,9 @@ export interface GoalSummary {
   daysLeft: number;
   lastScore: number | null;
   lastScoreDisplay: string | null;
+  /** Imtihon kuniga bashorat (ball tarixi trendi; kamida 2 natija bo'lsa), aks holda null. */
+  predicted: number | null;
+  predictedDisplay: string | null;
   minutesPerDay: number;
   studyDays: number[];
   reminderAt: string;
@@ -354,4 +357,132 @@ export interface StatsRes {
   topics: { title: string; accuracy: number; total: number }[] | null;
   streak: number;
   testsDone: number;
+  /** Shu ISO haftada ishlatilmagan «muzlatish» (bir kun o'tkazib yuborilsa ketma-ketlik uzilmaydi): 0 yoki 1. */
+  freezesLeft: number;
+  /** So'nggi 28 kun: faol kunlar (test yoki takrorlash) va muzlatish bilan qoplangan kunlar. */
+  activeDays: string[];
+  frozenDays: string[];
+}
+
+// ───────────────────────────── Xatolar daftari (oraliqli takrorlash) ─────────────────────────────
+// Xato qilingan savollar yakunlashda daftarga tushadi; 1, 3, 7, 14, 30 kundan keyin qayta so'raladi (qutilar 0..5).
+
+export interface ReviewSummary {
+  /** Bugun takrorlanishi kerak. */
+  due: number;
+  total: number;
+  /** 5-qutiga yetgan (o'zlashtirilgan). */
+  mastered: number;
+  byExam: { examCode: ExamCode; due: number }[];
+}
+export interface ReviewItem {
+  cardId: string;
+  examCode: ExamCode;
+  subjectTitle: string;
+  topicTitle: string | null;
+  box: number;
+  lapses: number;
+  question: QuestionPublic;
+  passage: { title: string; body: string } | null;
+  audioUrl: string | null;
+}
+/** GET /review/next?exam=&limit= */
+export interface ReviewNextRes {
+  items: ReviewItem[];
+  due: number;
+}
+/** POST /review/:cardId/answer */
+export interface ReviewAnswerReq {
+  answer: unknown;
+}
+export interface ReviewAnswerRes {
+  correct: boolean;
+  /** To'g'ri javob va izoh — faqat Pro; tekin — null va proLocked: true. */
+  right: unknown | null;
+  explanation: string | null;
+  proLocked: boolean;
+  box: number;
+  nextDue: string | null;
+  mastered: boolean;
+}
+
+// ───────────────────────────── AI ustoz («Nega xato qildim?», faqat Pro) ─────────────────────────────
+
+/** POST /tutor — attemptId (yakunlangan urinish) yoki cardId (daftar) orqali; foydalanuvchining javobi serverdan olinadi. */
+export interface TutorReq {
+  questionId: string;
+  attemptId?: string;
+  cardId?: string;
+  answer?: unknown;
+}
+export interface TutorRes {
+  /** Markdown + KaTeX (rich). */
+  explanation: string;
+  similar: { prompt: string; options: string[]; correct: string; explanation: string } | null;
+  cached: boolean;
+}
+
+// ───────────────────────────── Taklif (referral) ─────────────────────────────
+
+/** GET /referral */
+export interface ReferralRes {
+  link: string;
+  code: string;
+  invited: number;
+  rewarded: number;
+  rewardDays: number;
+  enabled: boolean;
+}
+
+// ───────────────────────────── Savol shikoyati ─────────────────────────────
+
+export type ReportReason = 'wrong_answer' | 'typo' | 'unclear' | 'other';
+/** POST /questions/:id/report — bir foydalanuvchi bir savolga bir marta (qayta yuborsa yangilanadi). */
+export interface ReportReq {
+  reason: ReportReason;
+  text?: string;
+}
+
+// ───────────────────────────── Lug'at kartochkalari ─────────────────────────────
+
+export interface VocabDeckView {
+  id: string;
+  examCode: ExamCode;
+  slug: string;
+  title: string;
+  level: string;
+  total: number;
+  learned: number;
+  due: number;
+}
+export interface VocabCard {
+  wordId: string;
+  word: string;
+  pos: string;
+  ipa: string;
+  meaningUz: string;
+  meaningEn: string;
+  example: string;
+  box: number;
+  isNew: boolean;
+}
+/** GET /vocab/decks → VocabDeckView[]; GET /vocab/decks/:id/next?limit= */
+export interface VocabNextRes {
+  deck: VocabDeckView;
+  cards: VocabCard[];
+}
+/** POST /vocab/words/:wordId/grade */
+export interface VocabGradeReq {
+  knew: boolean;
+}
+export interface VocabGradeRes {
+  box: number;
+  nextDue: string;
+}
+
+/** POST /api/client-error (kirishsiz, cheklangan) — ilovadagi JS xatolari jurnalga. */
+export interface ClientErrorReq {
+  message: string;
+  stack?: string;
+  url?: string;
 }

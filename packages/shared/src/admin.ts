@@ -255,3 +255,57 @@ export interface AdminBroadcast {
   createdBy: string;
   createdAt: string;
 }
+
+// ───────────────────────────── Sifat: shikoyatlar, savollar tahlili, AI generator ─────────────────────────────
+
+export interface AdminReportRow {
+  id: string;
+  questionId: string;
+  testId: string;
+  testTitle: string;
+  /** Savol matnining qisqa ko'rinishi. */
+  prompt: string;
+  reason: 'wrong_answer' | 'typo' | 'unclear' | 'other';
+  text: string;
+  status: 'open' | 'resolved' | 'rejected';
+  createdAt: string;
+  /** Shu savolga jami ochiq shikoyatlar. */
+  openForQuestion: number;
+}
+/** GET /admin/tests/:id/analysis */
+export interface AdminQuestionStat {
+  questionId: string;
+  n: number;
+  type: string;
+  prompt: string;
+  answered: number;
+  /** null — avtomatik baholanmaydigan tur yoki javob yo'q. */
+  correctPct: number | null;
+  /** Variant/javob → necha marta tanlangan. */
+  choices: Record<string, number>;
+  /** Yuqori va past 27% guruh farqi (−1..1); null — kam ma'lumot. */
+  discrimination: number | null;
+  reports: number;
+}
+export interface AdminTestAnalysis {
+  testId: string;
+  attempts: number;
+  avgPct: number | null;
+  questions: AdminQuestionStat[];
+}
+/** POST /admin/ai/generate — Claude bilan savollar (qoralama sifatida bo'limga qo'shiladi). */
+export interface AiGenerateReq {
+  sectionId: string;
+  topicId?: string | null;
+  count: number;
+  type: 'single' | 'multi' | 'tfng' | 'ynng' | 'short';
+  difficulty: 'easy' | 'medium' | 'hard';
+  language: 'uz' | 'en';
+  instructions?: string;
+}
+export interface AiGenerateRes {
+  created: number;
+  costUsd: number;
+  questionIds: string[];
+}
+

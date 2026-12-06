@@ -38,6 +38,12 @@ model User {
   botBlocked   Boolean   @default(false) @map("bot_blocked")
   createdAt    DateTime  @default(now()) @map("created_at")
   lastSeenAt   DateTime? @map("last_seen_at")
+  /// Taklif havolasi kodi (t.me/<bot>?start=ref_<kod>)
+  refCode            String?   @unique @map("ref_code")
+  /// Kim taklif qilgan (faqat yangi foydalanuvchi birinchi kirishda)
+  referredById       String?   @map("referred_by_id")
+  /// Taklif mukofoti berilgan vaqt (ikki tomonga bir marta)
+  referralRewardedAt DateTime? @map("referral_rewarded_at")
 
   subscriptions    Subscription[]
   payments         Payment[]
@@ -46,6 +52,9 @@ model User {
   welcomeGrant     WelcomeGrant?
   goals            Goal[]
   attempts         Attempt[]
+  reviewCards      ReviewCard[]
+  reports          QuestionReport[]
+  vocabProgress    VocabProgress[]
 
   @@index([lastSeenAt])
   @@index([createdAt])
@@ -372,6 +381,8 @@ model Question {
 
   section TestSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   topic   Topic?      @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  reviewCards ReviewCard[]
+  reports     QuestionReport[]
 
   @@index([sectionId, sort])
   @@map("questions")
@@ -513,4 +524,123 @@ model AiUsage {
   @@index([createdAt])
   @@index([userId, createdAt])
   @@map("ai_usage")
+}
+
+/// Xatolar daftari: xato qilingan savol oraliqli takrorlanadi (qutilar 0..5, keyingi sana Toshkent kuni)
+model ReviewCard {
+  id         String    @id @default(cuid())
+  userId     String    @map("user_id")
+  questionId String    @map("question_id")
+  examCode   String    @map("exam_code")
+  box        Int       @default(0)
+  dueOn      String    @map("due_on")
+  lapses     Int       @default(0)
+  reviews    Int       @default(0)
+  lastAt     DateTime? @map("last_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+  @@index([userId, dueOn])
+  @@map("review_cards")
+}
+
+/// Foydalanuvchi shikoyati: «savolda xato bor»
+model QuestionReport {
+  id         String    @id @default(cuid())
+  questionId String    @map("question_id")
+  userId     String    @map("user_id")
+  /// wrong_answer | typo | unclear | other
+  reason     String
+  text       String    @default("")
+  /// open | resolved | rejected
+  status     String    @default("open")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  resolvedAt DateTime? @map("resolved_at")
+  resolvedBy String?   @map("resolved_by")
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, userId])
+  @@index([status, createdAt])
+  @@map("question_reports")
+}
+
+/// AI ustoz javoblari keshi: bir savol + bir xil xato javob uchun bir marta yoziladi
+model TutorCache {
+  id         String   @id @default(cuid())
+  questionId String   @map("question_id")
+  /// foydalanuvchi javobining normallashtirilgan kaliti (sha1)
+  answerKey  String   @map("answer_key")
+  content    Json
+  model      String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@unique([questionId, answerKey])
+  @@map("tutor_cache")
+}
+
+/// Lug'at to'plamlari (IELTS, SAT, CEFR so'zlari)
+model VocabDeck {
+  id       String      @id @default(cuid())
+  examCode String      @map("exam_code")
+  slug     String      @unique
+  title    String
+  level    String      @default("")
+  sort     Int         @default(0)
+  words    VocabWord[]
+
+  @@map("vocab_decks")
+}
+
+model VocabWord {
+  id        String          @id @default(cuid())
+  deckId    String          @map("deck_id")
+  word      String
+  pos       String          @default("")
+  ipa       String          @default("")
+  meaningUz String          @map("meaning_uz")
+  meaningEn String          @default("") @map("meaning_en")
+  example   String          @default("")
+  sort      Int             @default(0)
+
+  deck     VocabDeck       @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  progress VocabProgress[]
+
+  @@unique([deckId, word])
+  @@index([deckId, sort])
+  @@map("vocab_words")
+}
+
+model VocabProgress {
+  userId    String   @map("user_id")
+  wordId    String   @map("word_id")
+  box       Int      @default(0)
+  dueOn     String   @map("due_on")
+  seen      Int      @default(0)
+  knew      Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  word VocabWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@id([userId, wordId])
+  @@index([userId, dueOn])
+  @@map("vocab_progress")
+}
+
+/// Kanalga yuborilgan «kunlik savol»
+model DailyPost {
+  id         String   @id @default(cuid())
+  /// Toshkent kuni (YYYY-MM-DD) — kuniga bitta
+  date       String   @unique
+  questionId String   @map("question_id")
+  chatId     String   @map("chat_id")
+  messageId  Int?     @map("message_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("daily_posts")
 }

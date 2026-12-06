@@ -16,6 +16,7 @@ import { adminUserRoutes } from './users';
 import { adminContentRoutes } from './content';
 import { adminPlatformRoutes } from './platform';
 import { adminInsightRoutes } from './insights';
+import { adminQualityRoutes } from './quality';
 
 authenticator.options = { window: 1 };
 
@@ -219,5 +220,6 @@ export async function adminRoutes(app: FastifyInstance) {
     await secured.register(adminContentRoutes);
     await secured.register(adminPlatformRoutes);
     await secured.register(adminInsightRoutes);
+    await secured.register(adminQualityRoutes);
   });
 }
