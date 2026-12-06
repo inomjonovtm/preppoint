@@ -38,7 +38,9 @@ export function scheduleReview(box: number, correct: boolean, today: string): { 
   return { box: next, dueOn: addDaysStr(today, REVIEW_INTERVALS[next]), mastered: false };
 }
 
-onAttemptSubmitted(async (attempt, test) => {
+onAttemptSubmitted(async (attempt, test, isPro) => {
+  // tekin foydalanuvchining daraja testi natijasi yopiq — xatolari ham daftar orqali bilinmasin
+  if (test.kind === 'diagnostic' && !isPro) return;
   try {
     const answers = (attempt.answers ?? {}) as Record<string, unknown>;
     const examCode = isExamCode(test.subject.examCode) ? test.subject.examCode : 'milliy';

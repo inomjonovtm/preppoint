@@ -8,6 +8,7 @@ export default defineConfig({
     seed: 'prisma/seed.ts',
     'setup-bot': 'scripts/setup-bot.ts',
     'import-from-davra': 'scripts/import-from-davra.ts',
+    'apply-product-rules': 'scripts/apply-product-rules.ts',
   },
   format: ['esm'],
   platform: 'node',

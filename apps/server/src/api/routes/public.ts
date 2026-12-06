@@ -40,7 +40,7 @@ export async function publicRoutes(app: FastifyInstance) {
       plansUzs: { pro: { monthly: planUzs('monthly'), yearly: planUzs('yearly') } },
       plansStars: { pro: { monthly: planStars('monthly'), yearly: planStars('yearly') } },
       payMethods: enabledProviders(),
-      free: { mocksPerMonth: settings.num('free.mocksPerMonth'), planDays: settings.num('free.planDays') },
+      free: { mocksPerMonth: settings.num('free.mocksPerMonth'), planDays: settings.num('free.planDays'), practicePerDay: settings.num('free.practicePerDay') },
     };
   });
 

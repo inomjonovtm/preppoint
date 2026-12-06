@@ -117,7 +117,7 @@ export interface AppConfig {
   plansStars?: { pro: { monthly: number; yearly: number } };
   payMethods?: PayProvider[];
   /** Tekin foydalanuvchi chegaralari (Pro oynasida ko'rsatish uchun). */
-  free: { mocksPerMonth: number; planDays: number };
+  free: { mocksPerMonth: number; planDays: number; practicePerDay: number };
 }
 
 // ───────────────────────────── Premium (Davra'dan) ─────────────────────────────

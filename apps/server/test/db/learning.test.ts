@@ -591,3 +591,41 @@ describe('sozlamalar tekshiruvi', () => {
     await expect(updateSettings({ 'bot.dailyChannel': '-12345' })).rejects.toMatchObject({ status: 400 });
   });
 });
+
+// ─────────────────────────── Yopilgan teshiklar ───────────────────────────
+
+describe("tekin daraja testi natijasi boshqa yo'llar bilan bilinmaydi", () => {
+  it("tekin foydalanuvchining daraja testi xatolari daftarga tushmaydi; Pro'niki tushadi", async () => {
+    const free = await makeUser();
+    const pro = await makeUser({ pro: true });
+    const t = await makeTest({ exam: 'sat', subject: 'math', kind: 'diagnostic', n: 3 });
+    const wrong = Object.fromEntries(qs(t).map((q) => [q.id, 'b']));
+    await solve(free.user.id, t, wrong);
+    await solve(pro.user.id, t, wrong);
+    expect(await prisma.reviewCard.count({ where: { userId: free.user.id } })).toBe(0);
+    expect(await prisma.reviewCard.count({ where: { userId: pro.user.id } })).toBe(3);
+  });
+});
+
+describe('taklif: oylik chegara', () => {
+  it("taklif qiluvchi oyiga referral.monthlyCap tadan ortiq mukofot olmaydi; taklif qilingan esa oladi", async () => {
+    await updateSettings({ 'referral.monthlyCap': 1 });
+    try {
+      const inviter = await makeUser();
+      const { code } = await referralInfo(inviter.user.id);
+      const goalReq = (auth: Record<string, string>) => api(app, 'POST', '/api/goals', auth, { examCode: 'sat', target: 1400, examDate: addDaysStr(today(), 90), minutesPerDay: 40, studyDays: [1, 3, 5], reminderAt: '19:00', baseline: { type: 'unknown' } });
+      const a = await makeUser();
+      const b = await makeUser();
+      expect(await attachReferrer(a.user.id, code)).toBe(true);
+      expect(await attachReferrer(b.user.id, code)).toBe(true);
+      expect((await goalReq(a.auth)).status).toBe(200);
+      expect((await goalReq(b.auth)).status).toBe(200);
+      const count = (userId: string) => prisma.subscription.count({ where: { userId, source: 'referral' } });
+      expect(await count(inviter.user.id)).toBe(1);
+      expect(await count(a.user.id)).toBe(1);
+      expect(await count(b.user.id)).toBe(1);
+    } finally {
+      await updateSettings({ 'referral.monthlyCap': 10 });
+    }
+  });
+});

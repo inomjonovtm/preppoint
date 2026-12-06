@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { ReferralRes } from '@marra/shared';
+import { tashkentDayStartOf, tashkentMonth, type ReferralRes } from '@marra/shared';
 import { prisma } from '../db';
 import { log } from '../lib/log';
 import { botUsername, settings } from './settings';
@@ -93,18 +93,22 @@ export async function maybeRewardReferral(userId: string): Promise<void> {
   if (!(await prisma.goal.count({ where: { userId } }))) return;
   const inviterId = user.referredById;
   const inviter = await prisma.user.findUnique({ where: { id: inviterId }, select: { id: true, isBanned: true } });
+  // oylik chegara: taklif qiluvchi shu Toshkent oyida nechta mukofot olgan
+  const monthStart = tashkentDayStartOf(`${tashkentMonth()}-01`);
+  const inviterGotThisMonth = await prisma.user.count({ where: { referredById: inviterId, referralRewardedAt: { gte: monthStart } } });
+  const inviterEligible = !!inviter && !inviter.isBanned && inviterGotThisMonth < settings.num('referral.monthlyCap');
 
   const granted = await prisma.$transaction(async (tx) => {
     // shartli belgi: parallel chaqiruvlardan faqat bittasi mukofot beradi
     const claim = await tx.user.updateMany({ where: { id: userId, referredById: inviterId, referralRewardedAt: null }, data: { referralRewardedAt: new Date() } });
     if (!claim.count) return false;
     await grantBonusDays(userId, days, 'referral', tx);
-    if (inviter && !inviter.isBanned) await grantBonusDays(inviterId, days, 'referral', tx);
+    if (inviterEligible) await grantBonusDays(inviterId, days, 'referral', tx);
     return true;
   });
   if (!granted) return;
   track(userId, 'referral_rewarded', { inviterId, days });
-  if (inviter && !inviter.isBanned) {
+  if (inviterEligible) {
     await notify({
       userId: inviterId,
       kind: 'admin_message',

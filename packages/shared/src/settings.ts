@@ -120,6 +120,7 @@ export const SETTINGS: SettingDef[] = [
   { key: 'bot.supportChatId', group: 'bot', label: "Murojaatlar chati (guruh id yoki @username)", type: 'text', default: '', help: "Bo'sh — o'chiq. Foydalanuvchilarning yangi murojaatlari shu chatga yuboriladi; xabarga «reply» qilib javob berish mumkin. Bot guruhga qo'shilishi kerak. Guruh id: -100… yoki -…" },
   { key: 'referral.enabled', group: 'app', label: "Do'stni taklif qilish yoqilgan", type: 'boolean', default: true },
   { key: 'referral.days', group: 'app', label: "Taklif uchun Pro kunlari (ikkalasiga)", type: 'number', default: 3, min: 0, max: 30 },
+  { key: 'referral.monthlyCap', group: 'app', label: "Taklif qiluvchiga oyiga ko'pi bilan nechta mukofot", type: 'number', default: 10, min: 0, max: 1000, help: "Cheksiz akkaunt ochib Pro yig'ishning oldini oladi. Taklif qilingan do'st baribir mukofot oladi" },
   { key: 'ai.tutorDailyLimit', group: 'ai', label: "AI ustoz: kuniga nechta tushuntirish (Pro)", type: 'number', default: 20, min: 0, max: 200 },
 
   { key: 'milliy.grades', group: 'legal', label: 'Milliy sertifikat darajalari (JSON)', type: 'json', default: '[{"grade":"A+","min":70},{"grade":"A","min":65},{"grade":"B+","min":60},{"grade":"B","min":55},{"grade":"C+","min":50},{"grade":"C","min":46}]', help: 'Ball chegaralari (75 ballik shkala, taxminiy ball). Tartib: yuqoridan pastga' },
