@@ -56,7 +56,7 @@ function ReplayAudio({ url }: { url: string }) {
 /** Tekshirilgan javob: variantlar / juftliklar / qisqa javob — siz tanlagan va (Pro) to'g'risi. */
 function Checked({ item, value, res }: { item: ReviewItem; value: unknown; res: ReviewAnswerRes }) {
   const q = item.question;
-  const rq: ResultQuestion = { id: q.id, n: q.n, type: q.type, prompt: q.prompt, options: q.options, correct: res.correct, given: value, ...(res.right !== null && res.right !== undefined && !res.proLocked ? { right: res.right } : {}) };
+  const rq: ResultQuestion = { id: q.id, sectionId: '', answered: isAnswered(value), n: q.n, type: q.type, prompt: q.prompt, options: q.options, correct: res.correct, given: value, ...(res.right !== null && res.right !== undefined && !res.proLocked ? { right: res.right } : {}) };
   const hasRight = 'right' in rq;
   return (
     <div className="stack pl-qv">

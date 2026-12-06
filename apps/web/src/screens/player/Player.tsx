@@ -10,33 +10,31 @@ import { QuestionView, isAnswered, keyAnswer } from './Question';
 import { HighlightText } from './Passage';
 import { AudioOnce, ImageZoom } from './Media';
 import { ReportButton } from '../../components/learn';
+import { BreakScreen, StepIntro, StepList, StepRail, clock, stepLabel, stepTitle } from './Flow';
+import { SpeakingFlow, isTimedSpeaking } from './SpeakingFlow';
 import './player.css';
 
 type Flat = { q: QuestionPublic; s: SectionPublic };
 const SAVE_MS = 5000;
-/** Qurilmada saqlanadigan holat (urinish bo'yicha): belgilangan savollar, joriy savol, matndagi belgilar. */
+/**
+ * Qurilmada saqlanadigan holat (urinish bo'yicha): belgilangan savollar, joriy savol (ketma-ket testda — har bosqich
+ * uchun alohida), matndagi belgilar.
+ */
 const K = {
   flags: (a: string) => `marra.flags.${a}`,
-  pos: (a: string) => `marra.pos.${a}`,
+  pos: (a: string, step?: number) => (step === undefined ? `marra.pos.${a}` : `marra.pos.${a}.${step}`),
   hl: (a: string, s: string) => `marra.hl.${a}.${s}`,
   split: 'marra.split',
 };
 
 function clearLocal(attemptId: string) {
+  const pre = [`marra.pos.${attemptId}.`, `marra.hl.${attemptId}.`, `marra.spk.${attemptId}.`, `marra.notes.${attemptId}.`, `marra.heard.${attemptId}.`, `marra.heardn.${attemptId}.`];
   try {
-    for (const k of Object.keys(localStorage)) if (k === K.flags(attemptId) || k === K.pos(attemptId) || k.startsWith(`marra.hl.${attemptId}.`)) localStorage.removeItem(k);
+    for (const k of Object.keys(localStorage)) if (k === K.flags(attemptId) || k === K.pos(attemptId) || pre.some((p) => k.startsWith(p))) localStorage.removeItem(k);
   } catch {
     /* noop */
   }
 }
-
-const clock = (ms: number) => {
-  const s = Math.ceil(ms / 1000);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const ss = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
-};
 
 function JumpList({ label, list, onJump }: { label: string; list: Flat[]; onJump: (id: string) => void }) {
   const shown = list.slice(0, 18);
@@ -59,6 +57,7 @@ export function Player() {
   const { handle, toast, show } = useApiErrorHandler();
   const wide = useMedia('(min-width: 900px)');
   const [a, setA] = useState<AttemptView | null>(null);
+  const aRef = useRef<AttemptView | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [gone, setGone] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
@@ -76,6 +75,11 @@ export function Player() {
   const [offset, setOffset] = useState(0);
   const [now, setNow] = useState(Date.now());
   const [submitting, setSubmitting] = useState(false);
+  // ketma-ket test: bosqichni yopish, keyingi bo'lim ekrani, ijro etilayotgan audio
+  const [advancing, setAdvancing] = useState(false);
+  const advRef = useRef(false);
+  const [intro, setIntro] = useState(false);
+  const [playing, setPlaying] = useState<string | null>(null);
   const finished = useRef(false);
   const qPane = useRef<HTMLElement>(null);
   const main = useRef<HTMLDivElement>(null);
@@ -90,45 +94,101 @@ export function Player() {
     [nav],
   );
 
-  useEffect(() => {
-    api<AttemptRes>(`/attempts/${attemptId}`)
-      .then((r) => {
-        if (r.status === 'submitted') return goResult((r as ResultView).attemptId);
-        setA(r);
-        setAnswers(r.answers ?? {});
-        setOffset(Date.parse(r.serverNow) - Date.now());
-        closingConfirmation(true);
-      })
-      .catch((e: Error) => {
-        if (e instanceof ApiError && e.code === 'abandoned') setGone(e.message);
-        else setErr(e.message);
+  /** Yangi holat: bosqich almashsa — javoblar serverdan, joriy savol shu bosqich bo'yicha; aks holda saqlanmagan javoblar qoladi. */
+  const applyView = useCallback((r: AttemptView, transition: boolean) => {
+    const prev = aRef.current;
+    const stepChanged = !prev || (r.flow?.step ?? null) !== (prev.flow?.step ?? null);
+    aRef.current = r;
+    setA(r);
+    setOffset(Date.parse(r.serverNow) - Date.now());
+    if (stepChanged) {
+      dirty.current = new Set();
+      setAnswers(r.answers ?? {});
+      autoFailed.current = false;
+      if (r.flow && r.format !== 'standard') setI(readStore<number>(K.pos(r.id, r.flow.step), 0));
+      setIntro(!!prev && transition && r.flow?.phase === 'section');
+      setPlaying(null);
+    } else {
+      setAnswers((x) => {
+        const keep: Record<string, unknown> = {};
+        dirty.current.forEach((k) => (keep[k] = x[k]));
+        return { ...(r.answers ?? {}), ...keep };
       });
-    return () => closingConfirmation(false);
-  }, [attemptId, goResult]);
+    }
+  }, []);
 
+  const load = useCallback(
+    async (first: boolean) => {
+      try {
+        const r = await api<AttemptRes>(`/attempts/${attemptId}`);
+        if (r.status === 'submitted') return goResult((r as ResultView).attemptId);
+        applyView(r, !first);
+        if (first) closingConfirmation(true);
+      } catch (e) {
+        if (e instanceof ApiError && e.code === 'abandoned') {
+          finished.current = true;
+          closingConfirmation(false);
+          setGone(e.message);
+        } else if (first) setErr((e as Error).message);
+        else show((e as Error).message);
+      }
+    },
+    [attemptId, goResult, applyView, show],
+  );
+
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  useEffect(() => {
+    void loadRef.current(true);
+    return () => closingConfirmation(false);
+  }, [attemptId]);
+
+  // imtihon rangi (CEFR — qora) test davomida
+  const examCode = a?.examCode;
+  useEffect(() => {
+    if (!examCode) return;
+    const root = document.documentElement;
+    const prev = root.dataset.exam;
+    root.dataset.exam = examCode;
+    return () => {
+      if (prev) root.dataset.exam = prev;
+    };
+  }, [examCode]);
+
+  const flow = a && a.format !== 'standard' ? a.flow : null;
+  const seq = !!flow;
+  const onBreak = flow?.phase === 'break';
   const flat: Flat[] = useMemo(() => (a ? a.sections.flatMap((s) => s.questions.map((q) => ({ q, s }))) : []), [a]);
   const idx = Math.max(0, Math.min(i, flat.length - 1));
+  const guided = seq && !onBreak && flat.length > 0 && flat.every((f) => isTimedSpeaking(f.q));
 
   // ── Avtosaqlash: o'zgargan javoblar 5 soniyada bir, sahifa yashirilganda va savol almashganda ──
   // saqlashlar ketma-ket: bir vaqtda ikki PUT bo'lmasin, yakunlash oxirgisini kutsin
   const chain = useRef<Promise<boolean>>(Promise.resolve(true));
   const saveNow = useCallback(async () => {
-    if (!a || !dirty.current.size || finished.current) return true;
+    const cur = aRef.current;
+    if (!cur || !dirty.current.size || finished.current) return true;
     const keys = [...dirty.current];
     const payload = Object.fromEntries(keys.map((k) => [k, answersRef.current[k]]));
     dirty.current = new Set();
     try {
-      await api(`/attempts/${a.id}/answers`, { method: 'PUT', body: { answers: payload } });
+      await api(`/attempts/${cur.id}/answers`, { method: 'PUT', body: { answers: payload } });
       return true;
     } catch (e) {
       if (e instanceof ApiError && e.code === 'finished') {
-        goResult(a.id);
+        goResult(cur.id);
+        return false;
+      }
+      // ketma-ket test: bo'lim yopilgan yoki tanaffus — server o'zi keyingi bosqichga o'tgan, holatni yangilaymiz
+      if (e instanceof ApiError && (e.code === 'section_closed' || e.code === 'on_break')) {
+        show("Bo'lim vaqti tugadi — keyingi bosqich ochildi");
+        void load(false);
         return false;
       }
       keys.forEach((k) => dirty.current.add(k)); // oflayn: keyingi safar qayta yuboriladi
       return false;
     }
-  }, [a, goResult]);
+  }, [goResult, load, show]);
   const save = useCallback(() => {
     const run = chain.current.then(saveNow, saveNow);
     chain.current = run.catch(() => false);
@@ -167,17 +227,80 @@ export function Player() {
     }
   }, [a, submitting, save, goResult, handle]);
 
-  const left = a ? Math.max(0, Date.parse(a.deadlineAt) - (now + offset)) : 1;
+  /**
+   * Ketma-ket test: joriy bosqichni yopish (yoki tanaffusni o'tkazib yuborish). `step` doim yuboriladi — takroriy
+   * bosish yoki parallel avto-o'tish ikkinchi bosqichni yopmaydi. Saqlanmagan javoblar shu so'rov bilan ketadi.
+   */
+  const advance = useCallback(
+    async (why: 'manual' | 'auto' | 'skip') => {
+      const cur = aRef.current;
+      if (!cur?.flow || advRef.current || finished.current) return;
+      advRef.current = true;
+      setAdvancing(true);
+      await chain.current.catch(() => false);
+      const keys = why === 'skip' ? [] : [...dirty.current];
+      const payload = Object.fromEntries(keys.map((k) => [k, answersRef.current[k]]));
+      if (keys.length) dirty.current = new Set();
+      try {
+        const r = await api<AttemptRes>(`/attempts/${cur.id}/section/next`, { body: { step: cur.flow.step, ...(keys.length ? { answers: payload } : {}) } });
+        if (r.status === 'submitted') {
+          haptic('success');
+          return goResult((r as ResultView).attemptId);
+        }
+        haptic(why === 'skip' ? 'tap' : 'success');
+        setSheet(null);
+        applyView(r, true);
+      } catch (e) {
+        if (e instanceof ApiError && e.code === 'abandoned') {
+          finished.current = true;
+          closingConfirmation(false);
+          setGone(e.message);
+        } else if (e instanceof ApiError && e.status === 409) {
+          await load(false);
+        } else {
+          keys.forEach((k) => dirty.current.add(k));
+          if (why === 'auto') autoFailed.current = true;
+          handle(e);
+        }
+      } finally {
+        advRef.current = false;
+        setAdvancing(false);
+      }
+    },
+    [goResult, applyView, load, handle],
+  );
+
+  const deadline = a ? Date.parse(flow ? flow.sectionDeadline : a.deadlineAt) : NaN;
+  const left = a ? Math.max(0, deadline - (now + offset)) : 1;
+  const breakLeft = flow?.breakUntil ? Math.max(0, Date.parse(flow.breakUntil) - (now + offset)) : 0;
+
+  // vaqt tugadi: oddiy test — yakunlash; ketma-ket — keyingi bosqich (Speaking o'zi yakunlaydi)
   useEffect(() => {
-    if (a && left <= 0 && !finished.current && !submitting && !autoFailed.current) {
-      show('Vaqt tugadi — test yakunlanmoqda');
-      void submit();
+    if (!a || left > 0 || finished.current || autoFailed.current) return;
+    if (!flow) {
+      if (!submitting) {
+        show('Vaqt tugadi — test yakunlanmoqda');
+        void submit();
+      }
+      return;
     }
-  }, [a, left, submitting, submit, show]);
+    if (flow.phase !== 'section' || advRef.current || guided) return;
+    show(flow.step >= flow.stepCount - 1 ? 'Vaqt tugadi — test yakunlanmoqda' : "Vaqt tugadi — keyingi bo'limga o'tilmoqda");
+    void advance('auto');
+  }, [a, flow, left, submitting, submit, show, advance, guided]);
+
+  // tanaffus tugadi: holatni serverdan olamiz (server bosqichni o'zi ochadi); soat farqi bo'lsa — 3 soniyada qayta
+  const breakPoll = useRef(0);
+  useEffect(() => {
+    if (!onBreak || breakLeft > 0 || advRef.current) return;
+    if (Date.now() - breakPoll.current < 3000) return;
+    breakPoll.current = Date.now();
+    void load(false);
+  }, [onBreak, breakLeft, now, load]);
 
   // ── Joriy savol va belgilar qurilmada ──
   useEffect(() => {
-    if (a) writeStore(K.pos(a.id), idx);
+    if (a) writeStore(a.flow && a.format !== 'standard' ? K.pos(a.id, a.flow.step) : K.pos(a.id), idx);
   }, [a, idx]);
   useEffect(() => writeStore(K.split, split), [split]);
 
@@ -239,7 +362,7 @@ export function Player() {
   // Klaviatura (kompyuter): ←/→ — savollar, A–D / 1–4 — javob, F — belgilash
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
   keyRef.current = (e) => {
-    if (!a || !flat.length || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || sheet || zoom) return;
+    if (!a || !flat.length || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || sheet || zoom || onBreak || intro || guided) return;
     const t = e.target as HTMLElement | null;
     if (t?.closest?.('input, textarea, [contenteditable="true"], [role="slider"], [role="separator"], .ps')) return;
     const cur = flat[idx];
@@ -285,6 +408,27 @@ export function Player() {
     el.addEventListener('pointercancel', end);
   };
 
+  const onImage = useCallback((src: string, alt: string) => (setZoom({ src, alt }), haptic('tap')), []);
+  const onSpeakSaved = useCallback((q: QuestionPublic, v: unknown) => setAnswers((x) => ({ ...x, [q.id]: v })), []);
+  const onSpeakFinish = useCallback(() => void advance('manual'), [advance]);
+  const onConflict = useCallback(() => void load(false), [load]);
+
+  const exitSheet =
+    sheet === 'exit' ? (
+      <Sheet onClose={() => setSheet(null)} label="Testdan chiqish">
+        <div className="title">Testdan chiqasizmi?</div>
+        <div className="mut sh-text">
+          {onBreak
+            ? `Tanaffus vaqti to'xtamaydi — ${clock(breakLeft)} qoldi. Keyin keyingi bo'lim taymeri boshlanadi.`
+            : seq
+              ? `Javoblaringiz saqlanadi. Bo'lim vaqti to'xtamaydi — ${clock(left)} ichida qaytib, shu joydan davom ettirishingiz mumkin.`
+              : `Javoblaringiz saqlanadi. Vaqt to'xtamaydi — ${clock(left)} ichida qaytib, shu joydan davom ettirishingiz mumkin.`}
+        </div>
+        <button className="btn btn-primary btn-block" onClick={() => setSheet(null)}>Davom etish</button>
+        <button className="btn btn-outline btn-block" onClick={leave}>Chiqish</button>
+      </Sheet>
+    ) : null;
+
   if (gone)
     return (
       <div className="screen no-tab" style={{ justifyContent: 'center', minHeight: '100vh' }}>
@@ -296,7 +440,26 @@ export function Player() {
       </div>
     );
   if (err) return <div className="screen no-tab"><ErrorBox error={err} retry={() => location.reload()} /></div>;
-  if (!a || !flat.length) return <Spinner />;
+  if (!a) return <Spinner />;
+
+  // ── Ketma-ket test: tanaffus va keyingi bo'lim ekranlari ──
+  if (flow && onBreak)
+    return (
+      <div className={`pl${wide ? ' wide' : ''}`}>
+        <BreakScreen flow={flow} exam={a.examCode} leftMs={breakLeft} busy={advancing} onSkip={() => void advance('skip')} onExit={() => setSheet('exit')} />
+        {exitSheet}
+        {toast}
+      </div>
+    );
+  if (flow && intro && flat.length)
+    return (
+      <div className={`pl${wide ? ' wide' : ''}`}>
+        <StepIntro flow={flow} exam={a.examCode} leftMs={left} onStart={() => (haptic('tap'), setIntro(false))} onExit={() => setSheet('exit')} />
+        {exitSheet}
+        {toast}
+      </div>
+    );
+  if (!flat.length) return <Spinner />;
 
   const cur = flat[idx];
   const N = flat.length;
@@ -308,9 +471,67 @@ export function Player() {
   const flaggedCur = flags.has(cur.q.id);
   const numeric = a.examCode === 'sat' && /math/i.test(cur.s.title);
   const timerCls = left < 60_000 ? ' warn pulse' : left < 5 * 60_000 ? ' warn' : '';
-  const onImage = (src: string, alt: string) => (setZoom({ src, alt }), haptic('tap'));
   const splitMode = !!passage && wide;
   const tabMode = !!passage && !wide;
+  const lastStep = !flow || flow.step >= flow.stepCount - 1;
+  const step = flow ? flow.steps[flow.step] : null;
+  const nextStep = flow ? flow.steps[flow.step + 1] : null;
+  const endLabel = flow ? (lastStep ? 'Testni yakunlash' : "Bo'limni yakunlash") : 'Yakunlash';
+  // CEFR Writing: bosqich boshidan o'tgan vaqt (yumshoq tavsiya uchun)
+  const elapsedMin = flow && step ? Math.max(0, Math.floor((now + offset - (deadline - step.minutes * 60_000)) / 60_000)) : 0;
+  const audioSecs = flow ? a.sections.filter((s) => s.audioUrl) : [];
+
+  const header = (
+    <header className="pl-top">
+      <div className="pl-bar">
+        <button className="pl-x" onClick={() => setSheet('exit')} aria-label="Testdan chiqish"><span aria-hidden /></button>
+        <span className={`pl-timer tnum${timerCls}`} role="timer" aria-label={`${flow ? "Bo'lim" : 'Qolgan'} vaqti ${clock(left)}`}>{clock(left)}</span>
+        {flow && <span className="pl-step">{stepLabel(a.examCode, flow)}</span>}
+        {!guided && <span className="pl-count tnum"><b>{idx + 1}</b> / {N}</span>}
+        {wide && <span className="pl-sec">{flow ? stepTitle(a.examCode, flow) : `${a.title} · ${cur.s.title}`}</span>}
+        <span className="grow" />
+        {wide && !guided && <button className="btn btn-well btn-sm" onClick={() => setSheet('grid')}>Savollar</button>}
+        {wide && !guided && <button className="btn btn-ink btn-sm" onClick={() => setSheet('submit')}>{endLabel}</button>}
+      </div>
+      {flow ? (
+        <StepRail flow={flow} exam={a.examCode} progress={guided ? 0 : (idx + 1) / N} />
+      ) : (
+        <div className="pl-prog" aria-hidden><i style={{ width: `${((idx + 1) / N) * 100}%` }} /></div>
+      )}
+      {!wide && flow && <div className="pl-stitle">{!guided && step && cur.s.title !== step.title ? (cur.s.title.startsWith(step.title) ? cur.s.title : `${stepTitle(a.examCode, flow)} · ${cur.s.title}`) : stepTitle(a.examCode, flow)}</div>}
+      {tabMode && !guided && (
+        <div className="pl-tabs seg-ctl" role="tablist">
+          <button role="tab" aria-selected={tab === 'passage'} className={tab === 'passage' ? 'on' : ''} onClick={() => (setTab('passage'), haptic('select'))}>Matn</button>
+          <button role="tab" aria-selected={tab === 'question'} className={tab === 'question' ? 'on' : ''} onClick={() => (setTab('question'), haptic('select'))}>{cur.q.n}-savol</button>
+        </div>
+      )}
+    </header>
+  );
+
+  // ── Speaking: imtihonchi kabi ketma-ketlik ──
+  if (guided && flow)
+    return (
+      <div className={`pl${wide ? ' wide' : ''}`}>
+        {header}
+        <SpeakingFlow
+          key={`${a.id}.${flow.step}`}
+          attemptId={a.id}
+          storeKey={`${a.id}.${flow.step}`}
+          exam={a.examCode}
+          questions={flat.map((f) => f.q)}
+          answers={answers}
+          onSaved={onSpeakSaved}
+          onFinish={onSpeakFinish}
+          onConflict={onConflict}
+          timeUp={left <= 0}
+          finishing={advancing}
+          onImage={onImage}
+        />
+        {exitSheet}
+        {zoom && <ImageZoom src={zoom.src} alt={zoom.alt} onClose={() => setZoom(null)} />}
+        {toast}
+      </div>
+    );
 
   return (
     <div
@@ -318,24 +539,7 @@ export function Player() {
       onFocus={(e) => !wide && (e.target as HTMLElement).matches('textarea, input') && setTyping(true)}
       onBlur={(e) => !wide && (e.target as HTMLElement).matches('textarea, input') && setTyping(false)}
     >
-      <header className="pl-top">
-        <div className="pl-bar">
-          <button className="pl-x" onClick={() => setSheet('exit')} aria-label="Testdan chiqish"><span aria-hidden /></button>
-          <span className={`pl-timer tnum${timerCls}`} role="timer" aria-label={`Qolgan vaqt ${clock(left)}`}>{clock(left)}</span>
-          <span className="pl-count tnum"><b>{idx + 1}</b> / {N}</span>
-          {wide && <span className="pl-sec">{a.title} · {cur.s.title}</span>}
-          <span className="grow" />
-          {wide && <button className="btn btn-well btn-sm" onClick={() => setSheet('grid')}>Savollar</button>}
-          {wide && <button className="btn btn-ink btn-sm" onClick={() => setSheet('submit')}>Yakunlash</button>}
-        </div>
-        <div className="pl-prog" aria-hidden><i style={{ width: `${((idx + 1) / N) * 100}%` }} /></div>
-        {tabMode && (
-          <div className="pl-tabs seg-ctl" role="tablist">
-            <button role="tab" aria-selected={tab === 'passage'} className={tab === 'passage' ? 'on' : ''} onClick={() => (setTab('passage'), haptic('select'))}>Matn</button>
-            <button role="tab" aria-selected={tab === 'question'} className={tab === 'question' ? 'on' : ''} onClick={() => (setTab('question'), haptic('select'))}>{cur.q.n}-savol</button>
-          </div>
-        )}
-      </header>
+      {header}
 
       <div ref={main} className={`pl-main${splitMode ? ' split' : tabMode ? ' tabs' : ''}`} style={splitMode ? { gridTemplateColumns: `minmax(0, ${split}fr) 18px minmax(0, ${100 - split}fr)` } : undefined}>
         {passage && (
@@ -373,7 +577,19 @@ export function Player() {
         )}
         <section ref={qPane} className={`pl-pane pl-qpane${tabMode && tab !== 'question' ? ' off' : ''}`} aria-label="Savol">
           <div className="pl-qin">
-            {cur.s.audioUrl && <AudioOnce key={cur.s.id} url={cur.s.audioUrl} keyId={`${a.id}.${cur.s.id}`} />}
+            {flow
+              ? audioSecs.map((s) => (
+                  <AudioOnce
+                    key={s.id}
+                    url={s.audioUrl!}
+                    keyId={`${a.id}.${s.id}`}
+                    plays={s.audioPlays}
+                    hidden={s.id !== cur.s.id}
+                    locked={playing !== null && playing !== s.id}
+                    onPlaying={(on) => setPlaying((p) => (on ? s.id : p === s.id ? null : p))}
+                  />
+                ))
+              : cur.s.audioUrl && <AudioOnce key={cur.s.id} url={cur.s.audioUrl} keyId={`${a.id}.${cur.s.id}`} plays={cur.s.audioPlays} />}
             <div className="pl-meta">
               <span className="pl-qn">
                 <b>{cur.q.n}-savol</b>
@@ -384,7 +600,16 @@ export function Player() {
                 {flaggedCur ? 'Belgilangan' : 'Belgilash'}
               </button>
             </div>
-            <QuestionView key={cur.q.id} q={cur.q} value={answers[cur.q.id]} onChange={(v) => setAnswerFor(cur.q, v)} attemptId={a.id} numeric={numeric} onImage={onImage} />
+            <QuestionView
+              key={cur.q.id}
+              q={cur.q}
+              value={answers[cur.q.id]}
+              onChange={(v) => setAnswerFor(cur.q, v)}
+              attemptId={a.id}
+              numeric={numeric}
+              onImage={onImage}
+              guide={cur.q.type === 'writing' ? { exam: a.examCode, elapsedMin } : undefined}
+            />
             {wide && (
               <div className="pl-keys" aria-hidden>
                 <span><kbd>←</kbd><kbd>→</kbd> savollar</span>
@@ -404,7 +629,7 @@ export function Player() {
           </button>
           <button className="btn btn-well" disabled={idx === 0} onClick={() => go(idx - 1)}>Oldingi</button>
           {last ? (
-            <button className="btn btn-ink" onClick={() => setSheet('submit')}>Yakunlash</button>
+            <button className="btn btn-ink" onClick={() => setSheet('submit')}>{flow ? (lastStep ? 'Yakunlash' : "Bo'limni yakunlash") : 'Yakunlash'}</button>
           ) : (
             <button className="btn btn-primary" onClick={() => go(idx + 1)}>Keyingi</button>
           )}
@@ -414,9 +639,10 @@ export function Player() {
       {sheet === 'grid' && (
         <Sheet onClose={() => setSheet(null)} label="Savollar" wide>
           <div className="between">
-            <div className="title">Savollar</div>
+            <div className="title">{flow ? stepTitle(a.examCode, flow) : 'Savollar'}</div>
             <span className="pill tnum">{answeredN} / {N} javob</span>
           </div>
+          {flow && <StepList flow={flow} exam={a.examCode} />}
           <div className="pl-legend">
             <span><i className="a" />javob berilgan</span>
             <span><i className="f" />belgilangan</span>
@@ -459,7 +685,7 @@ export function Player() {
           <button className={`btn btn-block ${flaggedCur ? 'btn-outline' : 'btn-well'}`} onClick={() => toggleFlag(cur.q.id)}>
             {flaggedCur ? `${cur.q.n}-savoldan belgini olish` : `${cur.q.n}-savolni keyinga belgilash`}
           </button>
-          <button className="btn btn-ink btn-block" onClick={() => setSheet('submit')}>Testni yakunlash</button>
+          <button className="btn btn-ink btn-block" onClick={() => setSheet('submit')}>{flow ? endLabel : 'Testni yakunlash'}</button>
           <div className="pl-report">
             <span className="small mut">{cur.q.n}-savolda xatolik ko'rdingizmi?</span>
             <ReportButton questionId={cur.q.id} />
@@ -467,7 +693,7 @@ export function Player() {
         </Sheet>
       )}
 
-      {sheet === 'submit' && (
+      {sheet === 'submit' && !flow && (
         <Sheet onClose={() => !submitting && setSheet(null)} label="Testni yakunlash">
           <div className="title">Testni yakunlaysizmi?</div>
           <div className="pl-sum">
@@ -486,14 +712,29 @@ export function Player() {
         </Sheet>
       )}
 
-      {sheet === 'exit' && (
-        <Sheet onClose={() => setSheet(null)} label="Testdan chiqish">
-          <div className="title">Testdan chiqasizmi?</div>
-          <div className="mut sh-text">Javoblaringiz saqlanadi. Vaqt to'xtamaydi — {clock(left)} ichida qaytib, shu joydan davom ettirishingiz mumkin.</div>
-          <button className="btn btn-primary btn-block" onClick={() => setSheet(null)}>Davom etish</button>
-          <button className="btn btn-outline btn-block" onClick={leave}>Chiqish</button>
+      {sheet === 'submit' && flow && (
+        <Sheet onClose={() => !advancing && setSheet(null)} label={endLabel}>
+          <div className="title">{lastStep ? 'Testni yakunlaysizmi?' : "Bo'limni yakunlaysizmi?"}</div>
+          <div className="small mut" style={{ fontWeight: 600 }}>{stepLabel(a.examCode, flow)} · {stepTitle(a.examCode, flow)}</div>
+          <div className="pl-sum">
+            <div><b className="tnum">{answeredN}</b><span>javob berilgan</span></div>
+            <div className={unanswered.length ? 'warn' : ''}><b className="tnum">{unanswered.length}</b><span>bo'sh</span></div>
+            <div className={flagged.length ? 'flag' : ''}><b className="tnum">{flagged.length}</b><span>belgilangan</span></div>
+          </div>
+          {unanswered.length > 0 && <JumpList label="Bo'sh savollar — bosib o'ting" list={unanswered} onJump={goId} />}
+          {flagged.length > 0 && <JumpList label="Belgilangan savollar" list={flagged} onJump={goId} />}
+          <div className="mut sh-text">
+            {unanswered.length ? `${unanswered.length} ta savolga javob berilmagan. ` : "Bu bo'limdagi barcha savollarga javob berdingiz. "}
+            Bo'lim vaqti: {clock(left)} qoldi. {lastStep ? "Yakunlangandan keyin javoblarni o'zgartirib bo'lmaydi." : "Yakunlangan bo'limga qaytib bo'lmaydi."}
+            {!lastStep && step && step.breakAfter > 0 ? ` Keyin ${step.breakAfter} daqiqalik tanaffus.` : ''}
+            {!lastStep && nextStep ? ` Keyingisi: ${stepTitle(a.examCode, flow, flow.step + 1)} — ${nextStep.minutes} daqiqa.` : ''}
+          </div>
+          <button className="btn btn-primary btn-block" disabled={advancing} onClick={() => void advance('manual')}>{advancing ? (lastStep ? 'Hisoblanmoqda…' : 'Yopilmoqda…') : endLabel}</button>
+          <button className="btn btn-outline btn-block" disabled={advancing} onClick={() => setSheet(null)}>Davom etish</button>
         </Sheet>
       )}
+
+      {exitSheet}
 
       {zoom && <ImageZoom src={zoom.src} alt={zoom.alt} onClose={() => setZoom(null)} />}
       {toast}

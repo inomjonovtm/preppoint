@@ -212,3 +212,137 @@ mark.hl { background: var(--ielts); color: #111; border-radius: 4px; padding: 1p
   .pl-timer.pulse, .pl-rec.on, .pl-play .eq i { animation: none; }
   .pl-opt, .pl-prog i, .pl-wtrack i { transition: none; }
 }
+
+/* ───────────── Ketma-ket imtihon (format ≠ standard) ───────────── */
+.pl-audio[hidden] { display: none; }
+.pl-aplays { font-weight: 600; color: var(--mut); }
+.pl-step { background: var(--ink); color: #fff; border-radius: 999px; padding: 0 12px; min-height: 32px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 700; white-space: nowrap; flex: none; }
+.pl-stitle { font-size: 13px; font-weight: 700; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -4px; }
+.fl-rail { display: flex; gap: 4px; height: 6px; }
+.fl-seg { flex: 1; border-radius: 999px; background: rgba(17, 17, 17, 0.07); overflow: hidden; position: relative; }
+.fl-seg.done { background: var(--ink); }
+.fl-seg.current { background: rgba(17, 17, 17, 0.16); }
+.fl-seg.current i { display: block; height: 100%; background: var(--ink); border-radius: 999px; transition: width 0.25s ease; }
+@media (max-width: 380px) { .pl-step { padding: 0 10px; font-size: 12px; } }
+
+/* Bosqichlar ro'yxati (savollar oynasida) */
+.fl-list { list-style: none; margin: 0; padding: 6px; background: var(--bg); border-radius: 20px; display: flex; flex-direction: column; gap: 2px; }
+.fl-list li { display: flex; align-items: center; gap: 12px; padding: 8px 8px; border-radius: 14px; }
+.fl-list li.current { background: #fff; }
+.fl-list li > span.grow { display: flex; flex-direction: column; min-width: 0; }
+.fl-list b { font-size: 14px; }
+.fl-list li span span { font-size: 12px; color: var(--mut); font-weight: 600; }
+.fl-list li.done b { color: var(--mut); }
+.fl-dot { width: 30px; height: 30px; border-radius: 50%; background: var(--neu); display: grid; place-items: center; font: 800 13px var(--head); flex: none; }
+.fl-list li.current .fl-dot { background: var(--ink); color: #fff; }
+.fl-list li.done .fl-dot { background: var(--ink); }
+/* qulf belgisi (CSS bilan) */
+.lk { position: relative; width: 10px; height: 8px; border-radius: 2px; background: #fff; margin-top: 4px; }
+.lk::before { content: ''; position: absolute; left: 1.5px; top: -6px; width: 7px; height: 7px; border: 2px solid #fff; border-bottom: 0; border-radius: 5px 5px 0 0; box-sizing: border-box; }
+
+/* Tanaffus va keyingi bo'lim ekranlari */
+.fl-screen { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: calc(10px + var(--tg-top)) 16px calc(20px + var(--tg-bottom)); }
+.fl-top { display: flex; align-items: center; gap: 12px; }
+.fl-kicker { font-weight: 700; font-size: 14px; color: var(--mut); }
+.fl-body { width: 100%; max-width: 560px; margin: auto; padding: 20px 0; display: flex; flex-direction: column; gap: 12px; }
+.fl-card { background: #fff; border-radius: 30px; padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 8px; }
+.fl-card.fl-ink { background: var(--ink); color: #fff; }
+.fl-card.fl-accent { background: var(--accent); color: var(--on-accent); }
+.fl-k { font-size: 13px; font-weight: 700; }
+.fl-big { font: 800 88px var(--head); letter-spacing: -4px; line-height: 0.95; margin: 6px 0 4px; }
+.fl-card p { margin: 6px 0 0; font-size: 15px; line-height: 1.5; }
+.fl-track { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
+.fl-track i { display: block; height: 100%; background: var(--ielts); border-radius: 999px; transition: width 1s linear; }
+.fl-t { font: 800 22px var(--head); letter-spacing: -0.5px; }
+.fl-title { font: 800 34px var(--head); letter-spacing: -1.2px; line-height: 1.02; }
+.fl-sub { font-size: 16px; font-weight: 600; }
+.fl-meta { display: flex; gap: 22px; margin-top: 10px; }
+.fl-meta div { display: flex; flex-direction: column; font-size: 13px; font-weight: 500; }
+.fl-meta b { font: 800 26px var(--head); letter-spacing: -0.6px; }
+.fl-meta small { font-size: 15px; letter-spacing: 0; }
+.fl-done { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; background: var(--ielts); color: #111; border-radius: 999px; padding: 8px 16px; font-size: 14px; }
+.fl-rules { margin: 0; padding: 14px 18px 14px 34px; background: #fff; border-radius: 22px; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px; }
+.fl-actions { display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; margin-top: 4px; }
+.fl-actions .btn { min-height: 56px; font-size: 16px; }
+@media (min-width: 900px) {
+  .fl-screen { padding: calc(16px + var(--tg-top)) 24px 24px; }
+  .fl-big { font-size: 120px; letter-spacing: -6px; }
+  .fl-title { font-size: 44px; letter-spacing: -1.6px; }
+}
+
+/* Writing: CEFR vaqt tavsiyasi, ortiqcha so'z */
+.pl-guide { background: var(--ink); color: #fff; border-radius: 18px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.pl-guide b { font-size: 14px; }
+.pl-guide.late { background: var(--milliy); color: #111; }
+.pl-wc { white-space: nowrap; flex: none; }
+.pl-taskcard { background: #fff; border-radius: 22px; padding: 16px 18px; }
+.pl-taskcard .pl-prompt { font-size: 17px; }
+.pl-wc.over { background: var(--milliy); color: #111; }
+.pl-wtrack i.over { background: var(--milliy); }
+
+/* ───────────── Speaking: imtihonchi kabi ketma-ketlik ───────────── */
+.sp { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sp-in { flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 680px; margin: 0 auto; padding: 4px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+.sp-dots { display: flex; gap: 6px; justify-content: center; padding: 2px 0 4px; }
+.sp-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--neu); transition: background 0.2s, transform 0.2s; }
+.sp-dots i.ok { background: var(--ink); }
+.sp-dots i.up { background: var(--ink); animation: sp-blink 1s ease-in-out infinite; }
+.sp-dots i.err { background: var(--milliy); }
+.sp-dots i.skip { background: #fff; outline: 2px solid var(--neu); outline-offset: -2px; }
+.sp-dots i.cur { background: var(--accent); outline: 2px solid var(--ink); outline-offset: 1px; transform: scale(1.15); }
+@keyframes sp-blink { 50% { opacity: 0.35; } }
+.sp-head { display: flex; align-items: center; gap: 10px; }
+.sp-part { background: var(--ink); color: #fff; border-radius: 999px; padding: 6px 14px; font: 800 14px var(--head); letter-spacing: -0.2px; }
+.sp-upl { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--mut); }
+.sp-q { background: #fff; border-radius: 26px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.sp-cue { margin: 0; padding-left: 20px; font-size: 16px; line-height: 1.55; }
+.sp-imgs { display: grid; gap: 8px; grid-template-columns: 1fr; }
+.sp-imgs.n2, .sp-imgs.n3, .sp-imgs.n4 { grid-template-columns: 1fr 1fr; }
+.sp-imgs .pl-figure img { max-height: 220px; }
+.sp-table { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sp-table > div { background: #fff; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.sp-table b { align-self: flex-start; border-radius: 999px; padding: 4px 12px; font: 800 13px var(--head); letter-spacing: 0.4px; }
+.sp-table .for b { background: var(--ielts); color: #111; }
+.sp-table .against b { background: var(--milliy); color: #111; }
+.sp-table ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px; }
+.sp-notes { display: flex; flex-direction: column; gap: 8px; }
+.sp-notes .pl-ta { min-height: 140px; overflow: auto; }
+/* pastki panel: taymer, daraja, «Yakunlash» */
+.sp-dock { flex: none; padding: 10px 16px calc(12px + var(--tg-bottom)); }
+.sp-dockin { max-width: 680px; margin: 0 auto; background: #fff; border-radius: 28px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; transition: background 0.25s, color 0.25s; }
+.sp-dock.rec .sp-dockin { background: var(--ink); color: #fff; }
+.sp-stage { flex: 1 1 180px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sp-k { font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+.sp-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--milliy); animation: sp-blink 1.2s ease-in-out infinite; }
+.sp-big { font: 800 56px var(--head); letter-spacing: -2.5px; line-height: 0.95; }
+.sp-track { height: 8px; border-radius: 999px; background: var(--neu); overflow: hidden; }
+.sp-track i { display: block; height: 100%; background: var(--ink); border-radius: 999px; transition: width 0.2s linear; }
+.sp-dock.rec .sp-track { background: rgba(255, 255, 255, 0.22); }
+.sp-dock.rec .sp-track i { background: var(--ielts); }
+.sp-ctl { display: flex; align-items: center; gap: 12px; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
+.sp-ctl .btn { min-height: 52px; }
+.sp-hint { color: var(--mut); max-width: 200px; font-weight: 600; }
+.sp-meter { display: flex; align-items: center; gap: 4px; height: 40px; }
+.sp-meter i { width: 6px; height: 100%; border-radius: 3px; background: var(--neu); transform: scaleY(0.12); transform-origin: center; transition: transform 0.06s linear; }
+.sp-meter.on i { background: var(--ielts); }
+.sp-dock.rec .sp-meter i { background: var(--ielts); }
+.sp-card { background: #fff; border-radius: 30px; padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 10px; }
+.sp-steps { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.5; display: flex; flex-direction: column; gap: 6px; }
+.sp-check { display: flex; align-items: center; gap: 14px; background: var(--bg); border-radius: 20px; padding: 10px 14px; }
+.sp-check .sp-meter i { background: #d6d1c5; }
+.sp-check .sp-meter.on i { background: var(--ink); }
+.sp-mic-err { background: var(--milliy); color: #111; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.sp-mic-err b { font: 800 17px var(--head); }
+.sp-mic-err ol { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5; }
+.sp-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.sp-row .btn-outline { border-color: #111; }
+@media (min-width: 900px) {
+  .sp-in { padding-top: 8px; }
+  .sp-big { font-size: 64px; }
+}
+@media (max-width: 380px) { .sp-big { font-size: 46px; } }
+@media (max-width: 340px) { .sp-table { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .sp-dot, .sp-dots i.up { animation: none; }
+  .sp-meter i, .fl-track i, .sp-track i, .fl-seg i { transition: none; }
+}

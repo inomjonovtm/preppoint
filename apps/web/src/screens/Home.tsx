@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { addDaysStr, isoWeekday, tashkentToday, type AttemptView, type ExamCode, type PlanItemView, type PlanRes, type StatsRes, type TodayGoal, type TodayRes } from '@marra/shared';
+import { addDaysStr, cefrLevel, cefrLevelLabel, isoWeekday, tashkentToday, type AttemptView, type ExamCode, type PlanItemView, type PlanRes, type StatsRes, type TodayGoal, type TodayRes } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
@@ -13,7 +13,7 @@ import { reviewMinutes, useReviewSummary } from '../components/learn';
 
 const KIND_LABEL: Record<string, string> = { diagnostic: 'Daraja testi', mock: "To'liq mock", practice: 'Mashq', review: 'Takrorlash' };
 const WEEKDAY_FULL = ['', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
-const EXAM_LONG: Record<ExamCode, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy sertifikat' };
+const EXAM_LONG: Record<ExamCode, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy sertifikat', cefr: 'CEFR Multilevel' };
 
 export const fullDay = (d: string) => `${WEEKDAY_FULL[isoWeekday(d)]}, ${fmtDayStr(d)}`;
 
@@ -67,14 +67,17 @@ export function useOpenItem() {
   return { open, toast };
 }
 
-const fmtNum = (exam: ExamCode, v: number) => (exam === 'ielts' ? v.toFixed(1) : exam === 'sat' ? String(Math.round(v)) : String(Math.round(v * 10) / 10));
+const fmtNum = (exam: ExamCode, v: number) => (exam === 'ielts' ? v.toFixed(1) : exam === 'sat' || exam === 'cefr' ? String(Math.round(v)) : String(Math.round(v * 10) / 10));
 
 function Hero({ g, stats, plan, wide }: { g: TodayGoal; stats: StatsRes | null; plan: PlanRes | null; wide: boolean }) {
   const goal = g.goal;
   const today = tashkentToday();
   const lo = goal.examCode === 'sat' ? 400 : 0;
   const pct = goal.lastScore === null ? 0 : Math.min(100, Math.max(4, ((goal.lastScore - lo) / (goal.target - lo)) * 100));
-  const targetLabel = goal.examCode === 'ielts' ? goal.target.toFixed(1) : String(goal.target);
+  const cefr = goal.examCode === 'cefr';
+  const targetLabel = goal.examCode === 'ielts' ? goal.target.toFixed(1) : cefr ? `${cefrLevelLabel(cefrLevel(goal.target))} · ${goal.target}` : String(goal.target);
+  // CEFR: 0–75 ball yonida daraja (B1 / B2 / C1)
+  const lastLevel = cefr && goal.lastScore !== null ? cefrLevel(goal.lastScore) : null;
   const pred = typeof goal.predicted === 'number' && Number.isFinite(goal.predicted) ? goal.predicted : null;
   const predLabel = pred === null ? null : goal.predictedDisplay ?? fmtNum(goal.examCode, pred);
   const predPct = pred === null ? 0 : Math.min(100, Math.max(0, ((pred - lo) / (goal.target - lo)) * 100));
@@ -94,7 +97,8 @@ function Hero({ g, stats, plan, wide }: { g: TodayGoal; stats: StatsRes | null; 
       <div className="k">{label} · oxirgi natija</div>
       <div className="score">
         {goal.lastScoreDisplay ? <b><CountUp value={goal.lastScoreDisplay} /></b> : <b className="none">Hali natija yo'q</b>}
-        <span>maqsad {targetLabel}</span>
+        {lastLevel && <em className="lvl-chip">{cefrLevelLabel(lastLevel)}</em>}
+        <span>{cefr && goal.lastScoreDisplay ? '75 dan · ' : ''}maqsad {targetLabel}</span>
       </div>
       <div className="htrack">
         <Fill pct={pct} delay={0.35} />
@@ -206,6 +210,21 @@ function ReviewCard({ exam, wide }: { exam: ExamCode; wide: boolean }) {
   );
 }
 
+/** Tekin foydalanuvchi: shaxsiy reja yopiq (Pro). */
+function PlanTeaser() {
+  const paywall = usePaywall();
+  return (
+    <div className="teaser">
+      <b>Shaxsiy reja — Pro'da</b>
+      <p>Imtihon kunigacha har kunlik vazifalar, haftalik mock va zaif mavzular bo'yicha mashqlar. Hozircha testlarni o'zingiz tanlab yeching.</p>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button type="button" className="btn btn-lime btn-sm" onClick={() => paywall('plan_locked')}>Pro bilan ochish</button>
+        <Link className="btn btn-white btn-sm" to="/tests">Testlar</Link>
+      </div>
+    </div>
+  );
+}
+
 function NoGoal({ title, text, cta }: { title: string; text: string; cta: string }) {
   return (
     <div className="no-goal">
@@ -249,7 +268,9 @@ export function Home() {
           <SecHead title={wide ? 'Bugungi vazifalar' : 'Bugun'}>
             <Link to={`/plan/${cur.goal.id}`}>Butun reja</Link>
           </SecHead>
-          {items.length === 0 ? (
+          {cur.locked ? (
+            <PlanTeaser />
+          ) : items.length === 0 ? (
             <div className="card mut">Bugun reja bo'yicha vazifa yo'q. Dam oling yoki <Link to="/tests">mashq qiling</Link>.</div>
           ) : (
             <div className="tasks">
@@ -290,7 +311,7 @@ export function Home() {
       </div>
       {hasGoals && (
         <div className="chips exam-chips" role="group" aria-label="Imtihon">
-          {(['sat', 'ielts', 'milliy'] as ExamCode[]).map((e) => (
+          {(['sat', 'ielts', 'milliy', 'cefr'] as ExamCode[]).map((e) => (
             <button key={e} type="button" aria-pressed={exam === e} className={`chip ${e}${exam === e ? ' on' : ''}`} onClick={() => sw(e)}>
               {EXAM_SHORT[e]}
             </button>

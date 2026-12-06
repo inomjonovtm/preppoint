@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type MouseEvent as RMouseEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import type { AiReviewView, AttemptRes, ResultQuestion, ResultView } from '@marra/shared';
+import { cefrLevel, cefrLevelLabel, type AiReviewView, type AttemptRes, type ExamCode, type ResultQuestion, type ResultView, type ScoreSection, type SkillReviewView } from '@marra/shared';
 import { api } from '../api';
 import { haptic } from '../telegram';
-import { ErrorBox, Rich, Spinner, useBack, usePaywall } from '../components/ui';
+import { ErrorBox, Rich, Spinner, fmtUzs, useBack, usePaywall } from '../components/ui';
 import { useLoad } from '../hooks';
+import { useSession } from '../session';
 import { ReportButton, TutorButton } from '../components/learn';
 import { ImageZoom } from './player/Media';
 import { isAnswered } from './player/Question';
@@ -31,7 +32,7 @@ export function show(v: unknown, q: Pick<ResultQuestion, 'type'>): string {
 }
 
 type Status = 'ok' | 'no' | 'empty' | 'manual';
-const statusOf = (q: ResultQuestion): Status => (q.correct === null ? 'manual' : q.correct ? 'ok' : isAnswered(q.given) ? 'no' : 'empty');
+const statusOf = (q: ResultQuestion): Status => (q.correct === null || q.correct === undefined ? 'manual' : q.correct ? 'ok' : isAnswered(q.given) ? 'no' : 'empty');
 
 function Ai({ ai }: { ai: AiReviewView }) {
   const paywall = usePaywall();
@@ -111,10 +112,23 @@ export function Matching({ q }: { q: ResultQuestion }) {
   );
 }
 
-function ReviewItem({ q, open, onToggle, attemptId }: { q: ResultQuestion; open: boolean; onToggle: () => void; attemptId: string }) {
+/** Writing / Speaking qatori: so'z soni yoki yozuv davomiyligi; yaxlit baholangan bo'lsa — «umumiy baho yuqorida». */
+function manualLine(q: ResultQuestion, holistic: boolean): string {
+  const name = q.type === 'writing' ? 'Writing' : 'Speaking';
+  const g = q.given;
+  const what =
+    q.type === 'writing' && typeof g === 'string' && g.trim()
+      ? `${g.trim().split(/\s+/).length} so'z`
+      : q.type === 'speaking' && g && typeof g === 'object' && 'seconds' in (g as object)
+        ? `ovozli javob · ${(g as { seconds: number }).seconds} soniya`
+        : 'javob berilmagan';
+  return `${name} · ${what}${holistic ? ' · baho yuqorida' : ' · AI baholaydi'}`;
+}
+
+function ReviewItem({ q, open, onToggle, attemptId, holistic }: { q: ResultQuestion; open: boolean; onToggle: () => void; attemptId: string; holistic: boolean }) {
   const st = statusOf(q);
   const hasRight = 'right' in q;
-  const plain = q.prompt.replace(/!\[[^\]]*\]\([^)]*\)/g, '[rasm]').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/[*|]/g, '').replace(/\s+/g, ' ').trim();
+  const plain = (q.prompt ?? '').replace(/!\[[^\]]*\]\([^)]*\)/g, '[rasm]').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/[*|]/g, '').replace(/\s+/g, ' ').trim();
   return (
     <div className={`rs-item ${st}${open ? ' open' : ''}`}>
       <button className="rs-head" onClick={onToggle} aria-expanded={open}>
@@ -122,7 +136,7 @@ function ReviewItem({ q, open, onToggle, attemptId }: { q: ResultQuestion; open:
         <span className="grow rs-sum">
           <span className="rs-prev">{plain || `${q.n}-savol`}</span>
           <span className="small mut">
-            {st === 'manual' ? (q.ai?.status === 'done' && q.ai.band !== null ? `AI bahosi ${q.ai.band.toFixed(1)}` : q.type === 'writing' ? 'Writing · AI baholaydi' : 'Speaking · AI baholaydi') : st === 'empty' ? 'Javob berilmagan' : `Sizning javobingiz: ${show(q.given, q)}`}
+            {st === 'manual' ? (q.ai?.status === 'done' && q.ai.band !== null ? `AI bahosi ${q.ai.band.toFixed(1)}` : manualLine(q, holistic)) : st === 'empty' ? 'Javob berilmagan' : `Sizning javobingiz: ${show(q.given, q)}`}
             {st === 'no' && hasRight ? ` · to'g'ri: ${show(q.right, q)}` : ''}
           </span>
         </span>
@@ -130,7 +144,7 @@ function ReviewItem({ q, open, onToggle, attemptId }: { q: ResultQuestion; open:
       </button>
       {open && (
         <div className="rs-body">
-          <Rich className="rs-prompt" text={q.prompt} />
+          <Rich className="rs-prompt" text={q.prompt ?? ''} />
           {(q.type === 'single' || q.type === 'multi') && <Options q={q} />}
           {q.type === 'matching' && <Matching q={q} />}
           {(q.type === 'tfng' || q.type === 'ynng' || q.type === 'short') && (
@@ -159,18 +173,45 @@ function ReviewItem({ q, open, onToggle, attemptId }: { q: ResultQuestion; open:
   );
 }
 
+/** Ball shkalasi: SAT 400–1600, IELTS 0–9, CEFR va Milliy 0–75 (eski Milliy natijalari — foiz). */
+const legacyMilliy = (r: ResultView) => r.examCode === 'milliy' && (r.score.note === undefined || r.score.note === null) && (r.score.total ?? 0) <= 100 && !r.grade;
+function scaleOf(r: ResultView): [number, number] {
+  if (r.examCode === 'sat') return [400, 1600];
+  if (r.examCode === 'ielts') return [0, 9];
+  if (legacyMilliy(r)) return [0, 100];
+  return [0, 75];
+}
+const secScale = (exam: ExamCode, legacy: boolean): [number, number] => (exam === 'sat' ? [200, 800] : exam === 'ielts' ? [0, 9] : legacy ? [0, 100] : [0, 75]);
+const fmtTarget = (exam: ExamCode, t: number) => (exam === 'ielts' ? t.toFixed(1) : exam === 'cefr' ? `${cefrLevelLabel(cefrLevel(t))} · ${t}` : String(t));
+const ROUTE: Record<string, string> = { hard: 'qiyin', easy: 'oson' };
+
 function Hero({ r }: { r: ResultView }) {
   const total = r.score.total;
   const practice = r.kind === 'practice';
-  const scale = r.examCode === 'sat' ? [400, 1600] : r.examCode === 'ielts' ? [0, 9] : [0, 100];
+  const scale = scaleOf(r);
   const pos = (v: number) => Math.min(100, Math.max(0, ((v - scale[0]) / (scale[1] - scale[0])) * 100));
   const gap = r.target !== null && total !== null && !practice ? r.target - total : null;
   const fmtGap = (g: number) => (r.examCode === 'ielts' ? g.toFixed(1) : String(Math.round(g * 10) / 10));
   const acc = r.questionCount ? Math.round((r.correctCount / r.questionCount) * 100) : 0;
-  const pctLike = r.examCode === 'milliy' && total !== null && total <= 100;
+  const pctLike = legacyMilliy(r);
+  const level = r.examCode === 'cefr' ? r.score.levelLabel ?? (r.score.level ? cefrLevelLabel(r.score.level) : null) : null;
+  const pending = r.score.sections.some((s) => s.status === 'pending');
+  const unit =
+    r.examCode === 'sat'
+      ? '400–1600 shkalasida'
+      : r.examCode === 'ielts'
+        ? 'Overall band'
+        : r.examCode === 'cefr'
+          ? '75 dan · umumiy ball'
+          : pctLike
+            ? 'umumiy natija'
+            : '75 dan';
+  const routes = r.examCode === 'sat' ? r.score.sections.filter((s) => s.route) : [];
   return (
     <div className={`rs-hero ${r.examCode}`}>
-      <div className="rs-kicker">{KIND[r.kind]} · {r.title}</div>
+      <div className="rs-kicker">
+        {KIND[r.kind]} · {r.title}
+      </div>
       {practice ? (
         <div className="rs-big">
           <b className="tnum">{r.correctCount}<span>/{r.questionCount}</span></b>
@@ -178,22 +219,189 @@ function Hero({ r }: { r: ResultView }) {
         </div>
       ) : (
         <div className="rs-big">
-          <b className="tnum">{r.score.display}{pctLike && <span>%</span>}</b>
-          <span className="rs-unit">
-            {r.examCode === 'sat' ? '400–1600 shkalasida' : r.examCode === 'ielts' ? 'Overall band' : 'umumiy natija'}
-          </span>
-          {r.grade && <span className="rs-grade">{r.grade}<small>daraja</small></span>}
+          <b className="tnum">{r.score.display || '—'}{pctLike && <span>%</span>}</b>
+          <span className="rs-unit">{unit}</span>
+          {level && <span className="rs-grade">{level}<small>daraja</small></span>}
+          {!level && r.grade && <span className="rs-grade">{r.grade}<small>daraja</small></span>}
+        </div>
+      )}
+      {!practice && (r.score.estimated || r.examCode === 'milliy') && !pctLike && (
+        <div className="rs-badges">
+          <span className="rs-badge">taxminiy</span>
+          {routes.length > 0 && <span className="rs-badge plain">2-modul: {routes.map((s) => `${s.title} — ${ROUTE[s.route!] ?? s.route}`).join(', ')}</span>}
         </div>
       )}
       {!practice && total !== null && (
         <div className="rs-scale">
           <div className="rs-track"><i style={{ width: `${pos(total)}%` }} />{r.target !== null && <em style={{ left: `${pos(r.target)}%` }} title="Maqsad" />}</div>
-          <div className="rs-scale-l"><span>{scale[0]}</span>{r.target !== null && <span>maqsad {r.examCode === 'ielts' ? r.target.toFixed(1) : r.target}</span>}<span>{scale[1]}</span></div>
+          <div className="rs-scale-l"><span>{scale[0]}</span>{r.target !== null && <span>maqsad {fmtTarget(r.examCode, r.target)}</span>}<span>{scale[1]}</span></div>
         </div>
       )}
       {practice && <div className="rs-track"><i style={{ width: `${acc}%` }} /></div>}
-      {r.score.estimated && <div className="rs-line">Taxminiy: Writing / Speaking bahosi hali tayyor emas</div>}
+      {!practice && r.score.note && r.score.note !== 'taxminiy' ? (
+        <div className="rs-line">{r.score.note}</div>
+      ) : !practice && r.examCode === 'milliy' && !pctLike ? (
+        <div className="rs-line">Taxminiy ball: rasmiy imtihonda Rasch modeli ishlatiladi</div>
+      ) : (
+        r.score.estimated && (r.examCode === 'ielts' || r.examCode === 'cefr') && <div className="rs-line">{pending ? 'Taxminiy: Writing / Speaking hali baholanmoqda' : 'Taxminiy: Writing / Speaking bahosi hali tayyor emas'}</div>
+      )}
       {gap !== null && <div className="rs-line"><b>{gap > 0 ? `Maqsadgacha ${fmtGap(gap)}` : 'Maqsadga yetdingiz'}</b></div>}
+    </div>
+  );
+}
+
+/** Bo'lim / ko'nikma kartasi: ball, shkala, holat (baholanmoqda / baholanmadi), CEFR darajasi, SAT 2-modul yo'li. */
+function SectionCard({ x, r }: { x: ScoreSection; r: ResultView }) {
+  const legacy = legacyMilliy(r);
+  const [lo, hi] = secScale(r.examCode, legacy);
+  const v = x.value;
+  const st = x.status ?? (v === null ? 'not_graded' : 'scored');
+  const pct = v === null ? 0 : Math.min(100, Math.max(0, ((v - lo) / (hi - lo)) * 100));
+  const sub =
+    st === 'pending'
+      ? 'AI baholamoqda'
+      : st === 'not_graded'
+        ? r.examCode === 'ielts' || r.examCode === 'cefr'
+          ? 'javob yoki AI bahosi yo\'q'
+          : 'baholanmadi'
+        : r.examCode === 'sat'
+          ? '200–800'
+          : r.examCode === 'ielts'
+            ? x.raw != null && x.max ? `band · ${x.raw}/${x.max}` : 'band'
+            : legacy
+              ? '100 dan'
+              : x.raw != null && x.max
+                ? `75 dan · ${x.raw}/${x.max}`
+                : '75 dan';
+  return (
+    <div className={`rs-sec ${st}`}>
+      <span className="rs-sect">{x.title}</span>
+      <div className="rs-secv">
+        {st === 'pending' ? (
+          <b className="rs-wait"><span className="spinner sm" />baholanmoqda</b>
+        ) : st === 'not_graded' ? (
+          <b className="rs-wait">baholanmadi</b>
+        ) : (
+          <b className="tnum">{x.display}{legacy && v !== null ? '%' : ''}</b>
+        )}
+        {x.level && st === 'scored' && <em className="rs-lvl">{cefrLevelLabel(x.level)}</em>}
+      </div>
+      <div className="rs-mini"><i style={{ width: `${pct}%` }} /></div>
+      <span className="small mut">{sub}</span>
+      {x.route && <span className="rs-route">{x.title}: {ROUTE[x.route] ?? x.route} modul</span>}
+    </div>
+  );
+}
+
+const RUBRIC: Record<string, string> = { cefr_speaking: 'CEFR Speaking · bloklar', cefr_writing: 'CEFR Writing · vazifalar' };
+const fmtPart = (v: number, max: number, band = false) => (band || (max <= 9 && !Number.isInteger(v)) ? v.toFixed(1) : String(Math.round(v * 10) / 10));
+
+/** Yaxlit AI baho (ko'nikma bo'yicha): mezonlar / bloklar, izohlar, holat. */
+function SkillReview({ rv, exam }: { rv: SkillReviewView; exam: ExamCode }) {
+  const paywall = usePaywall();
+  const title = rv.skill === 'writing' ? 'Writing' : 'Speaking';
+  const cefr = rv.rubric !== 'ielts_speaking';
+  const pill = rv.status === 'queued' ? 'baholanmoqda' : rv.status === 'done' ? 'baholandi' : 'baholanmadi';
+  return (
+    <div className={`sr-card ${rv.status}`}>
+      <div className="sr-head">
+        <div className="grow">
+          <div className="h">{title} — AI bahosi</div>
+          <div className="small mut">{cefr ? RUBRIC[rv.rubric] ?? 'Mezonlar' : `IELTS ${title} · 4 mezon`}</div>
+        </div>
+        <span className={`sr-pill ${rv.status}`}>{rv.status === 'queued' && <span className="spinner sm" />}{pill}</span>
+      </div>
+      {rv.status === 'queued' && <div className="rs-note">AI javoblaringizni imtihonchi kabi baholamoqda — bir-ikki daqiqada tayyor bo'ladi, sahifa o'zi yangilanadi.</div>}
+      {rv.status === 'failed' && <div className="rs-note">AI baholay olmadi. Javobingiz saqlangan — keyinroq qayta urinib ko'ramiz.</div>}
+      {rv.status === 'unavailable' && (
+        <div className="lock">
+          <b>{REASON[rv.reason ?? ''] ?? 'AI baholash mavjud emas'}</b>
+          <p>{rv.skill === 'writing' ? "O'zingiz tekshiring: topshiriq to'liq bajarilganmi, uslub (rasmiy / norasmiy) to'g'rimi, so'z soni yetarlimi." : "Yozuvlaringizni qayta tinglang: savolga to'liq javob berdingizmi, fikrlar bog'langanmi, pauzalar ko'p emasmi."}</p>
+          {rv.reason === 'free' && <button className="btn btn-lime" onClick={() => paywall('ai')}>Pro bilan baholatish</button>}
+        </div>
+      )}
+      {rv.status === 'done' && (
+        <>
+          <div className="sr-score">
+            <b className="tnum">{cefr ? (rv.scaled ?? rv.band ?? 0).toString() : (rv.band ?? 0).toFixed(1)}</b>
+            <span>{cefr ? `75 dan${rv.raw !== null && rv.max ? ` · xom ${fmtPart(rv.raw, rv.max)}/${rv.max}` : ''}` : 'band'}</span>
+            {cefr && rv.level && <em className="rs-lvl">{cefrLevelLabel(rv.level)}</em>}
+          </div>
+          {rv.parts.length > 0 && (
+            <div className="sr-parts">
+              {rv.parts.map((p) => (
+                <div key={p.key} className="sr-part">
+                  <div className="sr-ph">
+                    <span>{p.label}</span>
+                    <b className="tnum">{fmtPart(p.score, p.max, !cefr)}{!cefr ? '' : <small> / {p.max}</small>}</b>
+                  </div>
+                  <div className="rs-mini"><i style={{ width: `${p.max ? Math.min(100, (p.score / p.max) * 100) : 0}%` }} /></div>
+                  {p.feedback && <p>{p.feedback}</p>}
+                </div>
+              ))}
+            </div>
+          )}
+          {rv.summary && <div className="rs-box">{rv.summary}</div>}
+          {rv.tips.length > 0 && <div className="rs-box"><div className="h" style={{ marginBottom: 6 }}>Maslahatlar</div>{rv.tips.map((t, i) => <div key={i}>{i + 1}. {t}</div>)}</div>}
+          {rv.errors.length > 0 && <div className="rs-box small"><div className="h" style={{ marginBottom: 6 }}>Xatolar</div>{rv.errors.map((e, i) => <div key={i} style={{ marginBottom: 4 }}><s>{e.quote}</s> → <b>{e.fix}</b></div>)}</div>}
+          {rv.transcript && <div className="rs-box small mut"><b>Matn (ovozdan):</b> {rv.transcript}</div>}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Yopiq natija (tekin foydalanuvchining daraja testi): ballarsiz chiroyli teaser + Pro. */
+function LockedResult({ r }: { r: ResultView }) {
+  const nav = useNavigate();
+  const { config } = useSession();
+  const price = config.plansUzs?.pro.monthly ? `${fmtUzs(config.plansUzs.pro.monthly)} / oy` : '';
+  const answered = r.questions.length ? r.questions.filter((q) => q.answered).length : r.correctCount;
+  const total = r.questionCount || r.questions.length;
+  const cells = r.questions.length ? r.questions : Array.from({ length: Math.min(60, total) }, (_, i) => ({ id: String(i), answered: i < answered }));
+  return (
+    <div className="screen no-tab rs st">
+      <Link to="/" className="back">Bosh sahifa</Link>
+      <div className="rs-lock-grid no-rise">
+        <div className="st rs-lock-col">
+          <div className={`rs-hero ${r.examCode} rs-locked`}>
+            <div className="rs-kicker">{KIND[r.kind]} · {r.title}</div>
+            <h1 className="rs-lt">Natijangiz tayyor — darajangiz va shaxsiy reja Pro'da</h1>
+            <div className="rs-answered">
+              <b className="tnum">{answered}<span> / {total}</span></b>
+              <span>savolga javob berdingiz</span>
+            </div>
+            <div className="rs-cells" aria-hidden>
+              {cells.slice(0, 60).map((q) => <i key={q.id} className={q.answered ? 'on' : ''} />)}
+            </div>
+          </div>
+          <div className="rs-skel" aria-hidden>
+            <div className="rs-skel-in">
+              <span className="sk sk-k" />
+              <div className="sk-row"><span className="sk sk-big" /><span className="sk sk-chip" /></div>
+              <span className="sk sk-track" />
+              <div className="sk-secs">
+                <span className="sk sk-sec" /><span className="sk sk-sec" /><span className="sk sk-sec" /><span className="sk sk-sec" />
+              </div>
+            </div>
+            <div className="rs-skel-lock"><span className="lk-big" /></div>
+          </div>
+        </div>
+        <div className="st rs-lock-col">
+          <div className="card rs-unlock">
+            <div className="h">Pro bilan ochiladi</div>
+            <ul>
+              <li><b>Umumiy ball va daraja</b><span>imtihon shkalasida, maqsadingizgacha qancha qolgani</span></li>
+              <li><b>Bo'limlar bo'yicha natija</b><span>qaysi ko'nikma yoki mavzu sizni ushlab turibdi</span></li>
+              <li><b>Shaxsiy reja</b><span>imtihon kunigacha har kunlik vazifalar va mock testlar</span></li>
+              <li><b>Har bir savol tahlili</b><span>to'g'ri javob, izoh va AI ustoz</span></li>
+            </ul>
+          </div>
+          <button type="button" className="btn btn-primary btn-block rs-cta" onClick={() => (haptic('tap'), nav('/pro'))}>Natijani Pro bilan ochish{price ? ` · ${price}` : ''}</button>
+          <Link to="/" className="btn btn-outline btn-block">Keyinroq</Link>
+          <p className="small mut rs-lock-note">Pro olganingizdan so'ng shu natija darhol ochiladi — testni qayta yechish shart emas.</p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -205,13 +413,14 @@ export function Result() {
   const paywall = usePaywall();
   const s = useLoad(() => api<AttemptRes>(`/attempts/${attemptId}`), [attemptId]);
   const r = s.data && s.data.status === 'submitted' ? (s.data as ResultView) : null;
-  const pending = r?.questions.some((q) => q.ai?.status === 'queued');
+  // AI baholayotgan bo'lsa — 10 soniyada bir yangilanadi
+  const pending = !!r && !r.locked && (r.questions.some((q) => q.ai?.status === 'queued') || (r.skillReviews ?? []).some((x) => x.status === 'queued') || r.score.sections.some((x) => x.status === 'pending'));
   const [filter, setFilter] = useState<'all' | 'no' | 'ok' | 'empty'>('all');
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [zoom, setZoom] = useState<{ src: string; alt: string } | null>(null);
   useEffect(() => {
     if (!pending) return;
-    const t = setTimeout(s.reload, 5000);
+    const t = setTimeout(s.reload, 10_000);
     return () => clearTimeout(t);
   }, [pending, s.reload, s.data]);
   const examCode = r?.examCode;
@@ -236,10 +445,12 @@ export function Result() {
 
   if (s.error) return <div className="screen no-tab"><ErrorBox error={s.error} retry={s.reload} /></div>;
   if (!r) return <Spinner />;
-  const auto = r.questions.filter((q) => q.correct !== null);
+  if (r.locked) return <LockedResult r={r} />;
+  const auto = r.questions.filter((q) => q.correct !== null && q.correct !== undefined);
   const list = r.questions.filter((q) => filter === 'all' || statusOf(q) === filter);
   const topics = [...r.topics].filter((t) => t.total > 0).sort((a, b) => a.correct / a.total - b.correct / b.total);
-  const sectionMax = r.examCode === 'sat' ? 800 : r.examCode === 'ielts' ? 9 : 100;
+  const reviews = r.skillReviews ?? [];
+  const holisticSkills = new Set(reviews.map((x) => x.skill));
   const zoomImg = (e: RMouseEvent) => {
     const t = e.target as HTMLElement;
     if (t.tagName === 'IMG' && t.classList.contains('rich-img')) {
@@ -254,6 +465,7 @@ export function Result() {
       else n.add(id);
       return n;
     });
+  const secs = r.score.sections;
 
   return (
     <div className="screen no-tab rs st" onClickCapture={zoomImg}>
@@ -262,16 +474,9 @@ export function Result() {
       <div className="rs-side st">
       <Hero r={r} />
 
-      {r.kind !== 'practice' && r.score.sections.length > 1 && (
-        <div className={`rs-secs n${Math.min(4, r.score.sections.length)}`}>
-          {r.score.sections.map((x) => (
-            <div key={x.key} className="rs-sec">
-              <span className="rs-sect">{x.title}</span>
-              <b className="tnum">{x.display}{r.examCode === 'milliy' && x.value !== null && x.value <= 100 ? '%' : ''}</b>
-              <div className="rs-mini"><i style={{ width: `${x.value === null ? 0 : Math.min(100, ((x.value - (r.examCode === 'sat' ? 200 : 0)) / (sectionMax - (r.examCode === 'sat' ? 200 : 0))) * 100)}%` }} /></div>
-              <span className="small mut">{r.examCode === 'sat' ? '200–800' : r.examCode === 'ielts' ? (x.value === null ? 'kutilmoqda' : 'band') : "100 dan"}</span>
-            </div>
-          ))}
+      {r.kind !== 'practice' && (secs.length > 1 || (secs.length === 1 && secs[0].status !== 'scored')) && (
+        <div className={`rs-secs n${Math.min(4, secs.length)}`}>
+          {secs.map((x) => <SectionCard key={x.key} x={x} r={r} />)}
         </div>
       )}
 
@@ -311,6 +516,12 @@ export function Result() {
 
       </div>
       <div className="rs-main st">
+      {reviews.length > 0 && (
+        <div className="stack8">
+          <div className="h" style={{ marginTop: 4 }}>Writing va Speaking bahosi</div>
+          {reviews.map((x) => <SkillReview key={`${x.skill}.${x.rubric}`} rv={x} exam={r.examCode} />)}
+        </div>
+      )}
       <div className="between" style={{ marginTop: 4 }}>
         <div className="h">Javoblar</div>
         {list.length > 0 && (
@@ -336,7 +547,7 @@ export function Result() {
         </div>
       )}
       <div className="stack8">
-        {list.map((q) => <ReviewItem key={q.id} q={q} attemptId={r.attemptId} open={open.has(q.id)} onToggle={() => toggle(q.id)} />)}
+        {list.map((q) => <ReviewItem key={q.id} q={q} attemptId={r.attemptId} open={open.has(q.id)} onToggle={() => toggle(q.id)} holistic={(q.type === 'writing' || q.type === 'speaking') && holisticSkills.has(q.type)} />)}
         {list.length === 0 && <div className="empty-note">Bu bo'limda savol yo'q</div>}
       </div>
 

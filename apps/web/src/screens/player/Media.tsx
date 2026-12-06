@@ -109,48 +109,96 @@ export function ImageZoom({ src, alt, onClose }: { src: string; alt?: string; on
 
 const fmt = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '–:––');
 
-/** Listening audiosi: imtihondagidek bir marta, pauzasiz. Holat — localStorage'da. */
-export function AudioOnce({ url, keyId }: { url: string; keyId: string }) {
+/**
+ * Listening audiosi: imtihondagidek pauzasiz, `plays` marta (IELTS 1, CEFR 2). Ikkinchi ijro birinchisidan keyin
+ * qisqa oraliq bilan o'zi boshlanadi. Holat — localStorage'da (tinglangan ijrolar soni).
+ * `hidden` — ko'rinmaydi, lekin ijro to'xtamaydi (ketma-ket testda boshqa qism savollariga o'tilganda).
+ */
+export function AudioOnce({ url, keyId, plays = 1, hidden, locked, onPlaying }: { url: string; keyId: string; plays?: number; hidden?: boolean; locked?: boolean; onPlaying?: (on: boolean) => void }) {
+  const total = Math.max(1, Math.min(5, Math.round(plays) || 1));
   const k = `marra.heard.${keyId}`;
-  const [state, setState] = useState<'idle' | 'play' | 'done'>(() => {
+  const kn = `marra.heardn.${keyId}`;
+  const [heard, setHeard] = useState<number>(() => {
     try {
-      return localStorage.getItem(k) ? 'done' : 'idle';
+      if (localStorage.getItem(k)) return total;
+      return Math.min(total, Number(localStorage.getItem(kn)) || 0);
     } catch {
-      return 'idle';
+      return 0;
     }
   });
+  const [state, setState] = useState<'idle' | 'play' | 'gap' | 'done'>(() => (heard >= total ? 'done' : 'idle'));
+  const [gap, setGap] = useState(0);
   const [pos, setPos] = useState(0);
   const [dur, setDur] = useState(NaN);
   const ref = useRef<HTMLAudioElement>(null);
-  const play = () => {
-    haptic('tap');
-    ref.current
-      ?.play()
+  const cb = useRef(onPlaying);
+  cb.current = onPlaying;
+  useEffect(() => cb.current?.(state === 'play' || state === 'gap'), [state]);
+  useEffect(() => () => cb.current?.(false), []);
+  const play = (tap = true) => {
+    if (tap) haptic('tap');
+    const el = ref.current;
+    if (!el) return;
+    el.currentTime = 0;
+    el.play()
       .then(() => setState('play'))
       .catch(() => setState('idle'));
   };
   const ended = () => {
-    setState('done');
+    const n = heard + 1;
+    setHeard(n);
+    setPos(0);
     try {
-      localStorage.setItem(k, '1');
+      if (n >= total) localStorage.setItem(k, '1');
+      else localStorage.setItem(kn, String(n));
     } catch {
       /* noop */
     }
+    if (n >= total) return setState('done');
+    setGap(5);
+    setState('gap');
   };
+  // ikkinchi ijrodan oldin 5 soniya; brauzer o'zi boshlashga ruxsat bermasa — tugma
+  useEffect(() => {
+    if (state !== 'gap') return;
+    if (gap <= 0) return play(false);
+    const t = setTimeout(() => setGap((g) => g - 1), 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, gap]);
   const pct = state === 'done' ? 100 : dur ? Math.min(100, (pos / dur) * 100) : 0;
+  const multi = total > 1;
+  const nth = Math.min(total, heard + 1);
+  const note =
+    state === 'done'
+      ? multi
+        ? `${total} marta tinglandi — qayta ijro yo'q`
+        : "Tinglandi — qayta ijro yo'q"
+      : state === 'play'
+        ? multi
+          ? `${nth}-marta ijro etilmoqda · pauza yo'q`
+          : "Ijro etilmoqda · pauza yo'q"
+        : state === 'gap'
+          ? `${nth}-marta ${gap} soniyadan so'ng boshlanadi`
+          : multi
+            ? heard
+              ? `${heard}-marta tinglandi · yana ${total - heard} marta — bosing`
+              : `Audio ${total} marta eshittiriladi — tayyor bo'lganda bosing`
+            : "Faqat bir marta tinglanadi — tayyor bo'lganda bosing";
+  const busy = state === 'play' || state === 'gap';
   return (
-    <div className={`pl-audio ${state}`}>
+    <div className={`pl-audio ${state === 'gap' ? 'play' : state}`} hidden={hidden}>
       <audio ref={ref} src={url} onEnded={ended} preload="auto" onTimeUpdate={(e) => setPos(e.currentTarget.currentTime)} onLoadedMetadata={(e) => setDur(e.currentTarget.duration)} />
-      <button className="pl-play" onClick={play} disabled={state !== 'idle'} aria-label={state === 'idle' ? 'Audioni tinglash' : state === 'play' ? 'Ijro etilmoqda' : 'Tinglandi'}>
-        {state === 'idle' ? <span className="tri" aria-hidden /> : state === 'play' ? <span className="eq" aria-hidden><i /><i /><i /></span> : <span className="ok" aria-hidden />}
+      <button className="pl-play" onClick={() => play()} disabled={state !== 'idle' || locked} aria-label={state === 'idle' ? 'Audioni tinglash' : busy ? 'Ijro etilmoqda' : 'Tinglandi'}>
+        {state === 'idle' ? <span className="tri" aria-hidden /> : busy ? <span className="eq" aria-hidden><i /><i /><i /></span> : <span className="ok" aria-hidden />}
       </button>
       <div className="grow stack8" style={{ gap: 6, minWidth: 0 }}>
         <div className="between">
-          <b>Audio</b>
+          <b>Audio{multi ? <span className="pl-aplays tnum"> · {Math.min(heard + (state === 'play' ? 1 : 0), total)} / {total}</span> : null}</b>
           <span className="small mut tnum">{state === 'done' ? fmt(dur) : `${fmt(pos)} / ${fmt(dur)}`}</span>
         </div>
         <div className="pl-atrack"><i style={{ width: `${pct}%` }} /></div>
-        <span className="small mut">{state === 'done' ? "Tinglandi — qayta ijro yo'q" : state === 'play' ? "Ijro etilmoqda · pauza yo'q" : 'Faqat bir marta tinglanadi — tayyor bo\'lganda bosing'}</span>
+        <span className="small mut">{locked && state === 'idle' ? 'Boshqa qism audiosi ijro etilmoqda' : note}</span>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as RMouseEvent } from 'react';
-import type { QuestionPublic } from '@marra/shared';
-import { api } from '../../api';
+import type { ExamCode, QuestionPublic, WritingOptions } from '@marra/shared';
+import { closeMic, micProblem, openMic, startRecording, uploadSpeaking, type MicProblem, type Recording } from './recorder';
 import { haptic } from '../../telegram';
 import { Rich } from '../../components/ui';
 import { PopSelect } from '../../components/controls';
@@ -181,11 +181,47 @@ function Matching({ q, value, onChange }: { q: QuestionPublic; value: unknown; o
   );
 }
 
-function Writing({ q, value, onChange }: { q: QuestionPublic; value: unknown; onChange: (v: string) => void }) {
+/** So'z chegarasi: «142 / 120–150», «38 / ~50», «160 / 150». */
+export interface WordGoal {
+  label: string;
+  hint: string;
+  /** Yetarli deb hisoblanadigan pastki chegara. */
+  min: number;
+  /** Yuqori chegara (bo'lsa) — oshsa ogohlantirish. */
+  max: number | null;
+  approx: boolean;
+}
+export function wordGoal(q: QuestionPublic, exam?: ExamCode): WordGoal {
+  const o = (q.options && typeof q.options === 'object' && !Array.isArray(q.options) ? q.options : {}) as Partial<WritingOptions>;
+  const task = String(o.task ?? '');
+  const min = typeof o.minWords === 'number' ? o.minWords : null;
+  const max = typeof o.maxWords === 'number' ? o.maxWords : null;
+  if (min !== null && max !== null && min !== max) return { label: `${min}–${max}`, hint: `${min}–${max} so'z`, min, max, approx: false };
+  const one = min ?? max;
+  if (one !== null && (min === max || exam === 'cefr'))
+    return { label: `~${one}`, hint: `~${one} so'z`, min: Math.round(one * 0.8), max: Math.round(one * 1.4), approx: true };
+  if (min !== null) return { label: String(min), hint: `kamida ${min} so'z`, min, max: null, approx: false };
+  if (max !== null) return { label: `≤${max}`, hint: `${max} so'zgacha`, min: 1, max, approx: false };
+  // eski testlar: IELTS Task 1 — 150, Task 2 — 250
+  const legacy = task === '1' ? 150 : 250;
+  return { label: String(legacy), hint: `kamida ${legacy} so'z`, min: legacy, max: null, approx: false };
+}
+const TASK_KIND: Record<string, string> = { '1.1': 'Norasmiy xat', '1.2': 'Rasmiy xat', '2': 'Onlayn post' };
+export const countWords = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0);
+
+/** CEFR Writing: vaqt bo'yicha yumshoq tavsiya (Part 1 ~25, Part 2 ~35 daqiqa). */
+export interface WritingGuide {
+  exam: ExamCode;
+  /** Bosqich boshidan o'tgan daqiqa. */
+  elapsedMin: number;
+}
+
+function Writing({ q, value, onChange, guide }: { q: QuestionPublic; value: unknown; onChange: (v: string) => void; guide?: WritingGuide }) {
   const text = typeof value === 'string' ? value : '';
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-  const task = Number((q.options as { task?: number } | null)?.task);
-  const min = task === 1 ? 150 : 250;
+  const words = countWords(text);
+  const exam = guide?.exam;
+  const g = wordGoal(q, exam);
+  const task = String((q.options as { task?: unknown } | null)?.task ?? '');
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -193,78 +229,107 @@ function Writing({ q, value, onChange }: { q: QuestionPublic; value: unknown; on
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight + 4}px`;
   }, [text]);
-  const ok = words >= min;
+  const over = g.max !== null && words > g.max;
+  const ok = words >= g.min && !over;
+  const target = g.max ?? g.min;
+  const part1 = task === '1.1' || task === '1.2';
+  const cefr = exam === 'cefr' && (part1 || task === '2');
+  const late = cefr && part1 && (guide?.elapsedMin ?? 0) >= 25;
   return (
     <div className="pl-write">
+      {cefr && (
+        <div className={`pl-guide${late ? ' late' : ''}`}>
+          <b>{part1 ? 'Part 1 uchun ~25 daqiqa' : 'Part 2 uchun ~35 daqiqa'}</b>
+          <span>{late ? `${guide!.elapsedMin} daqiqa o'tdi — Part 2 ga o'tishni tavsiya qilamiz` : part1 ? 'Task 1.1 va 1.2 birga · keyin Part 2 ga ~35 daqiqa qoldiring' : 'Umumiy vaqt 60 daqiqa · tavsiya, majburiy emas'}</span>
+        </div>
+      )}
       <div className="pl-wbar">
-        <span className="small"><b>{task === 1 ? 'Task 1' : task === 2 ? 'Task 2' : 'Writing'}</b> · kamida {min} so'z</span>
-        <span className={`pl-wc tnum${ok ? ' ok' : ''}`} aria-live="polite">{words} / {min}</span>
+        <span className="small"><b>{task ? `Task ${task}` : 'Writing'}</b>{TASK_KIND[task] && exam === 'cefr' ? ` · ${TASK_KIND[task]}` : ''} · {g.hint}</span>
+        <span className={`pl-wc tnum${ok ? ' ok' : over ? ' over' : ''}`} aria-live="polite">{words} / {g.label}</span>
       </div>
-      <div className="pl-wtrack"><i style={{ width: `${Math.min(100, (words / min) * 100)}%` }} /></div>
+      <div className="pl-wtrack"><i className={over ? 'over' : ''} style={{ width: `${Math.min(100, (words / Math.max(1, target)) * 100)}%` }} /></div>
       <textarea ref={ref} className="pl-ta" value={text} onChange={(e) => onChange(e.target.value)} placeholder="Javobingizni shu yerga yozing (ingliz tilida)" spellCheck={false} autoCorrect="off" autoCapitalize="sentences" aria-label="Writing javobi" />
-      <div className="small mut">{ok ? "So'z soni yetarli — qayta o'qib, xatolarni tekshiring." : `Yana ${min - words} so'z kerak.`} Javob avtomatik saqlanadi.</div>
+      <div className="small mut">
+        {over ? `Tavsiya etilgan hajmdan ${words - g.max!} so'z ko'p — qisqartirishni o'ylab ko'ring.` : ok ? "So'z soni yetarli — qayta o'qib, xatolarni tekshiring." : `Yana ${g.min - words} so'z kerak.`} Javob avtomatik saqlanadi.
+      </div>
     </div>
   );
 }
 
+const MIC_ERR: Record<MicProblem, string> = {
+  denied: "Mikrofonga ruxsat berilmagan — Telegram sozlamalarida mikrofonni yoqing va qayta urinib ko'ring",
+  insecure: 'Mikrofonga ruxsat berilmagan — sozlamalarda ruxsat bering',
+  nomic: 'Mikrofon topilmadi — quloqchin yoki mikrofonni ulang',
+  busy: 'Mikrofon boshqa ilovada band — uni yoping va qayta urining',
+  unsupported: "Bu qurilmada ovoz yozib bo'lmaydi — Telegram'ni yangilang yoki boshqa qurilmada yeching",
+  other: "Mikrofonni yoqib bo'lmadi — qayta urinib ko'ring",
+};
+
+/** Oddiy (standart) testdagi Speaking: bosib yozish, bosib to'xtatish. `speakSec` bo'lsa — o'sha vaqtda o'zi to'xtaydi. */
 function Speaking({ attemptId, q, value, onSaved }: { attemptId: string; q: QuestionPublic; value: unknown; onSaved: (v: unknown) => void }) {
   const [state, setState] = useState<'idle' | 'rec' | 'up' | 'err'>('idle');
+  const [errText, setErrText] = useState<string | null>(null);
   const [secs, setSecs] = useState(0);
-  const rec = useRef<MediaRecorder | null>(null);
-  const started = useRef(0);
+  const rec = useRef<Recording | null>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const limit = Number((q.options as { speakSec?: unknown } | null)?.speakSec) || 0;
   const saved = value && typeof value === 'object' && 'mediaId' in (value as object) ? (value as { seconds: number }) : null;
-  useEffect(() => {
-    if (state !== 'rec') return;
-    const t = setInterval(() => setSecs(Math.round((Date.now() - started.current) / 1000)), 500);
-    return () => clearInterval(t);
-  }, [state]);
-  const start = async () => {
+  useEffect(() => () => (rec.current?.cancel(), closeMic(stream.current)), []);
+  const stop = async () => {
+    const r = rec.current;
+    if (!r) return;
+    rec.current = null;
+    setState('up');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mime = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m)) ?? '';
-      const r = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-      const chunks: Blob[] = [];
-      r.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      r.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
-        const seconds = Math.max(1, Math.round((Date.now() - started.current) / 1000));
-        const blob = new Blob(chunks, { type: r.mimeType || 'audio/webm' });
-        setState('up');
-        try {
-          const data = await new Promise<string>((res, rej) => {
-            const fr = new FileReader();
-            fr.onload = () => res(String(fr.result).replace(/^data:[^,]*,/, ''));
-            fr.onerror = () => rej(fr.error);
-            fr.readAsDataURL(blob);
-          });
-          await api(`/attempts/${attemptId}/speaking/${q.id}`, { body: { mime: blob.type.split(';')[0], data, seconds } });
-          onSaved({ mediaId: 'saved', seconds });
-          haptic('success');
-          setState('idle');
-        } catch {
-          setState('err');
-        }
-      };
-      rec.current = r;
-      started.current = Date.now();
-      setSecs(0);
-      r.start(1000);
-      setState('rec');
-      haptic('tap');
-    } catch {
+      const { blob, seconds } = await r.stop();
+      closeMic(stream.current);
+      stream.current = null;
+      await uploadSpeaking(attemptId, q.id, blob, seconds);
+      onSaved({ mediaId: 'saved', seconds });
+      haptic('success');
+      setState('idle');
+    } catch (e) {
+      closeMic(stream.current);
+      stream.current = null;
+      setErrText(e instanceof Error && e.message ? e.message : "Yuborib bo'lmadi — qayta urinib ko'ring");
       setState('err');
     }
   };
-  const stop = () => rec.current?.state === 'recording' && rec.current.stop();
+  const stopRef = useRef(stop);
+  stopRef.current = stop;
+  useEffect(() => {
+    if (state !== 'rec') return;
+    const t = setInterval(() => {
+      const s = Math.round((Date.now() - (rec.current?.startedAt ?? Date.now())) / 1000);
+      setSecs(s);
+      if (limit && s >= limit) void stopRef.current();
+    }, 500);
+    return () => clearInterval(t);
+  }, [state, limit]);
+  const start = async () => {
+    setErrText(null);
+    try {
+      stream.current = await openMic();
+      rec.current = startRecording(stream.current);
+      setSecs(0);
+      setState('rec');
+      haptic('tap');
+    } catch (e) {
+      closeMic(stream.current);
+      stream.current = null;
+      setErrText(MIC_ERR[micProblem(e)]);
+      setState('err');
+    }
+  };
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   return (
     <div className={`pl-speak ${state}`}>
       {state === 'rec' ? (
         <>
-          <div className="pl-rtime tnum">{mmss(secs)}</div>
-          <button type="button" className="pl-rec on" onClick={stop} aria-label="To'xtatish va yuborish"><span className="sq" aria-hidden /></button>
+          <div className="pl-rtime tnum">{mmss(limit ? Math.max(0, limit - secs) : secs)}</div>
+          <button type="button" className="pl-rec on" onClick={() => void stop()} aria-label="To'xtatish va yuborish"><span className="sq" aria-hidden /></button>
           <b>Yozilmoqda — to'xtatish uchun bosing</b>
-          <span className="small mut">To'xtatganingizda javob darhol yuboriladi.</span>
+          <span className="small mut">{limit ? 'Vaqt tugaganda yozish o\'zi to\'xtaydi va yuboriladi.' : "To'xtatganingizda javob darhol yuboriladi."}</span>
         </>
       ) : state === 'up' ? (
         <>
@@ -273,17 +338,17 @@ function Speaking({ attemptId, q, value, onSaved }: { attemptId: string; q: Ques
         </>
       ) : (
         <>
-          {saved ? <div className="pl-saved"><span className="okdot" aria-hidden />Yozildi · {saved.seconds} soniya</div> : <div className="pl-rtime mut tnum">0:00</div>}
+          {saved ? <div className="pl-saved"><span className="okdot" aria-hidden />Yozildi · {saved.seconds} soniya</div> : <div className="pl-rtime mut tnum">{limit ? mmss(limit) : '0:00'}</div>}
           <button type="button" className="pl-rec" onClick={start} aria-label={saved ? 'Qayta yozish' : 'Javobni yozib olish'}><span className="dotrec" aria-hidden /></button>
           <b>{saved ? 'Qayta yozish' : 'Javobni yozib olish'}</b>
-          {state === 'err' ? <span className="small" style={{ color: 'var(--bad)', fontWeight: 600 }}>Mikrofonga ruxsat bering yoki qayta urinib ko'ring</span> : <span className="small mut">Savolga ingliz tilida 1–2 daqiqa javob bering.</span>}
+          {state === 'err' ? <span className="small" style={{ color: 'var(--bad)', fontWeight: 600 }}>{errText ?? "Mikrofonga ruxsat bering yoki qayta urinib ko'ring"}</span> : <span className="small mut">{limit ? `Savolga ingliz tilida ${limit < 90 ? `${limit} soniya` : `${Math.round(limit / 60)} daqiqa`}gacha javob bering.` : 'Savolga ingliz tilida 1–2 daqiqa javob bering.'}</span>}
         </>
       )}
     </div>
   );
 }
 
-export function QuestionView({ q, value, onChange, attemptId, numeric, onImage }: { q: QuestionPublic; value: unknown; onChange: (v: unknown) => void; attemptId: string; numeric: boolean; onImage: (src: string, alt: string) => void }) {
+export function QuestionView({ q, value, onChange, attemptId, numeric, onImage, guide }: { q: QuestionPublic; value: unknown; onChange: (v: unknown) => void; attemptId: string; numeric: boolean; onImage: (src: string, alt: string) => void; guide?: WritingGuide }) {
   // savol matnidagi va alohida rasm — bosilganda to'liq ekranda ochiladi (variant ichidagi rasm esa variantni tanlaydi)
   const zoom = (e: RMouseEvent) => {
     const t = e.target as HTMLElement;
@@ -292,7 +357,7 @@ export function QuestionView({ q, value, onChange, attemptId, numeric, onImage }
   };
   return (
     <div className="stack pl-qv">
-      <div className="pl-zoomable" onClick={zoom}>
+      <div className={`pl-zoomable${q.type === 'writing' ? ' pl-taskcard' : ''}`} onClick={zoom}>
         <Rich className="pl-prompt" text={q.prompt} />
       </div>
       {q.imageUrl && (
@@ -305,7 +370,7 @@ export function QuestionView({ q, value, onChange, attemptId, numeric, onImage }
       {(q.type === 'tfng' || q.type === 'ynng') && <Tri type={q.type} value={value} onChange={onChange} />}
       {q.type === 'short' && <Short value={value} onChange={onChange} numeric={numeric} />}
       {q.type === 'matching' && <Matching q={q} value={value} onChange={onChange} />}
-      {q.type === 'writing' && <Writing q={q} value={value} onChange={onChange} />}
+      {q.type === 'writing' && <Writing q={q} value={value} onChange={onChange} guide={guide} />}
       {q.type === 'speaking' && <Speaking attemptId={attemptId} q={q} value={value} onSaved={onChange} />}
     </div>
   );
