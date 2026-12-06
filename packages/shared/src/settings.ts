@@ -105,7 +105,7 @@ export const SETTINGS: SettingDef[] = [
   { key: 'ai.ttsVoices', group: 'ai', label: "Listening ovozlari (JSON: so'zlovchi → ovoz)", type: 'json', default: '{"NARRATOR":"alloy","A":"coral","B":"onyx","C":"sage","D":"ash","M":"echo","W":"nova"}', help: "Transkriptdagi «A: …», «B: …», «NARRATOR: …» qatorlari. Ovozlar: alloy, ash, ballad, coral, echo, fable, nova, onyx, sage, shimmer, verse" },
   { key: 'ai.dailyLimit', group: 'ai', label: 'Bir foydalanuvchiga kuniga nechta baholash', type: 'number', default: 5, min: 0, max: 100 },
   { key: 'ai.monthlyBudgetUsd', group: 'ai', label: 'Oylik xarajat chegarasi (AQSh dollari)', type: 'number', default: 30, min: 0, max: 100_000 },
-  { key: 'ai.speakingPerDay', group: 'ai', label: 'AI Speaking imtihoni: kuniga nechta (Pro)', type: 'number', default: 2, min: 0, max: 20, help: "Bitta IELTS imtihoni ~$0.5–0.9, CEFR ~$0.2–0.4 (Opus 5.5)" },
+  { key: 'ai.speakingPerDay', group: 'ai', label: 'AI Speaking imtihoni: kuniga nechta (Pro)', type: 'number', default: 2, min: 0, max: 20, help: "Taxminiy xarajat (Opus 5.5): IELTS ~$0.3–0.6, CEFR ~$0.2–0.4 bitta imtihonga" },
   { key: 'ai.examinerModel', group: 'ai', label: 'AI imtihonchi modeli (savol berish)', type: 'text', default: '', help: "Bo'sh — «Claude modeli». Tezroq javob uchun: claude-sonnet-5-5. Yakuniy baho doim «Claude modeli» bilan" },
 
   { key: 'bot.token', group: 'bot', label: 'Bot token', type: 'secret', default: '', help: '@BotFather bergan token' },
