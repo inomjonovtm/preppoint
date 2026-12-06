@@ -9,6 +9,7 @@ import bcrypt from 'bcryptjs';
 import { authenticator } from 'otplib';
 import { CATALOG } from './catalog';
 import { allSeedTests, seedContent } from './content';
+import { seedVocab } from './content/vocab';
 
 const prisma = new PrismaClient();
 
@@ -62,6 +63,9 @@ async function main() {
     const r = await seedContent(prisma, allSeedTests());
     console.log(`Testlar: +${r.created} (o'tkazib yuborildi: ${r.skipped}).`);
   }
+  // lug'at: har safar — faqat yo'q to'plam/so'zlar qo'shiladi (admin tahrirlari saqlanadi)
+  const v = await seedVocab(prisma);
+  console.log(`Lug'at: +${v.decks} to'plam, +${v.words} so'z.`);
   await seedAdmin();
 }
 
