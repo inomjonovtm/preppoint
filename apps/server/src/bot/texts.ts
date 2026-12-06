@@ -14,7 +14,7 @@ import type { Lang } from '@marra/shared';
 const uz = {
   // ── Kirish ──
   start:
-    "👋 Assalomu alaykum, {name}!\n\n<b>PrepPoint</b> — SAT, IELTS, CEFR Multilevel va Milliy sertifikatga tizimli tayyorgarlik.\n\n<b>Qanday boshlaymiz:</b>\n1️⃣ Yo'nalishni tanlang — imtihon va maqsad ball\n2️⃣ Bepul daraja testini topshiring\n3️⃣ 💎 Pro bilan natijangiz va imtihon sanasigacha shaxsiy reja oching\n\nTestlarni shu yerda — botda ham, ilovada ham yechishingiz mumkin.",
+    "👋 Assalomu alaykum, {name}!\n\n<b>PrepPoint</b> — SAT, IELTS va CEFR Multilevel'ga tizimli tayyorgarlik.\n\n<b>Qanday boshlaymiz:</b>\n1️⃣ Yo'nalishni tanlang — imtihon va maqsad ball\n2️⃣ Bepul daraja testini topshiring\n3️⃣ 💎 Pro bilan natijangiz va imtihon sanasigacha shaxsiy reja oching\n\nTestlarni shu yerda — botda ham, ilovada ham yechishingiz mumkin.",
   start_back: '👋 Xush kelibsiz, {name}!\n\nBugungi reja, testlar va natijalar — pastdagi menyuda.',
   ask_phone:
     "📱 Eslatmalar va to'lov cheklari aniq yetib borishi uchun telefon raqamingizni yuboring. Raqam faqat hisobingiz va to'lovlaringiz uchun ishlatiladi.\n\nPastdagi <b>«Raqamni yuborish»</b> tugmasini bosing.",
@@ -222,7 +222,7 @@ const uz = {
   referral_info:
     "🎁 <b>Do'stlaringizni taklif qiling</b>\n\nDo'stingiz havola orqali kirib, birinchi maqsadini belgilasa, ikkalangizga {days} kunlik Pro beriladi.\n\nSizning havolangiz:\n{link}\n\n👥 Taklif qilinganlar: {invited}\n💎 Mukofot berilganlar: {rewarded}",
   referral_off: "🎁 Taklif dasturi hozircha to'xtatilgan.",
-  referral_share_text: "PrepPoint'da SAT, IELTS, CEFR va Milliy sertifikatga birga tayyorlanaylik. Havola orqali kirsangiz, ikkimizga ham {days} kunlik Pro beriladi.",
+  referral_share_text: "PrepPoint'da SAT, IELTS va CEFR'ga birga tayyorlanaylik. Havola orqali kirsangiz, ikkimizga ham {days} kunlik Pro beriladi.",
 
   // ── Haftalik hisobot ──
   weekly_head: '📊 <b>Haftalik hisobot</b>',
@@ -252,12 +252,12 @@ const uz = {
 
   // ── Pro ──
   premium_info:
-    "💎 <b>PrepPoint Pro</b>\n\n• Daraja testi natijasi va mavzular tahlili\n• Imtihon sanasigacha to'liq shaxsiy reja\n• Cheksiz mock testlar\n• Har bir savolga to'g'ri javob va izoh\n• IELTS va CEFR Writing, Speaking — AI bahosi\n\nNarx: {monthly} / oy yoki {yearly} / yil.",
+    "💎 <b>PrepPoint Pro</b>\n\n• Daraja testi natijasi va mavzular tahlili\n• Imtihon sanasigacha to'liq shaxsiy reja\n• Cheksiz mock testlar\n• Har bir savolga to'g'ri javob va izoh\n• IELTS va CEFR Writing, Speaking — AI bahosi\n\nPro har bir imtihonga (SAT, IELTS, CEFR) alohida.\nNarx: {monthly} / oy yoki {yearly} / yil.{discount}",
   premium_unavailable: "To'lov hozircha faqat ilova ichida. Pastdagi tugmani bosing.",
   invoice_ready: "{tier} uchun to'lov havolasi tayyor: {stars} Stars.",
   invoice_title_monthly: '{tier} — 1 oy',
   invoice_title_yearly: '{tier} — 1 yil',
-  invoice_desc_pro: "PrepPoint Pro: imtihon sanasigacha to'liq reja, cheksiz mock testlar, javob izohlari, AI baholash va statistika.",
+  invoice_desc_pro: "PrepPoint Pro (tanlangan imtihon uchun): imtihon sanasigacha to'liq reja, cheksiz mock testlar, javob izohlari, AI baholash va statistika.",
   precheckout_error: "To'lovni tasdiqlab bo'lmadi. Ilovadan qayta urinib ko'ring.",
   payment_success: "✅ To'lov qabul qilindi. 💎 <b>{tier}</b> {until} gacha faol.",
   payment_renewed: '✅ Obuna uzaytirildi. 💎 <b>{tier}</b> {until} gacha faol.',
@@ -278,8 +278,8 @@ const uz = {
   cmd_yordam: '❓ Yordam',
   cmd_paysupport: "💳 To'lov bo'yicha yordam",
   bot_description:
-    "PrepPoint — SAT, IELTS, CEFR Multilevel va Milliy sertifikatga shaxsiy tayyorgarlik.\n\n🎯 Darajangizni aniqlaymiz\n📅 Imtihon sanasigacha kunlik reja tuzamiz\n📊 Testlar va mock imtihonlar bilan natijani o'lchaymiz\n\nTestlarni botda ham, ilovada ham yechish mumkin. Boshlash uchun «Start» tugmasini bosing.",
-  bot_short_description: 'SAT, IELTS, CEFR va Milliy sertifikat: imtihon sanasigacha shaxsiy reja va testlar.',
+    "PrepPoint — SAT, IELTS va CEFR Multilevel'ga shaxsiy tayyorgarlik.\n\n🎯 Darajangizni aniqlaymiz\n📅 Imtihon sanasigacha kunlik reja tuzamiz\n📊 Testlar va mock imtihonlar bilan natijani o'lchaymiz\n\nTestlarni botda ham, ilovada ham yechish mumkin. Boshlash uchun «Start» tugmasini bosing.",
+  bot_short_description: 'SAT, IELTS va CEFR Multilevel: imtihon sanasigacha shaxsiy reja va testlar.',
   maintenance: '🛠 Texnik ishlar olib borilmoqda. Tez orada qaytamiz.',
   banned: 'Hisobingiz bloklangan.',
 };

@@ -7,12 +7,22 @@ import { useAuth } from '../auth';
 import { Badge, Button, Card, EXAM_COLOR, Empty, Loadable, Status, Table, act, fmtDate, fmtDay, fmtMoney, useLoad } from '../ui';
 
 const PRESETS = [7, 30, 90, 365];
+/** Pro kimga: umumiy (barcha imtihonlar) yoki bitta imtihon (2026-12-06 dan yangi xaridlar imtihon bo'yicha). */
+const TARGETS = [
+  { id: 'all', label: 'Barcha imtihonlar' },
+  { id: 'sat', label: 'SAT' },
+  { id: 'ielts', label: 'IELTS' },
+  { id: 'cefr', label: 'CEFR' },
+] as const;
+type Target = (typeof TARGETS)[number]['id'];
+const EXAM_LABEL: Record<string, string> = { sat: 'SAT', ielts: 'IELTS', cefr: 'CEFR' };
 
 export function UserDetailPage() {
   const { id } = useParams();
   const { can } = useAuth();
   const s = useLoad(() => api<AdminUserDetail>(`/users/${id}`), [id]);
   const [days, setDays] = useState(30);
+  const [target, setTarget] = useState<Target>('all');
   const [msg, setMsg] = useState('');
   return (
     <Loadable state={s}>
@@ -36,7 +46,12 @@ export function UserDetailPage() {
               </div>
             </div>
             <div className="row gap6 wrap">
-              {u.isPro ? <Badge tone="ink">Pro · {fmtDay(u.proUntil)} gacha</Badge> : <Badge>Tekin</Badge>}
+              {u.isPro && u.proUntil && new Date(u.proUntil) > new Date() ? <Badge tone="ink">Pro · {fmtDay(u.proUntil)} gacha</Badge> : !u.isPro && <Badge>Tekin</Badge>}
+              {u.examPasses.filter((p) => p.active).map((p) => (
+                <Badge key={p.exam} tone="ink">
+                  Pro {EXAM_LABEL[p.exam] ?? p.exam} · {fmtDay(p.until)} gacha
+                </Badge>
+              ))}
               {u.isBanned && <Badge tone="bad">bloklangan</Badge>}
               {!u.botStarted && <Badge tone="line">botni ochmagan</Badge>}
               {u.botBlocked && <Badge tone="bad">botni bloklagan</Badge>}
@@ -45,8 +60,20 @@ export function UserDetailPage() {
 
           <div className="grid2">
             {can('users.premium') && (
-              <Card title="Pro berish" sub={u.isPro ? `Hozir: ${fmtDay(u.proUntil)} gacha. Yangi muddat qo'shiladi.` : 'Muddat bugundan hisoblanadi.'}>
+              <Card title="Pro berish" sub="Muddat mavjudiga qo'shiladi (yo'q bo'lsa — bugundan). Imtihon Pro'si faqat o'sha imtihonni ochadi.">
                 <div className="stack12">
+                  <div className="row gap6 wrap" role="group" aria-label="Qaysi Pro">
+                    {TARGETS.map((t) => (
+                      <button key={t.id} type="button" className={`chip-b${target === t.id ? ' is-on' : ''}`} aria-pressed={target === t.id} onClick={() => setTarget(t.id)}>
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                  {u.examPasses.length > 0 && (
+                    <div className="small mut">
+                      Imtihon Pro'lari: {u.examPasses.map((p) => `${EXAM_LABEL[p.exam] ?? p.exam} — ${fmtDay(p.until)} gacha${p.active ? '' : ' (tugagan)'}`).join(' · ')}
+                    </div>
+                  )}
                   <div className="row gap8 wrap">
                     <Stepper value={days} onChange={setDays} min={1} max={3650} suffix="kun" aria-label="Necha kun" />
                     <div className="row gap6 wrap">
@@ -58,11 +85,19 @@ export function UserDetailPage() {
                     </div>
                   </div>
                   <div className="row gap8 wrap">
-                    <Button kind="ink" onClick={() => act(() => api(`/users/${u.id}/premium`, { body: { days } }), `${days} kun Pro berildi`).then((ok) => ok && s.reload())}>
-                      {days} kun Pro berish
+                    <Button
+                      kind="ink"
+                      onClick={() =>
+                        act(
+                          () => (target === 'all' ? api(`/users/${u.id}/premium`, { body: { days } }) : api(`/users/${u.id}/exam-pass`, { body: { exam: target, days } })),
+                          target === 'all' ? `${days} kun Pro berildi` : `${EXAM_LABEL[target]}: ${days} kun Pro berildi`,
+                        ).then((ok) => ok && s.reload())
+                      }
+                    >
+                      {days} kun Pro berish{target === 'all' ? '' : ` · ${EXAM_LABEL[target]}`}
                     </Button>
                     {u.isPro && (
-                      <Button kind="danger" onClick={() => act(() => api(`/users/${u.id}/premium`, { method: 'DELETE' }), "Pro olib qo'yildi", "Pro to'liq bekor qilinsinmi? Stars avto-yangilanishi ham to'xtatiladi.").then((ok) => ok && s.reload())}>
+                      <Button kind="danger" onClick={() => act(() => api(`/users/${u.id}/premium`, { method: 'DELETE' }), "Pro olib qo'yildi", "Pro to'liq bekor qilinsinmi (umumiy Pro va barcha imtihon Pro'lari)? Stars avto-yangilanishi ham to'xtatiladi.").then((ok) => ok && s.reload())}>
                         Pro'ni bekor qilish
                       </Button>
                     )}
@@ -185,7 +220,10 @@ export function UserDetailPage() {
                   {u.payments.map((p) => (
                     <tr key={p.id}>
                       <td>{p.provider}</td>
-                      <td>{p.plan}</td>
+                      <td>
+                        {p.plan}
+                        <span className="mut"> · {p.exam ? EXAM_LABEL[p.exam] ?? p.exam : 'barcha'}</span>
+                      </td>
                       <td className="num">{fmtMoney(p.amount, p.currency)}</td>
                       <td>
                         <Status s={p.status} />
@@ -215,7 +253,11 @@ export function UserDetailPage() {
                   <tbody>
                     {u.orders.map((o) => (
                       <tr key={o.id}>
-                        <td>{o.provider}</td>
+                        <td>
+                          {o.provider}
+                          {o.exam && <span className="mut"> · {EXAM_LABEL[o.exam] ?? o.exam}</span>}
+                          {o.discountPct > 0 && <span className="mut"> · −{o.discountPct}%</span>}
+                        </td>
                         <td className="num">{fmtMoney(o.amount, 'UZS')}</td>
                         <td>
                           <Status s={o.status} />
@@ -238,6 +280,7 @@ export function UserDetailPage() {
                         <td>
                           {x.provider}
                           {x.source ? <span className="mut"> · {x.source}</span> : ''}
+                          {x.exam ? <span className="mut"> · {EXAM_LABEL[x.exam] ?? x.exam}</span> : ''}
                         </td>
                         <td>{x.days} kun</td>
                         <td>

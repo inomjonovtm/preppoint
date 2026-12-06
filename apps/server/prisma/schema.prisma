@@ -58,6 +58,7 @@ model User {
   speakingSessions SpeakingSession[]
   reports          QuestionReport[]
   vocabProgress    VocabProgress[]
+  examPasses       ExamPass[]
 
   @@index([lastSeenAt])
   @@index([createdAt])
@@ -81,6 +82,8 @@ model Subscription {
   telegramChargeId String?  @map("telegram_charge_id") // birinchi to'lov charge id (obunani boshqarish uchun)
   autoRenew        Boolean  @default(false) @map("auto_renew")
   days             Int      @default(0)
+  /// Imtihon Pro'si (sat | ielts | cefr); null — umumiy Pro (barcha imtihonlar; eski xaridlar va bonuslar)
+  exam             String?
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
 
@@ -120,6 +123,8 @@ model Payment {
   currency       String // XTR | UZS
   status         String // paid | refunded
   isRecurring    Boolean   @default(false) @map("is_recurring")
+  /// Qaysi imtihon Pro'si sotib olindi (sat | ielts | cefr); null — eski umumiy Pro
+  exam           String?
   rawPayload     Json      @map("raw_payload")
   createdAt      DateTime  @default(now()) @map("created_at")
   refundedAt     DateTime? @map("refunded_at")
@@ -130,6 +135,25 @@ model Payment {
   @@index([userId])
   @@index([createdAt])
   @@map("payments")
+}
+
+/**
+ * Imtihon bo'yicha Pro (2026-12-06 dan yangi xaridlar): bitta imtihon (sat | ielts | cefr) — bitta yozuv, muddati uzayadi.
+ * Umumiy Pro (users.pro_until) — barcha imtihonlar; u saqlanadi (eski obunachilar, bonuslar).
+ */
+model ExamPass {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  examCode  String   @map("exam_code")
+  until     DateTime
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, examCode])
+  @@index([until])
+  @@map("exam_passes")
 }
 model PromoCode {
   id               String    @id @default(cuid())

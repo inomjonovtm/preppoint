@@ -11,6 +11,27 @@ export async function resetDb(): Promise<void> {
   await seedCatalog(prisma);
 }
 
+/**
+ * Eski (2026-12-06 gacha) bazadagi Milliy sertifikat imtihoni — katalogda endi yo'q. Milliy kodi (baholash, AI)
+ * va olib tashlash skripti testlari uchun.
+ */
+export async function legacyMilliy(): Promise<void> {
+  if (await prisma.exam.findUnique({ where: { code: 'milliy' } })) return;
+  const subjects: { slug: string; title: string; hidden?: boolean; topics: string[] }[] = [
+    { slug: 'matematika', title: 'Matematika', topics: ['Sonlar va hisoblash', 'Algebraik ifodalar', 'Tenglamalar'] },
+    { slug: 'ona-tili', title: 'Ona tili va adabiyot', topics: ['Fonetika va imlo', 'Morfologiya'] },
+    { slug: 'tarix', title: 'Tarix', topics: ['Qadimgi davr'] },
+    { slug: 'kimyo', title: 'Kimyo', topics: ['Masalalar'] },
+    { slug: 'ingliz-tili', title: 'Ingliz tili', hidden: true, topics: ['Reading'] },
+  ];
+  await prisma.exam.create({ data: { code: 'milliy', title: 'Milliy sertifikat', sort: 3 } });
+  for (const [i, s] of subjects.entries()) {
+    await prisma.subject.create({
+      data: { examCode: 'milliy', slug: s.slug, title: s.title, sort: i, hidden: !!s.hidden, topics: { create: s.topics.map((t, k) => ({ title: t, sort: k })) } },
+    });
+  }
+}
+
 let tg = 5000;
 export async function makeUser(opts: { pro?: boolean } = {}) {
   const until = opts.pro ? new Date(Date.now() + 30 * 86400_000) : null;

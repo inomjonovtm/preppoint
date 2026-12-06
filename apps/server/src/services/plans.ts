@@ -4,7 +4,7 @@ import { prisma } from '../db';
 import { notFound } from '../lib/errors';
 import { planLockDate } from './access';
 import { toGoalSummary } from './goalSummary';
-import { isProUser } from './subscription';
+import { activeExamPasses, examProOf, hasExamPro } from './subscription';
 
 /** Maqsadga tegishli nashr qilingan testlar: imtihon (+ Milliy fani, + IELTS turi). */
 export function testScope(goal: Pick<Goal, 'examCode' | 'subjectSlug' | 'variant'>): Prisma.TestWhereInput {
@@ -128,7 +128,8 @@ async function ownGoal(userId: string, goalId: string) {
 /** Shaxsiy reja — Pro. Tekin: `locked: true`, elementlar bo'sh, maqsad xulosasi bor (reja fonda tuzilib turadi). */
 export async function planView(userId: string, goalId: string): Promise<PlanRes> {
   const [goal, user] = await Promise.all([ownGoal(userId, goalId), prisma.user.findUniqueOrThrow({ where: { id: userId } })]);
-  const pro = isProUser(user);
+  // shu maqsad imtihoni uchun Pro
+  const pro = await hasExamPro(user, goal.examCode);
   const lockedFrom = planLockDate(goal, pro);
   if (!pro) return { goal: await toGoalSummary(goal, tashkentToday(), false), items: [], lockedFrom, locked: true };
   const items = await prisma.planItem.findMany({ where: { goalId }, orderBy: [{ date: 'asc' }, { kind: 'asc' }] });
@@ -137,11 +138,11 @@ export async function planView(userId: string, goalId: string): Promise<PlanRes>
 }
 
 export async function todayView(userId: string, today = tashkentToday()): Promise<TodayRes> {
-  const [goals, user] = await Promise.all([prisma.goal.findMany({ where: { userId, active: true }, orderBy: { createdAt: 'asc' } }), prisma.user.findUniqueOrThrow({ where: { id: userId } })]);
-  const pro = isProUser(user);
+  const [goals, user, passes] = await Promise.all([prisma.goal.findMany({ where: { userId, active: true }, orderBy: { createdAt: 'asc' } }), prisma.user.findUniqueOrThrow({ where: { id: userId } }), activeExamPasses(userId)]);
   const out: TodayRes = { date: today, goals: [] };
   for (const goal of goals) {
-    if (!pro) {
+    // har maqsad — o'z imtihoni bo'yicha Pro
+    if (!examProOf(user, passes, goal.examCode)) {
       out.goals.push({ goal: await toGoalSummary(goal, today, false), items: [], nextMock: null, locked: true });
       continue;
     }

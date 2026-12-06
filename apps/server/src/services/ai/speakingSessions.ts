@@ -19,7 +19,7 @@ import { redis } from '../../redis';
 import { HttpError, badRequest, notFound } from '../../lib/errors';
 import { log } from '../../lib/log';
 import { settings } from '../settings';
-import { isProUser } from '../subscription';
+import { hasExamPro } from '../subscription';
 import { track } from '../events';
 import { notify } from '../notifications';
 import { decodeBase64, storeMedia } from '../media';
@@ -211,7 +211,7 @@ async function voice(turn: ExaminerTurn, plan: PlanTurn): Promise<number> {
 
 export async function startSession(userId: string, b: { exam: SpeakingExam; topic?: string }): Promise<SpeakingStartRes> {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
-  if (!isProUser(user)) throw new HttpError(402, 'pro_required', 'AI Speaking imtihoni — Pro imkoniyati');
+  if (!(await hasExamPro(user, b.exam))) throw new HttpError(402, 'pro_required', 'AI Speaking imtihoni — Pro imkoniyati', { exam: b.exam });
   requireAi();
   await expireStale(userId);
   const active = await prisma.speakingSession.findFirst({ where: { userId, status: 'active' }, select: { id: true } });

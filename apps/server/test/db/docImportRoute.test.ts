@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { buildApp } from '../../src/api/app';
 import { prisma } from '../../src/db';
 import { signAdminToken } from '../../src/auth/jwt';
-import { api, makeTest, resetDb } from './helpers';
+import { api, makeTest, resetDb, legacyMilliy } from './helpers';
 
 let app: FastifyInstance;
 beforeAll(async () => {
@@ -17,6 +17,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await resetDb();
+  await legacyMilliy();
   await prisma.adminUser.deleteMany();
   await prisma.auditLog.deleteMany();
 });

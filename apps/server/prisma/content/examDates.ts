@@ -4,8 +4,6 @@
  * `source` bazaga yozilmaydi — faqat audit uchun shu faylda turadi.
  *
  * E'lon qilinmaganlar (ataylab kiritilmagan):
- *  - Milliy sertifikat: dekabr 2026 ona tili va adabiyot, tarix, geografiya sanalari
- *    (Agentlik: ro'yxat tugagach, imtihondan 7 kun oldin e'lon qilinadi); 2027-yil grafigi.
  *  - CEFR Multilevel: 2027-yil sanalari.
  *  - IELTS: IDP 2027-03-28 dan, BC 2027-05-31 dan keyingi sessiyalar; Toshkentda qog'oz IELTS yo'q.
  *  - SAT: 2027 kuzgi sanalar uchun ro'yxat muddatlari.
@@ -13,7 +11,7 @@
 import type { PrismaClient } from '@prisma/client';
 
 export interface SeedExamDate {
-  examCode: 'sat' | 'ielts' | 'milliy' | 'cefr';
+  examCode: 'sat' | 'ielts' | 'cefr';
   subjectSlug: string | null;
   date: string;
   note: string;
@@ -130,16 +128,6 @@ export const EXAM_DATES: SeedExamDate[] = [
     date: '2027-05-01',
     note: `${IELTS_CD}. Toshkent: BC (Academic va General Training); IDP sanalari hali e'lon qilinmagan`,
     source: BC_GT_SRC,
-  },
-
-  // ───────── Milliy sertifikat (Bilim va malakalarni baholash agentligi, rasmiy Telegram kanali) ─────────
-  // Agentlik: aniq kun ro'yxat tugagach belgilanadi, 12–30-dekabr oralig'ida; sana — oraliq boshi.
-  {
-    examCode: 'milliy',
-    subjectSlug: 'huquq',
-    date: '2026-12-12',
-    note: "Huquqshunoslik (qog'ozda): 12–30-dekabr oralig'ida, aniq kun keyin e'lon qilinadi. Ro'yxat 26-noyabrda yopilgan",
-    source: 'https://t.me/BaholashUz/12284',
   },
 
   // ───────── CEFR Multilevel (Agentlik har oy sessiya o'tkazadi; 2027 sanalari hali yo'q) ─────────

@@ -9,6 +9,7 @@ export default defineConfig({
     'setup-bot': 'scripts/setup-bot.ts',
     'import-from-davra': 'scripts/import-from-davra.ts',
     'apply-product-rules': 'scripts/apply-product-rules.ts',
+    'remove-milliy': 'scripts/remove-milliy.ts',
   },
   format: ['esm'],
   platform: 'node',

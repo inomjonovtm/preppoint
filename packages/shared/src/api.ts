@@ -19,6 +19,40 @@ export interface ApiError {
 
 export type SubscriptionStatus = 'none' | 'active' | 'cancelled_active' | 'expired' | 'refunded';
 
+/**
+ * Imtihon bo'yicha Pro (2026-12-06): yangi xarid bitta imtihonni ochadi (ExamPass). Umumiy Pro (`Me.isPro`) — barcha
+ * imtihonlar (eski obunalar, bonuslar). Faqat shu imtihonlar sotiladi.
+ */
+export const PRO_EXAMS = ['sat', 'ielts', 'cefr'] as const;
+export type ProExam = (typeof PRO_EXAMS)[number];
+export const isProExam = (v: unknown): v is ProExam => typeof v === 'string' && (PRO_EXAMS as readonly string[]).indexOf(v) >= 0;
+export const PRO_EXAM_TITLE: Record<ProExam, string> = { sat: 'SAT', ielts: 'IELTS', cefr: 'CEFR Multilevel' };
+/** Faol imtihon Pro'si. */
+export interface ExamPassView {
+  exam: ProExam;
+  /** Tugash vaqti (ISO). */
+  until: string;
+}
+
+/**
+ * Qo'shimcha imtihon chegirmasi qo'llangan narx: so'm — butun yuzlikkacha yaxlitlanadi (kamida 1000, asl narxdan oshmaydi),
+ * Stars — yuqoriga butun songa. Server buyurtma summasini ham, klient ko'rsatadigan narxni ham shu bilan hisoblaydi.
+ */
+export function discountedPrice(amount: number, pct: number, stars: boolean): number {
+  const p = Math.min(90, Math.max(0, Math.floor(Number(pct) || 0)));
+  if (!p) return amount;
+  const raw = (amount * (100 - p)) / 100;
+  if (stars) return Math.max(1, Math.ceil(raw));
+  return Math.min(amount, Math.max(1000, Math.round(raw / 100) * 100));
+}
+
+/** Foydalanuvchida shu imtihon uchun Pro bormi (umumiy Pro yoki imtihon Pro'si). */
+export function meHasExamPro(me: Pick<Me, 'isPro' | 'proExams'>, exam: string | null | undefined): boolean {
+  return me.isPro || (!!exam && (me.proExams ?? []).some((p) => p.exam === exam));
+}
+/** Birorta Pro bormi (imtihonga bog'liq bo'lmagan joylar uchun: menyu, profil belgisi). */
+export const meHasAnyPro = (me: Pick<Me, 'isPro' | 'proExams'>): boolean => me.isPro || (me.proExams ?? []).length > 0;
+
 export interface SubscriptionInfo {
   status: SubscriptionStatus;
   /** Har qanday pullik obuna bor (tier !== 'free'). */
@@ -69,17 +103,52 @@ export interface GoalSummary {
   createdAt: string;
 }
 
+/**
+ * Birinchi kirishdagi «o'zingiz haqingizda» javoblari (User.settings.profile). PUT /me/profile → { profile }:
+ * berilgan maydonlar almashtiriladi, `exams` imtihon bo'yicha qo'shib boriladi. AI ustoz va reja shu ma'lumotdan foydalanishi mumkin.
+ */
+export interface UserProfile {
+  /** Nega tayyorlanmoqda. */
+  why?: 'abroad' | 'grant' | 'local' | 'work' | 'growth';
+  /** Qayerga: mamlakat/hudud yoki OTM turi (qisqa kalit, masalan `usa`, `uk`, `state_uni`). */
+  where?: string;
+  /** Qaysi vaqtda o'qish qulay — eslatma soatini taklif qiladi. */
+  studyTime?: 'morning' | 'afternoon' | 'evening' | 'night';
+  /** Biz haqimizda qayerdan eshitgan. */
+  heardFrom?: 'telegram' | 'instagram' | 'friends' | 'center' | 'youtube' | 'search' | 'other';
+  exams?: Partial<
+    Record<
+      'sat' | 'ielts' | 'cefr',
+      {
+        /** O'z bahosi 1–5, ko'nikma kaliti bo'yicha (`math`, `rw`, `listening`, `reading`, `writing`, `speaking`). */
+        selfRating?: Record<string, number>;
+        /** Eng qiyin ko'nikma/mavzu kalitlari. */
+        weak?: string[];
+        /** Oldin topshirganmi va natijasi (imtihon shkalasida). */
+        tookBefore?: boolean;
+        prevScore?: number | null;
+      }
+    >
+  >;
+  updatedAt?: string;
+}
+
 export interface Me {
   id: string;
   telegramId: string;
   firstName: string | null;
   fullName: string | null;
   phone: string | null;
+  /** Umumiy Pro (barcha imtihonlar): eski obunalar, bonuslar. Imtihon bo'yicha tekshiruv — `meHasExamPro`. */
   isPro: boolean;
   proUntil: string | null;
+  /** Faol imtihon Pro'lari (yangi xaridlar). Umumiy Pro bu ro'yxatga kirmaydi. */
+  proExams: ExamPassView[];
   subscription: SubscriptionInfo;
   onboarded: boolean;
   settings: UserSettings;
+  /** Onboarding javoblari; hali javob bermagan bo'lsa null. */
+  profile: UserProfile | null;
   goals: GoalSummary[];
   /** Yangi foydalanuvchiga berilgan sovg'a Pro (bo'lsa). */
   welcomeGift: { days: number; expiresAt: string } | null;
@@ -159,9 +228,25 @@ export interface PremiumPlan {
   /** Oylik narxga nisbatan tejash, %. */
   savingPercent: number;
 }
+/** Pro sahifasi: bitta imtihon holati va narxi. */
+export interface ExamProStatus {
+  exam: ProExam;
+  /** Shu imtihon Pro'si tugash vaqti (ISO) — faol bo'lsa; umumiy Pro bu yerga kirmaydi. */
+  until: string | null;
+  /** Shu imtihonni sotib olishda qo'llanadigan chegirma, % (0 — to'liq narx). */
+  discountPct: number;
+  /** Shu imtihonning faol Stars oylik obunasi (bekor qilish / qayta yoqish tugmasi uchun). */
+  stars: { autoRenew: boolean } | null;
+}
 export interface PremiumPlansRes {
   plans: PremiumPlan[];
   subscription: SubscriptionInfo;
+  /** Imtihonlar bo'yicha Pro holati va chegirma (narx = plans[].prices → `discountedPrice`). */
+  exams: ExamProStatus[];
+  /** Umumiy Pro (barcha imtihonlar) tugash vaqti — faol bo'lsa. */
+  allExamsUntil: string | null;
+  /** Admin sozlamasi: qo'shimcha imtihon chegirmasi, %. */
+  extraExamDiscountPct: number;
   /** Imkoniyatlar jadvali: `min` — qaysi darajadan boshlab ochiq. */
   features: { key: string; min: Tier }[];
   /** Yoqilgan to'lov usullari (admin panel → Sozlamalar). */
@@ -178,6 +263,8 @@ export interface PaymentReceipt {
   provider: PayProvider;
   tier: PaidTier;
   plan: string;
+  /** Qaysi imtihon Pro'si; null — umumiy Pro (eski xarid). */
+  exam: ProExam | null;
   amount: number;
   currency: 'UZS' | 'XTR';
   status: 'paid' | 'refunded';
@@ -188,10 +275,52 @@ export interface PaymentReceipt {
   /** To'lov tizimidagi tranzaksiya raqami. */
   txId: string;
 }
+/** Profil → «Obuna»: faol Pro (imtihon bo'yicha yoki umumiy) va uning manbasi. */
+export type ProSource = 'payme' | 'click' | 'uzum' | 'stars' | 'bonus' | 'center' | 'admin' | 'referral' | 'promo' | 'welcome';
+export interface MyProRow {
+  /** null — umumiy Pro («Barcha imtihonlar»). */
+  exam: ProExam | null;
+  /** «IELTS» yoki «Barcha imtihonlar». */
+  examTitle: string;
+  until: string;
+  daysLeft: number;
+  source: ProSource;
+}
+/** To'lov cheki (faqat foydalanuvchining o'zi; to'lov tizimi xom ma'lumotlarisiz). */
+export interface MyReceipt {
+  id: string;
+  /** Qisqa chek raqami (to'lov id sining oxiri). */
+  number: string;
+  /** To'lov tizimidagi tranzaksiya raqami — faqat oxirgi 6 belgisi («••••a1b2c3»). */
+  txMasked: string;
+  createdAt: string;
+  exam: ProExam | null;
+  examTitle: string;
+  plan: 'monthly' | 'yearly' | string;
+  amount: number;
+  currency: 'UZS' | 'XTR';
+  provider: PayProvider;
+  /** Qo'llangan qo'shimcha imtihon chegirmasi, % (0 — yo'q). */
+  discountPct: number;
+  status: 'paid' | 'refunded';
+  refundedAt: string | null;
+  periodFrom: string | null;
+  periodTo: string | null;
+}
+export interface MyPaymentsRes {
+  /** Faol Pro'lar (bo'lmasa — bo'sh). Faqat birinchi sahifada to'ldiriladi. */
+  active: MyProRow[];
+  items: MyReceipt[];
+  /** Keyingi sahifa: GET /me/payments?cursor=… (null — tugadi). */
+  nextCursor: string | null;
+}
+
 export interface CheckoutReq {
   tier: PaidTier;
   plan: PlanId;
   provider: LocalPayProvider;
+  /** Qaysi imtihon uchun Pro. Summa serverda hisoblanadi (chegirma bilan). */
+  exam: ProExam;
 }
 export interface CheckoutRes {
   orderId: string;
@@ -207,6 +336,7 @@ export interface OrderStatusRes {
 export interface CreateInvoiceReq {
   tier: PaidTier;
   plan: PlanId;
+  exam: ProExam;
 }
 export interface CreateInvoiceRes {
   invoiceLink: string;

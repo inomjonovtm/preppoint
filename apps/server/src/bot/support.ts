@@ -5,7 +5,7 @@ import { prisma } from '../db';
 import { redis } from '../redis';
 import { log } from '../lib/log';
 import { botToken, settings } from '../services/settings';
-import { isProUser } from '../services/subscription';
+import { hasAnyPro } from '../services/subscription';
 import { IMAGE_MAX, storeMedia } from '../services/media';
 import { supportClose, supportReply, supportThreads, supportWrite } from '../services/support';
 import { encodeCb, type Cb } from '../services/botQuiz';
@@ -243,7 +243,7 @@ async function forwardToTeam(api: Api, user: User, from: From, res: { ticketId: 
     const ticket = await prisma.supportTicket.findUnique({ where: { id: res.ticketId }, select: { topic: true } });
     const name = escapeHtml([from.first_name, from.last_name].filter(Boolean).join(' ') || user.firstName || '—');
     const who = `${name}${from.username ? ` (@${escapeHtml(from.username)})` : ''} · id <code>${from.id}</code>`;
-    const head = t(res.isNew ? 'support_admin_new' : 'support_admin_more', { id: shortTicket(res.ticketId), user: who, tier: isProUser(user) ? '💎 Pro' : '🆓 Tekin', topic: topicLabel(ticket?.topic ?? 'general') });
+    const head = t(res.isNew ? 'support_admin_new' : 'support_admin_more', { id: shortTicket(res.ticketId), user: who, tier: (await hasAnyPro(user)) ? '💎 Pro' : '🆓 Tekin', topic: topicLabel(ticket?.topic ?? 'general') });
     const hint = `<i>${t('support_admin_hint')}</i>`;
     const body = text ? `\n\n${escapeHtml(text)}` : '';
     const sent = photoId

@@ -103,8 +103,8 @@ describe('test yechish', () => {
 
   it("reja elementidan boshlangan test yakunlansa element «bajarildi»", async () => {
     const u = await makeUser({ pro: true });
-    await makeTest({ exam: 'milliy', subject: 'matematika', kind: 'diagnostic' });
-    const g = await api(app, 'POST', '/api/goals', u.auth, { examCode: 'milliy', subjectSlugs: ['matematika'], target: 70, examDate: addDaysStr(tashkentToday(), 30), minutesPerDay: 40, studyDays: [1, 2, 3, 4, 5, 6, 7], reminderAt: '19:00', baseline: { type: 'unknown' } });
+    await makeTest({ exam: 'sat', subject: 'math', kind: 'diagnostic' });
+    const g = await api(app, 'POST', '/api/goals', u.auth, { examCode: 'sat', target: 1400, examDate: addDaysStr(tashkentToday(), 30), minutesPerDay: 40, studyDays: [1, 2, 3, 4, 5, 6, 7], reminderAt: '19:00', baseline: { type: 'unknown' } });
     const item = await prisma.planItem.findFirstOrThrow({ where: { goalId: g.body.goals[0].id, kind: 'diagnostic' } });
     const s = await api(app, 'POST', `/api/tests/${item.testId}/start`, u.auth, { planItemId: item.id });
     await api(app, 'POST', `/api/attempts/${s.body.id}/submit`, u.auth, {});

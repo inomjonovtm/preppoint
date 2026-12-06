@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import type { AttemptView, ExamCode, StatsRes, SubjectView, TestCard } from '@marra/shared';
+import { meHasExamPro, type AttemptView, type ExamCode, type StatsRes, type SubjectView, type TestCard } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
@@ -24,7 +24,7 @@ interface Topic {
   done: number;
 }
 
-const ALL_EXAMS: ExamCode[] = ['sat', 'ielts', 'milliy', 'cefr'];
+const ALL_EXAMS: ExamCode[] = ['sat', 'ielts', 'cefr'];
 const CEFR_ORDER = ['Listening', 'Reading', 'Writing', 'Speaking'];
 const isDone = (t: TestCard) => !!t.lastAttemptId;
 
@@ -70,7 +70,8 @@ export function Tests() {
   const q = `/tests?exam=${exam}${subject ? `&subject=${subject}` : ''}${exam === 'ielts' && variant ? `&variant=${variant}` : ''}`;
   const tests = useLoad(() => (exam === 'milliy' && !subject ? Promise.resolve(null) : api<TestCard[]>(q)), [q]);
   const goal = me.goals.find((g) => g.examCode === exam && (exam !== 'milliy' || g.subjectSlug === subject)) ?? null;
-  const stats = useLoad(() => (me.isPro && goal ? api<StatsRes>(`/stats?goalId=${goal.id}`).catch(() => null) : Promise.resolve(null)), [me.isPro, goal?.id]);
+  const goalPro = !!goal && meHasExamPro(me, goal.examCode);
+  const stats = useLoad(() => (goalPro && goal ? api<StatsRes>(`/stats?goalId=${goal.id}`).catch(() => null) : Promise.resolve(null)), [goalPro, goal?.id]);
   const [busy, setBusy] = useState<string | null>(null);
   const review = useReviewSummary();
   const reviewDue = review ? review.byExam?.find((b) => b.examCode === exam)?.due ?? 0 : 0;
@@ -220,7 +221,7 @@ export function Tests() {
   const extras = [
     reviewDue > 0 && <ListRow key="rv" to={`/review?exam=${exam}`} title={`Takrorlash · ${reviewDue} ta xato`} sub={`~${reviewMinutes(reviewDue)} daqiqa · xatolar daftari`} end={<span className="pill accent">{reviewDue}</span>} />,
     (exam === 'ielts' || exam === 'cefr') && (
-      <ListRow key="sp" to={exam === 'cefr' ? '/speaking?exam=cefr' : '/speaking'} title="AI Speaking imtihoni" sub="Ovozli imtihonchi va batafsil baho" end={me.isPro ? undefined : <span className="pill lime">Pro</span>} />
+      <ListRow key="sp" to={exam === 'cefr' ? '/speaking?exam=cefr' : '/speaking'} title="AI Speaking imtihoni" sub="Ovozli imtihonchi va batafsil baho" end={meHasExamPro(me, exam) ? undefined : <span className="pill lime">Pro</span>} />
     ),
   ].filter(Boolean);
 

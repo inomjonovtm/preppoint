@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { DEFAULT_MILLIY_GRADES, addDaysStr, cefrLevel, cefrLevelLabel, milliyGrade, tashkentToday, type ExamDateView, type GoalSummary, type Me, type ReferralRes, type UserSettings } from '@marra/shared';
+import { DEFAULT_MILLIY_GRADES, addDaysStr, cefrLevel, cefrLevelLabel, meHasAnyPro, milliyGrade, tashkentToday, type ExamDateView, type GoalSummary, type Me, type ReferralRes, type UserSettings } from '@marra/shared';
 import { api, authMode, logout } from '../api';
 import { useSession } from '../session';
 import { haptic, openLink, openTelegramLink } from '../telegram';
@@ -11,6 +11,7 @@ import { useLoad, useMedia } from '../hooks';
 import { Portal } from '../components/learn';
 import { CenterCard } from '../components/center';
 import { useSupportUnread } from './Support';
+import { ProSubscription } from './profile/Subscription';
 import './profile.css';
 
 const VERSION = '2.0';
@@ -282,7 +283,7 @@ export function Profile() {
         <b>{name}</b>
         <span>{me.phone ? maskPhone(me.phone) : "Telefon raqami ulanmagan"}</span>
       </div>
-      <span className={`badge${me.isPro ? '' : ' free'}`}>{me.isPro ? 'Pro' : 'Tekin'}</span>
+      <span className={`badge${meHasAnyPro(me) ? '' : ' free'}`}>{meHasAnyPro(me) ? 'Pro' : 'Tekin'}</span>
     </div>
   );
 
@@ -308,7 +309,8 @@ export function Profile() {
           <span className="edit">Tahrirlash</span>
         </button>
       ))}
-      {me.isPro || !me.goals.length ? (
+      {/* imtihon Pro'si bo'lsa ham onboarding'ga: boshqa imtihon uchun server 402 → /pro?exam= */}
+      {meHasAnyPro(me) || !me.goals.length ? (
         <Link to="/onboarding" className="add-goal"><IcPlus size={18} />Maqsad qo'shish</Link>
       ) : (
         <button type="button" className="add-goal" onClick={() => paywall('direction_pro')}>
@@ -322,6 +324,7 @@ export function Profile() {
 
   const settings = (
     <>
+      <ProSubscription />
       <div className="group">
         <SwitchRow icon={<IcBell />} title="Kunlik eslatma" sub="Botda, har kuni tanlagan soatingizda" on={notif.reminders} onToggle={() => toggle('reminders')} />
         {activeGoal && <ReminderRow key={activeGoal.id} goal={activeGoal} multi={me.goals.length > 1} onSaved={refresh} />}
@@ -331,7 +334,7 @@ export function Profile() {
         <Link to="/pro" className="rowi">
           <span className="ii lime" aria-hidden><IcStar /></span>
           <span>
-            <span className="tt">{me.isPro ? 'PrepPoint Pro' : 'PrepPoint Pro olish'}</span>
+            <span className="tt">{meHasAnyPro(me) ? 'PrepPoint Pro' : 'PrepPoint Pro olish'}</span>
             <span className="ss">{proDate ? `${proDate}gacha · cheklar va boshqaruv` : "To'liq reja, cheksiz mock, izohlar"}</span>
           </span>
           <span className="val"><Chevron /></span>

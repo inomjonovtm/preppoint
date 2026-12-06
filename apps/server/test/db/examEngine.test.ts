@@ -5,7 +5,7 @@ import { buildApp } from '../../src/api/app';
 import { prisma } from '../../src/db';
 import { closeExpiredAttempts, computeResult, loadTest, submitAttempt } from '../../src/services/attempts';
 import { GRACE_MS } from '../../src/services/examFlow';
-import { api, makeTest, makeUser, resetDb, subjectId } from './helpers';
+import { api, legacyMilliy, makeTest, makeUser, resetDb, subjectId } from './helpers';
 
 let app: FastifyInstance;
 beforeAll(async () => {
@@ -304,6 +304,7 @@ describe('natija: CEFR, IELTS, Milliy', () => {
   });
 
   it("Milliy: vaznli foiz → 0–75 taxminiy ball va daraja (3/4 → 56.3, B)", async () => {
+    await legacyMilliy();
     const t = await makeTest({ exam: 'milliy', subject: 'matematika', kind: 'mock', n: 4 });
     const { auth, view } = await start(t.id);
     const q = view.sections[0].questions;
@@ -315,19 +316,15 @@ describe('natija: CEFR, IELTS, Milliy', () => {
 });
 
 describe('CEFR maqsadi va onboarding', () => {
-  it("CEFR maqsadi daraja bilan (B2 → 51); Milliy «Ingliz tili» — 400 subject_hidden, /subjects da hidden", async () => {
+  it("CEFR maqsadi daraja bilan (B2 → 51); Milliy (olib tashlangan) — 400", async () => {
     const u = await makeUser();
     const body = { examDate: '2027-06-01', minutesPerDay: 40, studyDays: [1, 3, 5], reminderAt: '19:00', baseline: { type: 'beginner' } };
     const c = await api(app, 'POST', '/api/goals', u.auth, { ...body, examCode: 'cefr', target: 'B2' });
     expect(c.status).toBe(200);
     expect(c.body.goals[0]).toMatchObject({ examCode: 'cefr', target: 51, subjectSlug: 'ingliz-tili', subjectTitle: 'CEFR Multilevel' });
     expect((await api(app, 'POST', '/api/goals', u.auth, { ...body, examCode: 'cefr', target: 64.5 })).status).toBe(400);
-    const h = await api(app, 'POST', '/api/goals', u.auth, { ...body, examCode: 'milliy', subjectSlugs: ['ingliz-tili'], target: 70 });
-    expect(h.status).toBe(400);
-    expect(h.body).toMatchObject({ error: 'subject_hidden', details: { steerTo: 'cefr' } });
-    const subs = await api(app, 'GET', '/api/subjects?exam=milliy', u.auth);
-    expect(subs.body.find((s: any) => s.slug === 'ingliz-tili')).toMatchObject({ hidden: true, steerTo: 'cefr' });
-    expect(subs.body.find((s: any) => s.slug === 'matematika')).toMatchObject({ hidden: false, steerTo: null });
+    expect((await api(app, 'POST', '/api/goals', u.auth, { ...body, examCode: 'milliy', subjectSlugs: ['matematika'], target: 70 })).status).toBe(400);
+    expect((await api(app, 'GET', '/api/subjects?exam=milliy', u.auth)).status).toBe(400);
     expect((await api(app, 'GET', '/api/subjects?exam=cefr', u.auth)).body.map((s: any) => s.slug)).toEqual(['ingliz-tili']);
   });
 });

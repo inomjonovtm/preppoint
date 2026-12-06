@@ -1,0 +1,43 @@
+/* Profil → «Obuna»: faol Pro'lar va to'lovlar tarixi (cheklar). Soya yo'q; rang — imtihon belgisi. */
+.sub { display: flex; flex-direction: column; gap: 10px; }
+.sub-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px 16px; }
+.sub-row + .sub-row { border-top: 1px solid var(--line); }
+.sub-main b { display: block; font: 800 17px var(--head); letter-spacing: -0.3px; }
+.sub-main small { display: block; font-size: 12.5px; color: var(--mut); margin-top: 2px; }
+.sub-left { text-align: right; line-height: 1.1; }
+.sub-left b { display: block; font: 800 22px var(--head); letter-spacing: -0.5px; }
+.sub-left small { font-size: 11.5px; color: var(--mut); font-weight: 600; }
+
+.sub-dot { width: 12px; height: 12px; border-radius: 4px; background: var(--ink); justify-self: center; }
+.sub-dot.sat { background: var(--sat); }
+.sub-dot.ielts { background: var(--ielts); }
+.sub-dot.cefr { background: var(--ink); }
+.sub-dot.all { background: var(--ink); border-radius: 50%; }
+.sub-dot.off { background: var(--neu); }
+
+.rowi.sub-rc { grid-template-columns: 12px minmax(0, 1fr) auto; }
+.sub-off { font-style: normal; font: 700 11.5px var(--body); background: var(--ielts); color: #111; border-radius: 999px; padding: 2px 7px; margin-left: 8px; vertical-align: 1px; }
+.sub-amt { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+.sub-amt b { color: var(--ink); font-weight: 700; font-size: 14px; }
+.sub-amt b.struck { text-decoration: line-through; color: var(--mut); }
+.sub-amt small { font-size: 11.5px; font-weight: 600; color: var(--mut); }
+.sub-amt small.back { color: var(--bad); }
+.rowi.sub-more { grid-template-columns: 12px minmax(0, 1fr) 12px; text-align: center; min-height: 48px; }
+.rowi.sub-more .tt { font-size: 14px; }
+
+/* Chek oynasi */
+.rc { display: flex; flex-direction: column; gap: 14px; }
+.rc-head { display: flex; justify-content: space-between; align-items: center; }
+.rc-st { font: 700 12px var(--body); padding: 5px 10px; border-radius: 999px; background: var(--ielts); color: #111; }
+.rc-st.back { background: var(--neu); color: var(--bad); }
+.rc-sum { font: 800 34px var(--head); letter-spacing: -1px; line-height: 1; }
+.rc-list { margin: 0; border-top: 1px dashed rgba(17, 17, 17, 0.18); border-bottom: 1px dashed rgba(17, 17, 17, 0.18); padding: 6px 0; }
+.rc-list div { display: grid; grid-template-columns: minmax(96px, auto) minmax(0, 1fr); gap: 12px; padding: 7px 0; font-size: 14px; }
+.rc-list dt { color: var(--mut); }
+.rc-list dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+.rc-num { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; border: 0; background: var(--bg); border-radius: 16px; padding: 12px 14px; font: inherit; color: inherit; cursor: pointer; text-align: left; transition: background-color 0.2s; }
+.rc-num:hover { background: var(--well); }
+.rc-num:focus-visible { outline: 3px solid var(--sat); outline-offset: 2px; }
+.rc-num small { display: block; font-size: 12px; color: var(--mut); }
+.rc-num b { font: 800 17px var(--head); letter-spacing: 0.5px; }
+.rc-copy { display: inline-flex; align-items: center; gap: 6px; font: 700 13px var(--body); white-space: nowrap; }

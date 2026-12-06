@@ -7,7 +7,7 @@ import type { PaidTier } from './constants';
 
 /** `date` — «YYYY-MM-DD» (Toshkent vaqti) yoki bo'sh satr (cheklovsiz). */
 export type SettingType = 'number' | 'boolean' | 'text' | 'secret' | 'date' | 'json';
-export type SettingGroup = 'free' | 'welcome' | 'stars' | 'click' | 'payme' | 'uzum' | 'ai' | 'bot' | 'legal' | 'app';
+export type SettingGroup = 'free' | 'welcome' | 'pricing' | 'stars' | 'click' | 'payme' | 'uzum' | 'ai' | 'bot' | 'legal' | 'app';
 
 export interface SettingDef {
   key: string;
@@ -25,6 +25,7 @@ export interface SettingDef {
 export const SETTING_GROUPS: { id: SettingGroup; title: string; hint?: string }[] = [
   { id: 'free', title: 'Tekin foydalanuvchi', hint: "Tekin: bitta yo'nalish va uning daraja testi (natijasi yopiq), kuniga bir nechta mashq testi (faqat to'g'ri / noto'g'ri), lug'at, kunlik savol, xatolar daftari (izohsiz). Pro: daraja testi natijasi, shaxsiy reja, ikkinchi yo'nalish, mocklar, javob izohlari, AI baholash, to'liq statistika." },
   { id: 'welcome', title: "Yangi foydalanuvchiga sovg'a Pro", hint: "Birinchi marta ro'yxatdan o'tgan (Mini App yoki bot /start) har bir foydalanuvchiga bir marta beriladi — qaytgan yoki qayta ro'yxatdan o'tganlarga berilmaydi. Mavjud obuna muddatiga qo'shiladi. Sanalar Toshkent vaqti bo'yicha, bo'sh — cheklovsiz." },
+  { id: 'pricing', title: "Imtihon bo'yicha Pro va chegirma", hint: "Pro har bir imtihonga (SAT, IELTS, CEFR) alohida sotiladi: narx — quyidagi to'lov usullaridagi narx. Foydalanuvchi boshqa imtihon uchun Pro sotib olgan (qaytarilmagan) yoki boshqa imtihon Pro'si faol bo'lsa, keyingi imtihonga chegirma qo'llanadi. Shu imtihonni uzaytirish — to'liq narx. Avvalgi umumiy Pro (barcha imtihonlar) saqlanadi." },
   { id: 'stars', title: 'Telegram Stars', hint: 'Narxlar yulduzlarda (XTR). Oylik tarif — avtomatik uzayadigan Telegram obunasi, yillik — bir martalik xarid.' },
   { id: 'click', title: 'Click', hint: "Click merchant kabinetidan olinadi. Narxlar so'mda." },
   { id: 'payme', title: 'Payme', hint: "Payme Business kabinetidan olinadi. Hisob maydoni (account): order_id. Narxlar so'mda." },
@@ -66,6 +67,8 @@ export const SETTINGS: SettingDef[] = [
   { key: 'welcome.startsAt', group: 'welcome', label: 'Aksiya boshlanishi (sana)', type: 'date', default: '', help: "Bo'sh — darhol" },
   { key: 'welcome.endsAt', group: 'welcome', label: 'Aksiya tugashi (sana, shu kun ham kiradi)', type: 'date', default: '', help: "Bo'sh — muddatsiz" },
   { key: 'welcome.reminder', group: 'welcome', label: 'Tugashidan ~12 soat oldin botda eslatma', type: 'boolean', default: true, help: "Sovg'a tugashini aytib, obuna bo'lishni taklif qiladi (faqat hali obuna bo'lmaganlarga)" },
+
+  { key: 'pay.extraExamDiscountPct', group: 'pricing', label: "Qo'shimcha imtihon uchun chegirma (%)", type: 'number', default: 30, min: 0, max: 90, help: "0 — chegirmasiz. So'mdagi narx butun yuzlikkacha, Stars — butun songa yaxlitlanadi" },
 
   { key: 'pay.stars.enabled', group: 'stars', label: "Stars orqali to'lov yoqilgan", type: 'boolean', default: true },
   ...prices('stars', [250, 2000]),

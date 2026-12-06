@@ -107,18 +107,28 @@ function CountUp({ to, decimals = 0, dur = 1400, suffix = '' }: { to: number; de
     if (t0.current === null) t0.current = performance.now();
     const start = t0.current;
     let raf = 0;
+    const step = decimals ? Math.pow(10, -decimals) : 1;
     const f = (now: number) => {
       const k = Math.min(1, Math.max(0, (now - start) / dur));
-      setV(to * (1 - Math.pow(1 - k, 3)));
+      // faqat ko'rinadigan qiymat o'zgarganda yangilanadi (har kadrda emas)
+      const next = Math.round((to * (1 - Math.pow(1 - k, 3))) / step) * step;
+      setV((prev) => (prev === next ? prev : next));
       if (k < 1) raf = requestAnimationFrame(f);
     };
     raf = requestAnimationFrame(f);
     return () => cancelAnimationFrame(raf);
   }, [seen, to, dur, reduced]);
   return (
+    // yakuniy son eni oldindan band qilinadi — sanash paytida raqamlar va qo'shni matn qimirlamaydi
     <span ref={ref} className="lp-num">
-      {decimals ? v.toFixed(decimals) : fmt(v)}
-      {suffix}
+      <span className="lp-num-size" aria-hidden="true">
+        {decimals ? to.toFixed(decimals) : fmt(to)}
+        {suffix}
+      </span>
+      <span className="lp-num-val">
+        {decimals ? v.toFixed(decimals) : fmt(v)}
+        {suffix}
+      </span>
     </span>
   );
 }
@@ -143,7 +153,7 @@ export function Landing() {
   }, []);
   useEffect(() => {
     const prev = document.title;
-    document.title = "PrepPoint — SAT, IELTS, Milliy sertifikat va CEFR'ga reja bilan tayyorlan";
+    document.title = "PrepPoint — SAT, IELTS va CEFR'ga reja bilan tayyorlan";
     return () => {
       document.title = prev;
     };
@@ -214,7 +224,7 @@ export function Landing() {
         <div className="lp-wrap lp-foot-in">
           <div className="lp-foot-brand">
             <Logo size={28} />
-            <p>SAT, IELTS, Milliy sertifikat va CEFR Multilevel'ga aniq reja bilan tayyorgarlik.</p>
+            <p>SAT, IELTS va CEFR Multilevel'ga aniq reja bilan tayyorgarlik.</p>
           </div>
           <nav aria-label="Huquqiy hujjatlar va aloqa">
             <a href="/legal/offer">Ommaviy oferta</a>
@@ -283,7 +293,7 @@ function Hero({ tgStart, onLogin, reduced }: { tgStart: string; onLogin: () => v
   return (
     <section className="lp-hero lp-wrap" ref={hero} aria-labelledby="lp-h1">
       <div className="lp-hero-copy">
-        <span className="lp-tag ld" style={{ '--d': '0.05s' } as V}>SAT · IELTS · Milliy sertifikat · CEFR</span>
+        <span className="lp-tag ld" style={{ '--d': '0.05s' } as V}>SAT · IELTS · CEFR Multilevel</span>
         <h1 id="lp-h1" className="lp-h1">
           {HEAD.map((w, i) => (
             <span key={w} className={`lp-wm${w === 'aniq' || w === 'reja' ? ' lp-mark' : ''}`} style={{ '--d': `${0.12 + i * 0.07}s` } as V}>
@@ -298,13 +308,13 @@ function Hero({ tgStart, onLogin, reduced }: { tgStart: string; onLogin: () => v
           <a className="lp-btn ink" href={tgStart} target="_blank" rel="noopener noreferrer"><TgIcon />Telegram'da boshlash</a>
           <button type="button" className="lp-btn ghost" onClick={onLogin}>Brauzerda kirish</button>
         </div>
-        <div className="lp-small ld" style={{ '--d': '0.7s' } as V}>Daraja testi bepul · 6 400+ savol · AI Speaking imtihonchi</div>
+        <div className="lp-small ld" style={{ '--d': '0.7s' } as V}>Daraja testi bepul · 2 200+ savol · AI Speaking imtihonchi</div>
       </div>
 
       <div className="lp-stack" ref={stack} aria-hidden="true">
         <ExCard cls="s" k={1.2} d={0.35} t="SAT" sub="400–1600" />
         <ExCard cls="i" k={0.7} d={0.45} t="IELTS" sub="Band 0–9" />
-        <ExCard cls="m" k={1} d={0.55} t="Milliy" sub="A+ … C" />
+        <ExCard cls="m" k={1} d={0.55} t="AI Speaking" sub="Band 6.5" />
         <ExCard cls="c" k={0.5} d={0.65} t="CEFR" sub="B1 · B2 · C1" />
         <div className="lp-px lp-plan-px" style={{ '--k': 1.6 } as V}>
           <div className="lp-plan ld-pop" style={{ '--d': '0.85s' } as V}>
@@ -345,7 +355,6 @@ function ExCard({ cls, k, d, t, sub }: { cls: string; k: number; d: number; t: s
 const STRIP: [string, string][] = [
   ['SAT', 'sat'],
   ['IELTS', 'ielts'],
-  ['Milliy sertifikat', 'milliy'],
   ['CEFR Multilevel', 'cefr'],
 ];
 
@@ -381,7 +390,7 @@ function SecHead({ id, kicker, title, children, light }: { id: string; kicker: s
 
 function Steps() {
   const steps = [
-    ["Yo'nalishni tanlang", 'SAT, IELTS, Milliy sertifikat yoki CEFR — maqsad ball va imtihon sanasi.'],
+    ["Yo'nalishni tanlang", 'SAT, IELTS yoki CEFR — maqsad ball va imtihon sanasi.'],
     ['Bepul daraja testi', '25–30 daqiqada qaysi mavzular kuchli, qaysilari zaif ekanini bilib olamiz.'],
     ['Har kuni bitta reja', 'Oson boshlab, imtihonga qadar asta-sekin qiyinlashadi. Siz faqat «Boshlash»ni bosasiz.'],
   ];
@@ -495,13 +504,12 @@ function Mocks({ reduced }: { reduced: boolean }) {
       <div className="lp-dark">
         <div className="lp-dark-copy">
           <SecHead id="lp-mock-t" kicker="Mock testlar" title="Haqiqiy imtihon formati — 1:1" light>
-            Rasmiy tuzilma, vaqt va ball shkalasi: SAT modullari, IELTS'ning 4 ko'nikmasi, Milliy sertifikat va CEFR Multilevel bo'limlari.
+            Rasmiy tuzilma, vaqt va ball shkalasi: SAT modullari, IELTS'ning 4 ko'nikmasi va CEFR Multilevel bo'limlari.
           </SecHead>
           <div className="lp-exgrid">
             <div className="lp-exi sat lp-rv" data-rv="up" style={{ '--i': 0 } as V}><b>SAT</b><span>4 modul · 98 savol · 400–1600</span></div>
             <div className="lp-exi ielts lp-rv" data-rv="up" style={{ '--i': 1 } as V}><b>IELTS</b><span>Listening, Reading, Writing, Speaking · Band 0–9</span></div>
-            <div className="lp-exi milliy lp-rv" data-rv="up" style={{ '--i': 2 } as V}><b>Milliy sertifikat</b><span>Rasmiy spetsifikatsiya · A+ … C</span></div>
-            <div className="lp-exi cefr lp-rv" data-rv="up" style={{ '--i': 3 } as V}><b>CEFR Multilevel</b><span>4 bo'lim · B1 · B2 · C1</span></div>
+            <div className="lp-exi cefr lp-rv" data-rv="up" style={{ '--i': 2 } as V}><b>CEFR Multilevel</b><span>4 bo'lim · B1 · B2 · C1</span></div>
           </div>
         </div>
         <div className="lp-sim lp-rv" data-rv="right" ref={ref} aria-hidden="true">
@@ -617,7 +625,7 @@ function Memory({ reduced }: { reduced: boolean }) {
           <ul className="lp-mist">
             <li className="lp-lp-rv" data-rv="up" style={{ '--i': 1 } as V}><span className="lp-pill sat">Algebra</span><b>3x − 7 = 11 bo'lsa, x = ?</b><small>ertaga</small></li>
             <li className="lp-lp-rv" data-rv="up" style={{ '--i': 2 } as V}><span className="lp-pill ielts">Reading</span><b>True / False / Not given</b><small>3 kundan keyin</small></li>
-            <li className="lp-lp-rv" data-rv="up" style={{ '--i': 3 } as V}><span className="lp-pill milliy">Ona tili</span><b>Imlo: qo'shimchalar</b><small>7 kundan keyin</small></li>
+            <li className="lp-lp-rv" data-rv="up" style={{ '--i': 3 } as V}><span className="lp-pill milliy">Writing</span><b>Task 2: kirish qismi</b><small>7 kundan keyin</small></li>
           </ul>
           <div className="lp-srs" aria-hidden="true">
             {[1, 3, 7, 14, 30].map((d) => (
@@ -656,10 +664,10 @@ function Numbers() {
   return (
     <section className="lp-sec lp-wrap" aria-label="PrepPoint raqamlarda">
       <div className="lp-nums">
-        <div className="lp-lp-rv" data-rv="up" style={{ '--i': 0 } as V}><CountUp to={6400} suffix="+" /><span>savol</span></div>
-        <div className="lp-lp-rv" data-rv="up" style={{ '--i': 1 } as V}><CountUp to={470} suffix="+" /><span>test va mock</span></div>
+        <div className="lp-lp-rv" data-rv="up" style={{ '--i': 0 } as V}><CountUp to={2200} suffix="+" /><span>savol</span></div>
+        <div className="lp-lp-rv" data-rv="up" style={{ '--i': 1 } as V}><CountUp to={170} suffix="+" /><span>test va mock</span></div>
         <div className="lp-lp-rv" data-rv="up" style={{ '--i': 2 } as V}><CountUp to={1890} /><span>lug'at so'zi</span></div>
-        <div className="lp-lp-rv" data-rv="up" style={{ '--i': 3 } as V}><CountUp to={4} dur={900} /><span>imtihon yo'nalishi</span></div>
+        <div className="lp-lp-rv" data-rv="up" style={{ '--i': 3 } as V}><CountUp to={3} dur={900} /><span>imtihon yo'nalishi</span></div>
       </div>
     </section>
   );

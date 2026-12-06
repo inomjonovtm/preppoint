@@ -379,7 +379,7 @@ describe('menyu va natija', () => {
     const { user } = await makeUser();
     const tg = Number(user.telegramId);
     await bot.handleUpdate(msg(tg, 'Test ishlash'));
-    expect(lastButtons()).toEqual(expect.arrayContaining(['tx:sat:0', 'tx:ielts:0', 'tx:milliy:0', 'tx:cefr:0', 'mn']));
+    expect(lastButtons()).toEqual(expect.arrayContaining(['tx:sat:0', 'tx:ielts:0', 'tx:cefr:0', 'mn']));
     expect(lastTo(tg)).toContain('Test ishlash');
     await bot.handleUpdate(msg(tg, '📚 Test ishlash'));
     expect(lastButtons()).toContain('tx:cefr:0');

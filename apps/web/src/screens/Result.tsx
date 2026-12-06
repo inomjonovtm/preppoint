@@ -452,7 +452,7 @@ function LockedResult({ r }: { r: ResultView }) {
               <li><b>Har bir savol tahlili</b><span>to'g'ri javob, izoh va AI ustoz</span></li>
             </ul>
           </div>
-          <button type="button" className="btn btn-primary btn-block rs-cta" onClick={() => (haptic('tap'), nav('/pro'))}>Natijani Pro bilan ochish{price ? ` · ${price}` : ''}</button>
+          <button type="button" className="btn btn-primary btn-block rs-cta" onClick={() => (haptic('tap'), nav(`/pro?exam=${r.examCode}`))}>Natijani Pro bilan ochish{price ? ` · ${price}` : ''}</button>
           <Link to="/" className="btn btn-outline btn-block">Keyinroq</Link>
           <p className="small mut rs-lock-note">Pro olganingizdan so'ng shu natija darhol ochiladi — testni qayta yechish shart emas.</p>
         </div>
@@ -565,7 +565,7 @@ export function Result() {
         <div className="lock">
           <b>To'g'ri javob va izohlar — Pro'da</b>
           <p>Har bir xato savolning to'g'ri javobi va tushuntirishini ko'rib, xatolaringizdan o'rganing.</p>
-          <button className="btn btn-lime" onClick={() => paywall('explanations')}>Pro bilan ochish</button>
+          <button className="btn btn-lime" onClick={() => paywall('explanations', r.examCode)}>Pro bilan ochish</button>
         </div>
       )}
 

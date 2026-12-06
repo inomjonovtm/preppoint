@@ -7,7 +7,7 @@ import { HttpError } from '../lib/errors';
 import { GRACE_MS, getAttempt, onAttemptSubmitted, saveAnswers, startAttempt, submitAttempt, transcriptHidden } from '../services/attempts';
 import { testScope, todayView } from '../services/plans';
 import { subjectTitleOf } from '../services/goalSummary';
-import { isProUser } from '../services/subscription';
+import { activeExamPasses, examProOf } from '../services/subscription';
 import { resultLocked } from '../services/access';
 import {
   LETTERS,
@@ -393,11 +393,14 @@ async function showExams(ctx: Context, due = 0): Promise<void> {
 async function showTests(ctx: Context, user: User, cb: Extract<Cb, { op: 'tg' | 'tx' | 'tb' }>, due = 0): Promise<void> {
   let scope: Parameters<typeof listBotTests>[0];
   let title: string;
+  // ro'yxat imtihoni (💎 belgisi — shu imtihon uchun Pro bo'lmasa)
+  let examCode: string | null = null;
   if (cb.op === 'tg') {
     const goal = await prisma.goal.findFirst({ where: { id: cb.id, userId: user.id } });
     if (!goal) return showTestMenu(ctx, user);
     scope = testScope(goal);
     title = await subjectTitleOf(goal);
+    examCode = goal.examCode;
   } else if (cb.op === 'tx') {
     if (!isExamCode(cb.id)) return showExams(ctx);
     const exam = EXAMS.find((e) => e.code === cb.id)!;
@@ -414,6 +417,7 @@ async function showTests(ctx: Context, user: User, cb: Extract<Cb, { op: 'tg' | 
     }
     scope = { subject: { examCode: cb.id } };
     title = exam.title;
+    examCode = cb.id;
   } else {
     const s = await prisma.subject.findUnique({ where: { id: cb.id }, select: { id: true, title: true } });
     if (!s) return showExams(ctx);
@@ -422,7 +426,7 @@ async function showTests(ctx: Context, user: User, cb: Extract<Cb, { op: 'tg' | 
   }
   const { items, total } = await listBotTests(scope, cb.p);
   const kb = new InlineKeyboard();
-  const pro = isProUser(user);
+  const pro = examProOf(user, await activeExamPasses(user.id), examCode);
   for (const it of items) kb.text(clip(`${it.pro && !pro ? '💎 ' : ''}${it.title} · ${it.questions} savol`, 56), encodeCb({ op: 'ti', id: it.id })).row();
   const pages = Math.ceil(total / PAGE_SIZE);
   if (pages > 1) {
@@ -724,18 +728,18 @@ export async function showResults(ctx: Context, user: User): Promise<void> {
     where: { userId: user.id, status: 'submitted' },
     orderBy: { submittedAt: 'desc' },
     take: 5,
-    select: { id: true, kind: true, submittedAt: true, startedAt: true, result: true, test: { select: { title: true } } },
+    select: { id: true, kind: true, submittedAt: true, startedAt: true, result: true, test: { select: { title: true, subject: { select: { examCode: true } } } } },
   });
   if (!rows.length) {
     const kb = addHomeButton(new InlineKeyboard().text(t('btn_menu_test'), encodeCb({ op: 'tm' })));
     return void (await ctx.reply(t('results_empty'), { ...HTML, reply_markup: kb }));
   }
   const kb = new InlineKeyboard();
-  const pro = isProUser(user);
+  const passes = await activeExamPasses(user.id);
   const lines = rows.map((r, k) => {
     const res = (r.result ?? {}) as { score?: { total?: number | null; display?: string } };
-    // daraja testi natijasi tekin foydalanuvchiga yopiq (services/access.ts — resultLocked)
-    const score = resultLocked(r.kind, pro) ? t('results_locked') : r.kind === 'practice' && typeof res.score?.total === 'number' ? `${Math.round(res.score.total)}%` : res.score?.display ?? '—';
+    // daraja testi natijasi shu imtihon uchun Pro bo'lmasa yopiq (services/access.ts — resultLocked)
+    const score = resultLocked(r.kind, examProOf(user, passes, r.test.subject.examCode)) ? t('results_locked') : r.kind === 'practice' && typeof res.score?.total === 'number' ? `${Math.round(res.score.total)}%` : res.score?.display ?? '—';
     kb.text(clip(`${k + 1}. ${r.test.title}`, 40), encodeCb({ op: 'qr', att: r.id })).row();
     return t('results_item', { title: escapeHtml(r.test.title), score: escapeHtml(score), date: shortDate(r.submittedAt ?? r.startedAt) });
   });

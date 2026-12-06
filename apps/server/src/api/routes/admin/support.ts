@@ -4,7 +4,7 @@ import type { Prisma } from '@prisma/client';
 import type { AdminSupportListRes, AdminSupportRow, AdminSupportThread } from '@marra/shared';
 import { prisma } from '../../../db';
 import { notFound } from '../../../lib/errors';
-import { isProUser } from '../../../services/subscription';
+import { anyProOf } from '../../../services/subscription';
 import { SUPPORT_TOPICS, supportReply } from '../../../services/support';
 import { audit, idParam, paging, perm } from './helpers';
 
@@ -14,7 +14,7 @@ const STATUSES = ['open', 'answered', 'closed'] as const;
 type Status = (typeof STATUSES)[number];
 const PREVIEW = 200;
 
-const userSelect = { id: true, firstName: true, fullName: true, username: true, telegramId: true, premiumUntil: true, proUntil: true, botBlocked: true, botStarted: true } as const;
+const userSelect = { id: true, firstName: true, fullName: true, username: true, telegramId: true, premiumUntil: true, proUntil: true, botBlocked: true, botStarted: true, examPasses: { select: { examCode: true, until: true } } } as const;
 type TicketUser = Prisma.UserGetPayload<{ select: typeof userSelect }>;
 type Ticket = { id: string; status: string; topic: string; createdAt: Date; lastMessageAt: Date; user: TicketUser };
 
@@ -31,7 +31,7 @@ function supportUser(u: TicketUser): AdminSupportRow['user'] {
     name: u.fullName || u.firstName || (u.username ? `@${u.username}` : `#${u.telegramId}`),
     username: u.username,
     telegramId: u.telegramId.toString(),
-    isPro: isProUser(u),
+    isPro: anyProOf(u, u.examPasses),
   };
 }
 

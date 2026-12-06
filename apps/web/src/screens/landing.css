@@ -180,7 +180,7 @@
 .lp-exi.sat { background: var(--sat); color: #fff; }
 .lp-exi.ielts { background: var(--ielts); color: var(--ink); }
 .lp-exi.milliy { background: var(--milliy); color: var(--ink); }
-.lp-exi.cefr { background: #fff; color: var(--ink); }
+.lp-exi.cefr { background: #fff; color: var(--ink); grid-column: 1 / -1; }
 .lp-sim { background: #fff; color: var(--ink); border-radius: 28px; padding: 20px; }
 .lp-sim-tabs { display: inline-grid; grid-template-columns: 1fr 1fr; background: var(--neu); border-radius: 99px; padding: 4px; }
 .lp-sim-tabs i { font: 700 13px var(--body); font-style: normal; padding: 8px 18px; border-radius: 99px; color: var(--mut2); text-align: center; transition: background-color 0.3s, color 0.3s; }
@@ -275,7 +275,10 @@
 .lp-nums > div:nth-child(3) { background: var(--milliy); }
 .lp-nums > div:nth-child(4) { background: var(--ink); color: #fff; }
 .lp-nums .lp-num { font: 800 clamp(40px, 5.4vw, 68px)/0.95 var(--head); letter-spacing: -0.035em; }
-.lp-nums span:not(.lp-num) { font-weight: 700; font-size: 15px; }
+.lp-num { display: inline-grid; justify-items: start; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lp-num > span { grid-area: 1 / 1; }
+.lp-num-size { visibility: hidden; }
+.lp-nums > div > span:not(.lp-num) { font-weight: 700; font-size: 15px; }
 
 /* ── narxlar ── */
 .lp-price { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 36px; }

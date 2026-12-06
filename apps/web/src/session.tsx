@@ -39,7 +39,7 @@ export function SessionProvider({ me: initial, config, children }: { me: Me; con
   const [exam, setExamState] = useState<ExamCode>(() => {
     try {
       const v = localStorage.getItem(EXAM_KEY);
-      if ((v === 'sat' || v === 'ielts' || v === 'milliy' || v === 'cefr') && initial.goals.some((g) => g.examCode === v)) return v;
+      if ((v === 'sat' || v === 'ielts' || v === 'cefr') && initial.goals.some((g) => g.examCode === v)) return v;
     } catch {
       /* noop */
     }

@@ -72,7 +72,7 @@ describe('xatolar daftari', () => {
   it("navbat: faqat muddati kelganlar, javob va izohsiz; imtihon bo'yicha filtr; xulosa", async () => {
     const { user } = await makeUser();
     const sat = await makeTest({ exam: 'sat', subject: 'math', kind: 'practice', n: 2 });
-    const milliy = await makeTest({ exam: 'milliy', subject: 'matematika', kind: 'practice', n: 1 });
+    const milliy = await makeTest({ exam: 'ielts', subject: 'reading', kind: 'practice', n: 1 });
     await solve(user.id, sat, { [qs(sat)[0].id]: 'b', [qs(sat)[1].id]: 'b' });
     await solve(user.id, milliy, { [qs(milliy)[0].id]: 'c' });
     expect((await nextReview(user.id)).items).toHaveLength(0); // ertaga

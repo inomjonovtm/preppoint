@@ -1,12 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
-import { EXPORT_MAX_ROWS, formatScore, isExamCode, type AdminUserDetail, type AdminUserRow, type Paged } from '@marra/shared';
+import { EXPORT_MAX_ROWS, PRO_EXAMS, formatScore, isExamCode, type AdminUserDetail, type AdminUserRow, type Paged } from '@marra/shared';
 import { prisma } from '../../../db';
 import { log } from '../../../lib/log';
 import { HttpError, badRequest, conflict, notFound } from '../../../lib/errors';
 import { publishControl, redis } from '../../../redis';
-import { asTier, grantBonusDays, isPremiumUser, isProUser, markRefunded, proUntilOf, revokePremium, tierName } from '../../../services/subscription';
+import { anyProOf, grantBonusDays, grantExamPassDays, markRefunded, proLabel, proUntilOf, revokePremium } from '../../../services/subscription';
 import { refundStars, setStarSubscriptionCanceled, stopStarsRenewal } from '../../../bot/bot';
 import { notify } from '../../../services/notifications';
 import { track } from '../../../services/events';
@@ -38,21 +38,23 @@ function whereOf(q: z.infer<typeof listQuery>): Prisma.UserWhereInput {
     });
   }
   const now = new Date();
-  if (q.tier === 'pro') and.push({ OR: [{ proUntil: { gt: now } }, { premiumUntil: { gt: now } }] });
-  if (q.tier === 'free') and.push({ AND: [{ OR: [{ proUntil: null }, { proUntil: { lte: now } }] }, { OR: [{ premiumUntil: null }, { premiumUntil: { lte: now } }] }] });
+  // Pro — umumiy Pro yoki birorta faol imtihon Pro'si
+  if (q.tier === 'pro') and.push({ OR: [{ proUntil: { gt: now } }, { premiumUntil: { gt: now } }, { examPasses: { some: { until: { gt: now } } } }] });
+  if (q.tier === 'free') and.push({ AND: [{ OR: [{ proUntil: null }, { proUntil: { lte: now } }] }, { OR: [{ premiumUntil: null }, { premiumUntil: { lte: now } }] }, { examPasses: { none: { until: { gt: now } } } }] });
   if (q.exam) and.push({ goals: { some: { active: true, examCode: q.exam } } });
   if (q.banned) and.push({ isBanned: q.banned === 'true' });
   return and.length ? { AND: and } : {};
 }
 
-type ListUser = Prisma.UserGetPayload<{ include: { goals: { where: { active: true }; select: { examCode: true; subjectSlug: true } } } }>;
+type ListUser = Prisma.UserGetPayload<{ include: { goals: { where: { active: true }; select: { examCode: true; subjectSlug: true } }; examPasses: { select: { examCode: true; until: true } } } }>;
 function row(u: ListUser): AdminUserRow {
   const until = proUntilOf(u);
   return {
     ...userRef(u),
     username: u.username,
     phone: u.phone,
-    isPro: isProUser(u),
+    // umumiy Pro yoki birorta imtihon Pro'si; `proUntil` — umumiy Pro muddati (imtihonlar — tafsilotda)
+    isPro: anyProOf(u, u.examPasses),
     proUntil: until?.toISOString() ?? null,
     goals: u.goals.map((g) => (g.subjectSlug ? `${g.examCode}:${g.subjectSlug}` : g.examCode)),
     isBanned: u.isBanned,
@@ -60,7 +62,7 @@ function row(u: ListUser): AdminUserRow {
     lastSeenAt: u.lastSeenAt?.toISOString() ?? null,
   };
 }
-const goalsInclude = { goals: { where: { active: true }, select: { examCode: true, subjectSlug: true } } } as const;
+const goalsInclude = { goals: { where: { active: true }, select: { examCode: true, subjectSlug: true } }, examPasses: { select: { examCode: true, until: true } } } as const;
 
 export async function adminUserRoutes(app: FastifyInstance) {
   app.get('/users', { preHandler: perm('users.read') }, async (req): Promise<Paged<AdminUserRow>> => {
@@ -101,7 +103,8 @@ export async function adminUserRoutes(app: FastifyInstance) {
       }),
       payments: payments.map(paymentRow),
       orders: orders.map(orderRow),
-      subscriptions: subs.map((s) => ({ id: s.id, provider: s.provider, plan: s.plan, status: s.status, source: s.source, days: s.days, expiresAt: s.expiresAt.toISOString(), createdAt: s.createdAt.toISOString() })),
+      subscriptions: subs.map((s) => ({ id: s.id, provider: s.provider, plan: s.plan, status: s.status, source: s.source, days: s.days, exam: s.exam, expiresAt: s.expiresAt.toISOString(), createdAt: s.createdAt.toISOString() })),
+      examPasses: [...u.examPasses].sort((a, b) => a.examCode.localeCompare(b.examCode)).map((p) => ({ exam: p.examCode, until: p.until.toISOString(), active: p.until.getTime() > Date.now() })),
     };
   });
 
@@ -132,16 +135,26 @@ export async function adminUserRoutes(app: FastifyInstance) {
     await audit(req, 'grant_premium', 'user', id, { days, until });
     return { ok: true, premiumUntil: until.toISOString() };
   });
+  /** Imtihon Pro'siga N kun (bonus). */
+  app.post('/users/:id/exam-pass', { preHandler: perm('users.premium') }, async (req) => {
+    const { id } = idParam.parse(req.params);
+    const { exam, days } = z.object({ exam: z.enum(PRO_EXAMS as unknown as ['sat', 'ielts', 'cefr']), days: z.number().int().min(1).max(3650) }).parse(req.body);
+    await requireUserExists(id);
+    const until = await grantExamPassDays(id, exam, days, 'admin');
+    await publishControl({ type: 'user_updated', userId: id });
+    await audit(req, 'grant_exam_pass', 'user', id, { exam, days, until });
+    return { ok: true, exam, until: until.toISOString() };
+  });
   app.delete('/users/:id/premium', { preHandler: perm('users.premium') }, async (req) => {
     const { id } = idParam.parse(req.params);
-    const u = await prisma.user.findUnique({ where: { id }, select: { premiumUntil: true, proUntil: true } });
+    const u = await prisma.user.findUnique({ where: { id }, select: { premiumUntil: true, proUntil: true, examPasses: { select: { examCode: true, until: true } } } });
     if (!u) throw notFound('Foydalanuvchi topilmadi');
-    if (!isPremiumUser(u)) throw badRequest("Foydalanuvchida faol obuna yo'q");
+    if (!anyProOf(u, u.examPasses)) throw badRequest("Foydalanuvchida faol obuna yo'q");
     // avval avto-yangilanish: aks holda keyingi oylik to'lov obunani qaytarib beradi
     await stopStarsRenewal(id);
     await revokePremium(id);
     await publishControl({ type: 'user_updated', userId: id });
-    await audit(req, 'revoke_premium', 'user', id, { previousUntil: u.premiumUntil?.toISOString() ?? null });
+    await audit(req, 'revoke_premium', 'user', id, { previousUntil: u.premiumUntil?.toISOString() ?? null, examPasses: u.examPasses.filter((p) => p.until > new Date()).map((p) => ({ exam: p.examCode, until: p.until.toISOString() })) });
     return { ok: true };
   });
 
@@ -186,7 +199,7 @@ export async function adminUserRoutes(app: FastifyInstance) {
       }
       track(pay.userId, 'payment_refunded', { by: 'admin', amount: pay.amount });
       await publishControl({ type: 'user_updated', userId: pay.userId });
-      await notify({ userId: pay.userId, kind: 'refund_done', text: 'refund_done', params: { amount: pay.amount, tier: tierName(asTier(pay.tier)) } }).catch((err) => log.warn({ err }, 'refund notify failed'));
+      await notify({ userId: pay.userId, kind: 'refund_done', text: 'refund_done', params: { amount: pay.amount, tier: proLabel(pay.exam) } }).catch((err) => log.warn({ err }, 'refund notify failed'));
       await audit(req, 'refund', 'payment', id, { amount: pay.amount, currency: pay.currency, userId: pay.userId, providerTxId: pay.providerTxId, ok: !!r });
       return { ok: true };
     } finally {

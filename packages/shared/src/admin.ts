@@ -90,6 +90,8 @@ export interface AdminPaymentRow {
   currency: string;
   status: string;
   isRecurring: boolean;
+  /** Imtihon Pro'si (sat | ielts | cefr); null — umumiy Pro (eski xarid). */
+  exam: string | null;
   createdAt: string;
   refundedAt: string | null;
 }
@@ -105,6 +107,9 @@ export interface AdminOrderRow {
   amount: number;
   status: string;
   providerTxId: string | null;
+  /** Buyurtmadagi imtihon va chegirma (eski buyurtmalarda — null / 0). */
+  exam: string | null;
+  discountPct: number;
   createdAt: string;
   paidAt: string | null;
 }
@@ -130,7 +135,9 @@ export interface AdminUserDetail extends AdminUserRow {
   attempts: { id: string; test: string; kind: string; status: string; score: string | null; startedAt: string }[];
   payments: AdminPaymentRow[];
   orders: AdminOrderRow[];
-  subscriptions: { id: string; provider: string; plan: string; status: string; source: string | null; days: number; expiresAt: string; createdAt: string }[];
+  subscriptions: { id: string; provider: string; plan: string; status: string; source: string | null; days: number; exam: string | null; expiresAt: string; createdAt: string }[];
+  /** Imtihon Pro'lari (faol va tugaganlari). */
+  examPasses: { exam: string; until: string; active: boolean }[];
 }
 
 export interface AdminDashboard {

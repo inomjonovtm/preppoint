@@ -6,7 +6,7 @@ import { log } from '../lib/log';
 import { settings } from './settings';
 import { readSettings } from './users';
 import { track } from './events';
-import { isProUser } from './subscription';
+import { activeExamPasses, examProOf } from './subscription';
 import { encodeCb } from './botQuiz';
 import { getBot } from '../bot/bot';
 import { isGone } from '../bot/common';
@@ -46,16 +46,18 @@ const mean = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.l
 export async function weeklyStats(userId: string, now = new Date()): Promise<WeeklyStats> {
   const weekStart = new Date(now.getTime() - 7 * DAY);
   const [attempts, reviews, due, user] = await Promise.all([
-    prisma.attempt.findMany({ where: { userId, status: 'submitted', submittedAt: { gte: new Date(now.getTime() - 14 * DAY), lte: now } }, select: { submittedAt: true, result: true, kind: true } }),
+    prisma.attempt.findMany({ where: { userId, status: 'submitted', submittedAt: { gte: new Date(now.getTime() - 14 * DAY), lte: now } }, select: { submittedAt: true, result: true, kind: true, test: { select: { subject: { select: { examCode: true } } } } } }),
     prisma.reviewCard.findMany({ where: { userId, lastAt: { gte: weekStart, lte: now } }, select: { lastAt: true } }),
     reviewDue(userId),
     prisma.user.findUnique({ where: { id: userId }, select: { premiumUntil: true, proUntil: true } }),
   ]);
-  const pro = !!user && isProUser(user, now);
+  const passes = await activeExamPasses(userId, now);
+  // daraja testi natijasi — faqat o'sha imtihon uchun Pro bo'lsa
+  const proFor = (a: (typeof attempts)[number]) => !!user && examProOf(user, passes, a.test.subject.examCode, now);
   const acc = (r: Stored | null) => (r && r.questionCount ? (100 * (r.correctCount ?? 0)) / r.questionCount : null);
   const thisWeek = attempts.filter((a) => a.submittedAt! >= weekStart);
   // tekin: daraja testi natijasi yopiq — aniqlik va mavzular faqat qolgan testlardan
-  const scored = (xs: typeof attempts) => (pro ? xs : xs.filter((a) => a.kind !== 'diagnostic'));
+  const scored = (xs: typeof attempts) => xs.filter((a) => a.kind !== 'diagnostic' || proFor(a));
   const prevWeek = scored(attempts.filter((a) => a.submittedAt! < weekStart));
   const days = new Set([...thisWeek.map((a) => tashkentToday(a.submittedAt!)), ...reviews.map((r) => tashkentToday(r.lastAt!))]);
   const topics = new Map<string, { correct: number; total: number }>();

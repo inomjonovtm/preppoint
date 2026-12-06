@@ -1,6 +1,6 @@
 import { EXAMS, addDaysStr, isoWeekday, tashkentClock, tashkentToday } from '@marra/shared';
 import { prisma } from '../db';
-import { isProUser } from './subscription';
+import { examProOf } from './subscription';
 import { keys, redis } from '../redis';
 import { escapeHtml } from '../lib/util';
 import { notify } from './notifications';
@@ -74,11 +74,11 @@ export async function shiftAllMissed(now = new Date()): Promise<number> {
 async function mockMorning(now: Date): Promise<void> {
   const today = tashkentToday(now);
   if (!(await once(keys.remind('mock-morning', today), 36 * 3600))) return;
-  const items = await prisma.planItem.findMany({ where: { date: today, kind: 'mock', status: 'todo', goal: { active: true } }, select: { minutes: true, testId: true, goal: { select: { userId: true, user: { select: { settings: true, premiumUntil: true, proUntil: true } } } } } });
+  const items = await prisma.planItem.findMany({ where: { date: today, kind: 'mock', status: 'todo', goal: { active: true } }, select: { minutes: true, testId: true, goal: { select: { userId: true, examCode: true, user: { select: { settings: true, premiumUntil: true, proUntil: true, examPasses: { select: { examCode: true, until: true } } } } } } } });
   for (const i of items) {
     if (!readSettings(i.goal.user.settings).notifications.reminders) continue;
     // tekin foydalanuvchining rejasi yopiq — mock eslatmasi ham yuborilmaydi
-    if (!isProUser(i.goal.user)) continue;
+    if (!examProOf(i.goal.user, i.goal.user.examPasses, i.goal.examCode)) continue;
     const title = i.testId ? (await prisma.test.findUnique({ where: { id: i.testId }, select: { title: true } }))?.title ?? "To'liq mock" : "To'liq mock";
     await notify({ userId: i.goal.userId, kind: 'reminder', text: 'reminder_mock', params: { title, minutes: i.minutes }, openApp: { label: 'btn_open' } }, { dedupeKey: `mock:${today}:${i.goal.userId}` });
   }

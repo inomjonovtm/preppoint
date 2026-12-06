@@ -29,13 +29,15 @@ export function paymentRow(p: Prisma.PaymentGetPayload<{ include: { user: { sele
     currency: p.currency,
     status: p.status,
     isRecurring: p.isRecurring,
+    exam: p.exam,
     createdAt: p.createdAt.toISOString(),
     refundedAt: p.refundedAt?.toISOString() ?? null,
   };
 }
 
 export function orderRow(o: Prisma.PaymentOrderGetPayload<{ include: { user: { select: typeof userSelect } } }>): AdminOrderRow {
-  return { id: o.id, user: userRef(o.user), provider: o.provider, plan: o.plan, tier: o.tier, amount: o.amount, status: o.status, providerTxId: o.providerTxId, createdAt: o.createdAt.toISOString(), paidAt: o.status === 'paid' ? (o.performTime ?? o.updatedAt).toISOString() : null };
+  const d = (o.data ?? {}) as { exam?: unknown; discountPct?: unknown };
+  return { id: o.id, user: userRef(o.user), provider: o.provider, plan: o.plan, tier: o.tier, amount: o.amount, status: o.status, providerTxId: o.providerTxId, exam: typeof d.exam === 'string' ? d.exam : null, discountPct: Number(d.discountPct) || 0, createdAt: o.createdAt.toISOString(), paidAt: o.status === 'paid' ? (o.performTime ?? o.updatedAt).toISOString() : null };
 }
 export const userInclude = { user: { select: userSelect } } as const;
 

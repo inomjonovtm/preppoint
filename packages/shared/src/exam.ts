@@ -3,7 +3,8 @@
  */
 
 export type ExamCode = 'sat' | 'ielts' | 'milliy' | 'cefr';
-export const EXAM_CODES: ExamCode[] = ['sat', 'ielts', 'milliy', 'cefr'];
+/** Faol imtihonlar (Milliy sertifikat 2026-12-06 dan olib tashlangan; tur faqat eski kod uchun qolgan). */
+export const EXAM_CODES: ExamCode[] = ['sat', 'ielts', 'cefr'];
 export const isExamCode = (v: unknown): v is ExamCode => typeof v === 'string' && (EXAM_CODES as string[]).indexOf(v) >= 0;
 
 /**
@@ -160,13 +161,13 @@ export const IELTS_MODULES: { slug: string; title: string }[] = [
 export const EXAMS: { code: ExamCode; title: string; short: string; scale: { min: number; max: number; step: number } }[] = [
   { code: 'sat', title: 'SAT', short: 'SAT', scale: { min: 400, max: 1600, step: 10 } },
   { code: 'ielts', title: 'IELTS', short: 'IELTS', scale: { min: 0, max: 9, step: 0.5 } },
-  { code: 'milliy', title: 'Milliy sertifikat', short: 'Milliy', scale: { min: 0, max: 75, step: 0.1 } },
   { code: 'cefr', title: 'CEFR Multilevel', short: 'CEFR', scale: { min: 0, max: 75, step: 1 } },
 ];
 
 /** Maqsad ball imtihon shkalasidami. */
 export function validTarget(exam: ExamCode, target: number): boolean {
-  const s = EXAMS.find((e) => e.code === exam)!.scale;
+  const s = EXAMS.find((e) => e.code === exam)?.scale;
+  if (!s) return false;
   if (!Number.isFinite(target) || target < s.min || target > s.max) return false;
   if (exam === 'ielts') return Number.isInteger(target * 2);
   if (exam === 'sat') return Number.isInteger(target / 10);

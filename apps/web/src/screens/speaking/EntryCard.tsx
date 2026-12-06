@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { meHasExamPro } from '@marra/shared';
 import { useSession } from '../../session';
 import { haptic } from '../../telegram';
 import { Chevron } from '../../components/icons';
@@ -21,7 +22,7 @@ export function SpeakingEntryCard({ exam = 'ielts' }: { exam?: 'ielts' | 'cefr' 
         <span className="tc-t">AI Speaking imtihoni — IELTS / CEFR</span>
         <span className="tc-s">Ovozli imtihonchi, rasmiy vaqtlar va batafsil baho</span>
       </span>
-      {me.isPro ? <span className="spk-entry-go" aria-hidden><Chevron /></span> : <span className="pill lime">Pro</span>}
+      {meHasExamPro(me, exam) ? <span className="spk-entry-go" aria-hidden><Chevron /></span> : <span className="pill lime">Pro</span>}
     </Link>
   );
 }

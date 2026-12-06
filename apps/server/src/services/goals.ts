@@ -5,7 +5,7 @@ import { HttpError, badRequest, notFound } from '../lib/errors';
 import { track } from './events';
 import { regeneratePlan } from './plans';
 import { toGoalSummary } from './goalSummary';
-import { isProUser } from './subscription';
+import { hasExamPro } from './subscription';
 import { maybeRewardReferral } from './referral';
 import { log } from '../lib/log';
 
@@ -69,13 +69,15 @@ export async function createGoals(userId: string, raw: unknown): Promise<CreateG
     slugs = [...new Set(b.subjectSlugs)];
   } else if (b.examCode === 'cefr') slugs = ['ingliz-tili'];
   if (b.examCode === 'ielts' && !b.variant) throw badRequest('IELTS turi: Academic yoki General');
-  // ikkinchi yo'nalish (har qanday qo'shimcha maqsad) — Pro. Shu yo'nalishni qayta yaratish (eski maqsad yopiladi) — mumkin.
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { premiumUntil: true, proUntil: true } });
-  const pro = isProUser(user);
+  // ikkinchi yo'nalish (har qanday qo'shimcha maqsad) — shu imtihon uchun Pro (umumiy Pro yoki shu imtihon Pro'si).
+  // Shu yo'nalishni qayta yaratish (eski maqsad yopiladi) — mumkin. Pro bor imtihonda ikkinchi maqsad — mumkin.
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, premiumUntil: true, proUntil: true } });
+  const pro = await hasExamPro(user, b.examCode);
   if (!pro) {
     const active = await prisma.goal.findMany({ where: { userId, active: true }, select: { examCode: true, subjectSlug: true } });
     const replaced = (g: { examCode: string; subjectSlug: string | null }) => g.examCode === b.examCode && slugs.includes(g.subjectSlug);
-    if (slugs.length > 1 || active.some((g) => !replaced(g))) throw new HttpError(402, 'direction_pro', "Ikkinchi yo'nalish — Pro");
+    // `exam` — klient /pro?exam=<kod> ga yo'naltiradi
+    if (slugs.length > 1 || active.some((g) => !replaced(g))) throw new HttpError(402, 'direction_pro', "Ikkinchi yo'nalish — shu imtihon uchun Pro kerak", { exam: b.examCode });
   }
   const created = [];
   for (const slug of slugs) {

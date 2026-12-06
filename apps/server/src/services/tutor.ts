@@ -5,7 +5,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '../db';
 import { HttpError, badRequest, notFound } from '../lib/errors';
 import { settings } from './settings';
-import { isProUser } from './subscription';
+import { hasAnyPro, hasExamPro } from './subscription';
 import { track } from './events';
 import { log } from '../lib/log';
 import { anthropicClient, askJson, claudeCost, fenceText, type AiClient } from './ai/anthropic';
@@ -94,7 +94,8 @@ function validSimilar(type: string, s: z.infer<typeof similarZ> | null): TutorRe
 
 export async function tutorExplain(userId: string, req: TutorReq, client?: AiClient): Promise<TutorRes> {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
-  if (!isProUser(user)) throw new HttpError(402, 'pro_required', 'AI ustoz — Pro imkoniyati');
+  // tezkor rad: hech qanday Pro yo'q (savol o'qilmasdan); imtihon bo'yicha tekshiruv — savol o'qilgach
+  if (!(await hasAnyPro(user))) throw new HttpError(402, 'pro_required', 'AI ustoz — Pro imkoniyati');
   if (!req.attemptId && !req.cardId) throw badRequest('attemptId yoki cardId kerak');
 
   const q = await prisma.question.findUnique({
@@ -102,6 +103,8 @@ export async function tutorExplain(userId: string, req: TutorReq, client?: AiCli
     include: { topic: { select: { title: true } }, section: { include: { passage: true, test: { include: { subject: true } } } } },
   });
   if (!q) throw notFound('Savol topilmadi');
+  const qExam = q.section.test.subject.examCode;
+  if (!(await hasExamPro(user, qExam))) throw new HttpError(402, 'pro_required', 'AI ustoz — shu imtihon uchun Pro imkoniyati', { exam: qExam });
   if (!AUTO.has(q.type)) throw badRequest("Bu savol turi uchun AI ustoz yo'q");
 
   let answer: unknown;

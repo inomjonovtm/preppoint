@@ -5,13 +5,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Logo } from './logo';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import type { ExamCode } from '@marra/shared';
+import { meHasAnyPro, meHasExamPro, type ExamCode } from '@marra/shared';
 import { useSession } from '../session';
 import { canFullscreen, enterFullscreen, exitFullscreen, haptic, isFullscreen } from '../telegram';
 import { EXAM_SHORT, fmtDayStr, usePaywall } from './ui';
 import { IcCards, IcHome, IcTests, IcUser } from './icons';
 
-const EXAMS: ExamCode[] = ['sat', 'ielts', 'milliy', 'cefr'];
+const EXAMS: ExamCode[] = ['sat', 'ielts', 'cefr'];
 const EXAM_LONG: Record<ExamCode, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy sertifikat', cefr: 'CEFR Multilevel' };
 
 /** Tanlangan imtihonning (birinchi) maqsadi — «Reja» shunga olib boradi. */
@@ -30,7 +30,8 @@ export function useSwitchExam() {
     haptic('select');
     const g = me.goals.find((x) => x.examCode === e);
     // yangi yo'nalish — faqat Pro
-    if (!g) return me.goals.length && !me.isPro ? paywall('direction_pro') : nav('/onboarding');
+    // yangi yo'nalish — shu imtihon uchun Pro (umumiy Pro yoki imtihon Pro'si)
+    if (!g) return me.goals.length && !meHasExamPro(me, e) ? paywall('direction_pro', e) : nav('/onboarding');
     setExam(e);
     if (loc.pathname.startsWith('/plan/')) nav(`/plan/${g.id}`, { replace: true });
   };
@@ -47,7 +48,8 @@ function Sidebar() {
     </Link>
   );
   const p = loc.pathname;
-  const proLine = me.isPro && me.proUntil ? `${fmtDayStr(me.proUntil.slice(0, 10))}gacha faol` : "To'liq reja va cheksiz mock";
+  const anyPro = meHasAnyPro(me);
+  const proLine = me.isPro && me.proUntil ? `${fmtDayStr(me.proUntil.slice(0, 10))}gacha faol` : anyPro ? `Faol: ${me.proExams.map((p) => EXAM_SHORT[p.exam]).join(', ')}` : "To'liq reja va cheksiz mock";
   return (
     <aside className="sidebar" aria-label="Asosiy menyu">
       <Link to="/" className="sb-logo" aria-label="PrepPoint — bosh sahifa"><Logo size={30} light /></Link>
@@ -72,8 +74,8 @@ function Sidebar() {
         })}
       </div>
       <FullscreenToggle />
-      <Link to="/pro" className={`sb-pro${me.isPro ? ' on' : ''}`}>
-        <b>{me.isPro ? 'PrepPoint Pro' : 'PrepPoint Pro olish'}</b>
+      <Link to="/pro" className={`sb-pro${anyPro ? ' on' : ''}`}>
+        <b>{anyPro ? 'PrepPoint Pro' : 'PrepPoint Pro olish'}</b>
         <span>{proLine}</span>
       </Link>
     </aside>

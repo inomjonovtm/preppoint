@@ -4,7 +4,7 @@ import { prisma } from '../db';
 import { notFound } from '../lib/errors';
 import { log } from '../lib/log';
 import { mediaUrl, onAttemptSubmitted, questionPublic, transcriptHidden } from './attempts';
-import { isProUser } from './subscription';
+import { hasExamPro } from './subscription';
 
 /**
  * Xatolar daftari (oraliqli takrorlash). Bot va API shu funksiyalardan foydalanadi.
@@ -146,7 +146,8 @@ export async function answerReview(userId: string, cardId: string, answer: unkno
   // faollik (ketma-ketlik uchun) — kutib yoziladi, /stats darhol ko'rsin
   await prisma.event.create({ data: { userId, name: 'review_answer', props: { correct, box } } }).catch((err) => log.warn({ err }, 'review event failed'));
 
-  const pro = isProUser(user);
+  // karta imtihoni uchun Pro (umumiy Pro yoki shu imtihon Pro'si)
+  const pro = await hasExamPro(user, card.examCode);
   return {
     correct,
     right: pro ? (q.correct as unknown) : null,

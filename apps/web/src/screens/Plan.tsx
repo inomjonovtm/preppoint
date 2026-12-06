@@ -51,7 +51,7 @@ function LockedPlan({ goal }: { goal: GoalSummary }) {
           <li>Har hafta to'liq mock va ball dinamikasi</li>
           <li>Botda kunlik eslatma, o'tkazib yuborilgani ko'chadi</li>
         </ul>
-        <button type="button" className="btn btn-lime btn-block" onClick={() => (haptic('tap'), nav('/pro'))}>
+        <button type="button" className="btn btn-lime btn-block" onClick={() => (haptic('tap'), nav(`/pro?exam=${goal.examCode}`))}>
           Rejani ochish{price ? ` · ${price} / oy` : ''}
         </button>
       </div>
@@ -156,7 +156,7 @@ export function Plan() {
         <div className="lock">
           <b>Qolgan {lockedDays} kun — Pro'da</b>
           <p>{fmtDayStr(lockedFrom)} dan imtihongacha: {locked.filter((i) => i.kind === 'mock').length} ta mock va {locked.filter((i) => i.kind === 'practice').length} ta mashq.</p>
-          <button type="button" className="btn btn-lime btn-sm" onClick={() => paywall('plan_locked')}>Pro bilan ochish</button>
+          <button type="button" className="btn btn-lime btn-sm" onClick={() => paywall('plan_locked', goal.examCode)}>Pro bilan ochish</button>
         </div>
       )}
       {toast}

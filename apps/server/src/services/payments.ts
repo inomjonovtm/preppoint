@@ -1,10 +1,10 @@
-import { priceKey, type LocalPayProvider, type PaidTier, type PayProvider, type PlanId } from '@marra/shared';
+import { isProExam, priceKey, type LocalPayProvider, type PaidTier, type PayProvider, type PlanId, type ProExam } from '@marra/shared';
 import type { PaymentOrder } from '@prisma/client';
 import { prisma } from '../db';
 import { log } from '../lib/log';
 import { addDays } from '../lib/util';
 import { publishControl } from '../redis';
-import { asTier, extendPremium, markRefunded, planDays, planPrice, tierName } from './subscription';
+import { asTier, examPrice, extendExamPass, extendPremium, extraExamDiscountPct, markRefunded, planDays, planPrice, proLabel } from './subscription';
 import { settings } from './settings';
 import { track } from './events';
 import { notify } from './notifications';
@@ -13,7 +13,18 @@ import { notify } from './notifications';
  * Mahalliy to'lovlar (Click / Payme / Uzum): bir martalik xarid (30 yoki 365 kun Premium).
  * Oqim: klient buyurtma yaratadi → to'lov tizimi sahifasida to'laydi → tizim bizning webhook'ni chaqiradi
  * (api/routes/pay.ts) → `completeOrder` Premium'ni uzaytiradi. Hammasi idempotent.
+ *
+ * Imtihon bo'yicha Pro (2026-12-06): buyurtma `data.exam` (sat | ielts | cefr) va `data.discountPct` ni saqlaydi; summa
+ * serverda hisoblanadi (qo'shimcha imtihon chegirmasi bilan). To'langach shu imtihon Pro'si uzayadi. `data.exam` yo'q
+ * eski buyurtmalar (to'lov yo'lida qolganlari) — avvalgidek umumiy Pro. Payme / Click / Uzum protokoli o'zgarmagan.
  */
+
+/** Buyurtmadagi imtihon (eski buyurtmalarda yo'q — null). */
+export function orderExam(o: Pick<PaymentOrder, 'data'>): ProExam | null {
+  const e = (o.data as { exam?: unknown } | null)?.exam;
+  return isProExam(e) ? e : null;
+}
+const orderDiscount = (o: Pick<PaymentOrder, 'data'>): number => Number((o.data as { discountPct?: unknown } | null)?.discountPct) || 0;
 
 export const LOCAL_PROVIDERS: LocalPayProvider[] = ['click', 'payme', 'uzum'];
 
@@ -82,10 +93,14 @@ export function payUrl(order: Pick<PaymentOrder, 'id' | 'provider' | 'amount'>, 
   return `https://www.uzumbank.uz/open-service?${q}`;
 }
 
-export async function createOrder(userId: string, plan: PlanId, provider: LocalPayProvider, tier: PaidTier = 'pro'): Promise<PaymentOrder> {
+export async function createOrder(userId: string, plan: PlanId, provider: LocalPayProvider, exam: ProExam, tier: PaidTier = 'pro'): Promise<PaymentOrder> {
+  if (!isProExam(exam)) throw new Error(`invalid exam ${String(exam)}`);
   // eski to'lanmagan buyurtmalar bekor qilinadi (bitta foydalanuvchi — bitta ochiq buyurtma)
   await prisma.paymentOrder.updateMany({ where: { userId, status: 'pending', state: 0, providerTxId: null }, data: { status: 'cancelled' } });
-  return prisma.paymentOrder.create({ data: { userId, plan, tier, provider, amount: planPrice(provider, tier, plan), data: { prepareId: Math.floor(Math.random() * 2_000_000_000) } } });
+  // summa doim serverda: shu usul narxi − qo'shimcha imtihon chegirmasi (bo'lsa)
+  const discountPct = await extraExamDiscountPct(userId, exam);
+  const amount = examPrice(provider, plan, discountPct);
+  return prisma.paymentOrder.create({ data: { userId, plan, tier, provider, amount, data: { prepareId: Math.floor(Math.random() * 2_000_000_000), exam, discountPct, basePrice: planPrice(provider, tier, plan) } } });
 }
 
 /**
@@ -102,8 +117,10 @@ export async function completeOrder(orderId: string, txId: string): Promise<Paym
     const plan = order.plan as PlanId;
     const tier = asTier(order.tier);
     const days = planDays(plan);
+    // eski (imtihonsiz) buyurtma — umumiy Pro
+    const exam = orderExam(order);
     const sub = await tx.subscription.create({
-      data: { userId: order.userId, provider: order.provider, plan, tier, status: 'active', expiresAt: addDays(new Date(), days), autoRenew: false, days },
+      data: { userId: order.userId, provider: order.provider, plan, tier, status: 'active', expiresAt: addDays(new Date(), days), autoRenew: false, days, exam },
     });
     const pay = await tx.payment.create({
       data: {
@@ -116,20 +133,22 @@ export async function completeOrder(orderId: string, txId: string): Promise<Paym
         amount: order.amount,
         currency: 'UZS',
         status: 'paid',
-        rawPayload: { orderId: order.id, txId },
+        exam,
+        rawPayload: { orderId: order.id, txId, exam, discountPct: orderDiscount(order) },
       },
     });
-    const until = await extendPremium(tx, order.userId, days, tier);
+    const until = exam ? await extendExamPass(tx, order.userId, exam, days) : await extendPremium(tx, order.userId, days, tier);
     await tx.subscription.update({ where: { id: sub.id }, data: { expiresAt: until } });
     const updated = await tx.paymentOrder.update({ where: { id: order.id }, data: { status: 'paid', providerTxId: txId, paymentId: pay.id, performTime: order.performTime ?? new Date() } });
     return { order: updated, fresh: true, until };
   });
   if (res.fresh && res.until) {
     const { order } = res;
-    track(order.userId, 'payment_completed', { plan: order.plan, tier: order.tier, provider: order.provider, uzs: order.amount });
+    const exam = orderExam(order);
+    track(order.userId, 'payment_completed', { plan: order.plan, tier: order.tier, provider: order.provider, uzs: order.amount, exam, discountPct: orderDiscount(order) });
     try {
       await publishControl({ type: 'user_updated', userId: order.userId });
-      await notify({ userId: order.userId, kind: 'payment_success', text: 'payment_success', params: { until: res.until.toISOString().slice(0, 10), tier: tierName(asTier(order.tier)) }, openApp: { label: 'btn_open' } });
+      await notify({ userId: order.userId, kind: 'payment_success', text: 'payment_success', params: { until: res.until.toISOString().slice(0, 10), tier: proLabel(exam) }, openApp: { label: 'btn_open' } });
     } catch (err) {
       log.warn({ err, orderId }, 'post-payment effects failed');
     }

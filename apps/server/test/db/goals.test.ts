@@ -21,9 +21,8 @@ beforeEach(async () => {
 
 const today = () => tashkentToday();
 const goalBody = (over: Record<string, unknown> = {}) => ({
-  examCode: 'milliy',
-  subjectSlugs: ['matematika'],
-  target: 70,
+  examCode: 'sat',
+  target: 1400,
   examDate: addDaysStr(today(), 40),
   minutesPerDay: 40,
   studyDays: [1, 2, 3, 4, 5, 6, 7],
@@ -42,7 +41,7 @@ describe('POST /api/goals', () => {
 
   it("ertangi imtihon — 200, shoshilinch reja; foydalanuvchi ro'yxatdan o'tgan deb belgilanadi", async () => {
     const { user, auth } = await makeUser();
-    await makeTest({ exam: 'milliy', subject: 'matematika', kind: 'diagnostic' });
+    await makeTest({ exam: 'sat', subject: 'math', kind: 'diagnostic' });
     const r = await api(app, 'POST', '/api/goals', auth, goalBody({ examDate: addDaysStr(today(), 1) }));
     expect(r.status).toBe(200);
     expect(r.body.goals).toHaveLength(1);
@@ -51,12 +50,15 @@ describe('POST /api/goals', () => {
     expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).onboardedAt).toBeInstanceOf(Date);
   });
 
-  it('Milliy 2 fan — 2 ta maqsad (Pro: ikkinchi yo\'nalish); noto\'g\'ri maqsad ball — 400', async () => {
+  it("SAT va IELTS — 2 ta maqsad (Pro: ikkinchi yo'nalish); Milliy — 400; noto'g'ri maqsad ball — 400", async () => {
     const { auth } = await makeUser({ pro: true });
-    const r = await api(app, 'POST', '/api/goals', auth, goalBody({ subjectSlugs: ['matematika', 'tarix'] }));
+    expect((await api(app, 'POST', '/api/goals', auth, goalBody())).status).toBe(200);
+    const r = await api(app, 'POST', '/api/goals', auth, goalBody({ examCode: 'ielts', variant: 'academic', target: 7 }));
     expect(r.status).toBe(200);
-    expect(r.body.goals.map((g: { subjectSlug: string }) => g.subjectSlug).sort()).toEqual(['matematika', 'tarix']);
-    expect((await api(app, 'POST', '/api/goals', auth, goalBody({ examCode: 'ielts', subjectSlugs: undefined, variant: 'academic', target: 9.3 }))).status).toBe(400);
+    expect(r.body.goals.map((g: { examCode: string }) => g.examCode)).toEqual(['ielts']);
+    expect(await prisma.goal.count({ where: { active: true } })).toBe(2);
+    expect((await api(app, 'POST', '/api/goals', auth, goalBody({ examCode: 'milliy', subjectSlugs: ['matematika'], target: 70 }))).status).toBe(400);
+    expect((await api(app, 'POST', '/api/goals', auth, goalBody({ examCode: 'ielts', variant: 'academic', target: 9.3 }))).status).toBe(400);
     expect((await api(app, 'POST', '/api/goals', auth, goalBody({ studyDays: [] }))).status).toBe(400);
   });
 });
@@ -64,9 +66,9 @@ describe('POST /api/goals', () => {
 describe('GET /api/plan — tekin va Pro', () => {
   async function setup(pro: boolean) {
     const u = await makeUser({ pro });
-    await makeTest({ exam: 'milliy', subject: 'matematika', kind: 'diagnostic' });
-    await makeTest({ exam: 'milliy', subject: 'matematika', kind: 'mock' });
-    await makeTest({ exam: 'milliy', subject: 'matematika', kind: 'practice' });
+    await makeTest({ exam: 'sat', subject: 'math', kind: 'diagnostic' });
+    await makeTest({ exam: 'sat', subject: 'math', kind: 'mock' });
+    await makeTest({ exam: 'sat', subject: 'math', kind: 'practice' });
     const r = await api(app, 'POST', '/api/goals', u.auth, goalBody());
     return { ...u, goalId: r.body.goals[0].id as string };
   }

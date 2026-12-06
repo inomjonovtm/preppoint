@@ -1,10 +1,10 @@
 import type { Bot } from 'grammy';
-import { isLang, type Lang, type PaidTier, type PlanId } from '@marra/shared';
+import { discountedPrice, isLang, isProExam, type Lang, type PaidTier, type PlanId, type ProExam } from '@marra/shared';
 import { config } from '../config';
 import { prisma } from '../db';
 import { log } from '../lib/log';
 import { publishControl } from '../redis';
-import { applyStarsPayment, asTier, markRefunded, planStars, tierName } from '../services/subscription';
+import { applyStarsPayment, asTier, markRefunded, planStars, proLabel } from '../services/subscription';
 import { track } from '../services/events';
 import { notify } from '../services/notifications';
 import { botText, fillText } from '../services/botContent';
@@ -22,18 +22,27 @@ interface InvoicePayload {
   p: PlanId;
   /** daraja: har doim pro */
   t?: PaidTier;
+  /** Imtihon Pro'si (sat | ielts | cefr); eski invoyslarda yo'q — umumiy Pro. */
+  e?: ProExam;
+  /** Invoys yaratilganda qo'llangan qo'shimcha imtihon chegirmasi, % (summa shu bilan hisoblangan). */
+  d?: number;
   n: string; // nonce
 }
 
 export function parseInvoicePayload(s: string): InvoicePayload | null {
   try {
     const p = JSON.parse(s) as InvoicePayload;
+    if (p.e !== undefined && !isProExam(p.e)) return null;
+    if (p.d !== undefined && !(Number.isInteger(p.d) && p.d >= 0 && p.d <= 90)) return null;
     if (typeof p.u === 'string' && (p.p === 'monthly' || p.p === 'yearly')) return p;
   } catch {
     /* noop */
   }
   return null;
 }
+
+/** Invoys summasi (Stars): narx − invoysdagi chegirma. Payload'ni faqat server yaratadi (createInvoiceLink). */
+export const invoiceStars = (p: Pick<InvoicePayload, 'p' | 't' | 'd'>): number => discountedPrice(planStars(p.p, asTier(p.t)), p.d ?? 0, true);
 
 /** pre_checkout_query (10 soniya ichida javob), successful_payment, refunded_payment — hech qachon to'silmaydi. */
 export function setupPaymentHandlers(b: Bot): void {
@@ -48,7 +57,7 @@ export function setupPaymentHandlers(b: Bot): void {
         user.telegramId === BigInt(q.from.id) &&
         !user.isBanned &&
         q.currency === 'XTR' &&
-        q.total_amount === planStars(payload.p, asTier(payload.t));
+        q.total_amount === invoiceStars(payload);
       if (ok) await ctx.answerPreCheckoutQuery(true);
       else await ctx.answerPreCheckoutQuery(false, { error_message: botText(isLang(user?.language) ? user.language : 'uz', 'precheckout_error') });
     } catch (err) {
@@ -73,6 +82,8 @@ export function setupPaymentHandlers(b: Bot): void {
       userId: user.id,
       tier: asTier(payload.t),
       plan: payload.p,
+      exam: payload.e ?? null,
+      discountPct: payload.d ?? 0,
       chargeId: sp.telegram_payment_charge_id,
       amount: sp.total_amount,
       currency: sp.currency,
@@ -92,10 +103,10 @@ export function setupPaymentHandlers(b: Bot): void {
         log.error({ err, userId: user.id, subscriptionId: old.id }, 'cancel superseded stars subscription failed');
       }
     }
-    track(user.id, 'payment_completed', { plan: payload.p, tier: asTier(payload.t), stars: sp.total_amount, renewal: outcome.renewal });
+    track(user.id, 'payment_completed', { plan: payload.p, tier: asTier(payload.t), stars: sp.total_amount, renewal: outcome.renewal, exam: payload.e ?? null, discountPct: payload.d ?? 0 });
     await publishControl({ type: 'user_updated', userId: user.id });
     const until = outcome.premiumUntil.toISOString().slice(0, 10);
-    await notify({ userId: user.id, kind: 'payment_success', text: outcome.renewal ? 'payment_renewed' : 'payment_success', params: { until, tier: tierName(asTier(payload.t)) }, openApp: { label: 'btn_open' } });
+    await notify({ userId: user.id, kind: 'payment_success', text: outcome.renewal ? 'payment_renewed' : 'payment_success', params: { until, tier: proLabel(payload.e) }, openApp: { label: 'btn_open' } });
   });
 
   // Telegram tomonidan qaytarilgan to'lov (Bot API 7.10+)
@@ -118,12 +129,14 @@ export function setPaymentBot(get: () => Bot | null): void {
   current = get;
 }
 
-export async function createStarsInvoice(userId: string, plan: PlanId, lang: Lang, tier: PaidTier = 'pro'): Promise<string> {
+export async function createStarsInvoice(userId: string, plan: PlanId, lang: Lang, tier: PaidTier, exam: ProExam, discountPct: number): Promise<string> {
   const b = current();
   if (!b) throw new Error('BOT_TOKEN sozlanmagan');
-  const payload: InvoicePayload = { u: userId, p: plan, t: tier, n: Math.random().toString(36).slice(2, 10) };
-  const amount = planStars(plan, tier);
-  const name = tierName(tier);
+  if (!isProExam(exam)) throw new Error('invalid exam');
+  // payload ≤ 128 bayt: {"u":<cuid>,"p":"monthly","t":"pro","e":"ielts","d":30,"n":<8>} ≈ 95
+  const payload: InvoicePayload = { u: userId, p: plan, t: tier, e: exam, d: discountPct, n: Math.random().toString(36).slice(2, 10) };
+  const amount = invoiceStars(payload);
+  const name = proLabel(exam);
   return b.api.raw.createInvoiceLink({
     title: t(lang, plan === 'monthly' ? 'invoice_title_monthly' : 'invoice_title_yearly', { tier: name }).slice(0, 32),
     description: t(lang, 'invoice_desc_pro').slice(0, 255),
@@ -146,15 +159,24 @@ export async function setStarSubscriptionCanceled(telegramUserId: bigint, charge
  */
 export async function stopStarsRenewal(userId: string): Promise<boolean> {
   try {
-    const c = await prisma.subscription.findFirst({
+    // imtihon bo'yicha Pro: bir nechta oylik shartnoma bo'lishi mumkin — hammasi to'xtatiladi
+    const list = await prisma.subscription.findMany({
       where: { userId, provider: 'stars', plan: 'monthly', telegramChargeId: { not: null }, autoRenew: true },
       orderBy: { createdAt: 'desc' },
       include: { user: { select: { telegramId: true } } },
     });
-    if (!c?.telegramChargeId) return false;
-    await setStarSubscriptionCanceled(c.user.telegramId, c.telegramChargeId, true);
-    await prisma.subscription.update({ where: { id: c.id }, data: { autoRenew: false, ...(c.status === 'active' ? { status: 'cancelled_active' } : {}) } });
-    return true;
+    let stopped = false;
+    for (const c of list) {
+      if (!c.telegramChargeId) continue;
+      try {
+        await setStarSubscriptionCanceled(c.user.telegramId, c.telegramChargeId, true);
+        await prisma.subscription.update({ where: { id: c.id }, data: { autoRenew: false, ...(c.status === 'active' ? { status: 'cancelled_active' } : {}) } });
+        stopped = true;
+      } catch (err) {
+        log.warn({ err, userId, subscriptionId: c.id }, 'stop stars renewal failed');
+      }
+    }
+    return stopped;
   } catch (err) {
     log.warn({ err, userId }, 'stop stars renewal failed');
     return false;

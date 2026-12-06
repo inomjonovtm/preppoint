@@ -9,7 +9,7 @@ import { BotBlockedError, setNotificationSender } from '../services/notification
 import { loadBotContent } from '../services/botContent';
 import { track } from '../services/events';
 import { enabledProviders, planUzs } from '../services/payments';
-import { planStars } from '../services/subscription';
+import { extraExamDiscountSetting, planStars } from '../services/subscription';
 import { encodeCb } from '../services/botQuiz';
 import { warmMath } from '../services/mathImage';
 import { appLink, escapeName, isGone, menuButtonUpdate, normalizePhone, retryOn429, siteUrl } from './common';
@@ -183,7 +183,9 @@ async function sendPro(ctx: { reply: (text: string, other?: object) => Promise<u
   const local = enabledProviders().some((p) => p !== 'stars');
   const monthly = local ? uzs(planUzs('monthly')) : `${planStars('monthly')} Stars`;
   const yearly = local ? uzs(planUzs('yearly')) : `${planStars('yearly')} Stars`;
-  await ctx.reply(t('premium_info', { monthly, yearly }), { parse_mode: 'HTML', reply_markup: addHomeButton(openAppKeyboard('/pro', 'btn_premium', 'pro').row()) });
+  const pct = extraExamDiscountSetting();
+  const discount = pct > 0 ? `\nIkkinchi imtihon uchun −${pct}% chegirma.` : '';
+  await ctx.reply(t('premium_info', { monthly, yearly, discount }), { parse_mode: 'HTML', reply_markup: addHomeButton(openAppKeyboard('/pro', 'btn_premium', 'pro').row()) });
 }
 
 function setupHandlers(b: Bot) {

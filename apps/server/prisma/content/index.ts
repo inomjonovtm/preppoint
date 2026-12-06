@@ -1,12 +1,8 @@
 import type { PrismaClient, Prisma } from '@prisma/client';
 import type { SeedTest } from './types';
 import { satMathTests } from './satMath';
-import { milliyMathTests } from './milliyMath';
 import satRw from './satRw';
 import ielts from './ielts';
-import milliyOnaTili from './milliyOnaTili';
-import milliyTarix from './milliyTarix';
-import milliyIngliz from './milliyIngliz';
 import { V2_TESTS } from './v2';
 export { satTable, ieltsTable } from './tables';
 
@@ -38,7 +34,7 @@ function mergeSat(tests: SeedTest[]): SeedTest[] {
 
 /** Barcha boshlang'ich testlar. */
 export function allSeedTests(): SeedTest[] {
-  return mergeSat([...satRw, ...satMathTests(), ...ielts, ...milliyMathTests(), ...milliyOnaTili, ...milliyTarix, ...milliyIngliz, ...V2_TESTS]);
+  return mergeSat([...satRw, ...satMathTests(), ...ielts, ...V2_TESTS]);
 }
 
 /** Kontentni bazaga yozadi: shu fanda shu nomli test bo'lsa — o'tkazib yuboriladi. */

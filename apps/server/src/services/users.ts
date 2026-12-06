@@ -2,10 +2,11 @@ import type { Me, UserSettings } from '@marra/shared';
 import type { User } from '@prisma/client';
 import { prisma } from '../db';
 import { keys, redis } from '../redis';
-import { buildSubscriptionInfo, isProUser, proUntilOf } from './subscription';
+import { activeExamPasses, buildSubscriptionInfo, isProUser, passViews, proUntilOf } from './subscription';
 import type { TelegramInitUser } from '../auth/initData';
 import { recentWelcomeGift, safeGrantWelcomePro } from './welcome';
 import { goalSummaries } from './goalSummary';
+import { readProfile } from './profile';
 
 export const DEFAULT_SETTINGS: UserSettings = {
   notifications: { reminders: true, premium: true },
@@ -61,10 +62,11 @@ export async function syncBanCache(userId: string, banned: boolean, reason = '')
 }
 
 export async function toMe(user: User): Promise<Me> {
-  const [subs, gift, goals] = await Promise.all([
+  const [subs, gift, goals, passes] = await Promise.all([
     prisma.subscription.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'desc' }, take: 20 }),
     recentWelcomeGift(user.id),
     goalSummaries(user.id),
+    activeExamPasses(user.id),
   ]);
   const until = proUntilOf(user);
   const pro = isProUser(user);
@@ -76,9 +78,11 @@ export async function toMe(user: User): Promise<Me> {
     phone: user.phone,
     isPro: pro,
     proUntil: pro && until ? until.toISOString() : null,
+    proExams: passViews(passes),
     subscription: buildSubscriptionInfo(user, subs),
     onboarded: !!user.onboardedAt,
     settings: readSettings(user.settings),
+    profile: readProfile(user.settings),
     goals,
     welcomeGift: gift ? { days: gift.days, expiresAt: gift.expiresAt.toISOString() } : null,
     ban: user.isBanned ? { reason: '', until: null } : null,

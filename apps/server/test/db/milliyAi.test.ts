@@ -14,7 +14,7 @@ import {
   milliyRubricOf,
   type MilliyEssayRaw,
 } from '../../src/services/ai/rubrics';
-import { makeUser, resetDb, subjectId } from './helpers';
+import { makeUser, resetDb, subjectId, legacyMilliy } from './helpers';
 
 /**
  * Milliy sertifikat yozma topshiriqlari: kimyo / biologiya masalalari (milliy_written — namunaviy yechim va M/A sxemasi
@@ -23,6 +23,7 @@ import { makeUser, resetDb, subjectId } from './helpers';
 
 beforeEach(async () => {
   await resetDb();
+  await legacyMilliy();
   await updateSettings({ 'ai.anthropicKey': 'sk-ant-test', 'ai.sttKey': 'sk-test', 'ai.enabled': true, 'ai.dailyLimit': 10, 'ai.monthlyBudgetUsd': 30 });
 });
 

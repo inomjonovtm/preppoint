@@ -1,7 +1,7 @@
 import { tashkentDayStartOf, tashkentMonth, tashkentToday } from '@marra/shared';
 import { prisma } from '../db';
 import { settings } from './settings';
-import { isProUser } from './subscription';
+import { hasExamPro } from './subscription';
 
 /**
  * Tekin va Pro chegarasi (mahsulot qoidalari, 2026-12-06):
@@ -11,6 +11,7 @@ import { isProUser } from './subscription';
  *  - mashq testlari: tekin — Toshkent kunida `free.practicePerDay` ta (natijada faqat to'g'ri / noto'g'ri);
  *  - to'liq mock: tekin — Toshkent oyida `free.mocksPerMonth` ta (standart 0 — faqat Pro);
  *  - `pro` belgili test — faqat Pro (maqsad imtihonining daraja testidan tashqari).
+ * «Pro» — shu imtihon uchun Pro (2026-12-06 dan): umumiy Pro yoki testning imtihoni Pro'si (`hasExamPro`).
  */
 
 type TierUser = { id: string; premiumUntil: Date | null; proUntil?: Date | null };
@@ -50,7 +51,7 @@ const usedSince = (userId: string, kind: string, from: Date, now: Date) =>
  * boshqa yo'nalishning daraja testi tekin foydalanuvchiga — `pro_required` (ikkinchi yo'nalish Pro).
  */
 export async function canStartTest(user: TierUser, test: StartTest, planItem: { date: string; goal: { createdAt: Date } } | null, now = new Date()): Promise<StartCheck> {
-  const pro = isProUser(user, now);
+  const pro = await hasExamPro(user, test.subject?.examCode, now);
   if (test.kind === 'diagnostic') {
     if (pro || !test.subject) return { ok: true };
     return (await matchesActiveGoal(user.id, test.subject, test.variant ?? null)) === false ? { ok: false, reason: 'pro_required' } : { ok: true };

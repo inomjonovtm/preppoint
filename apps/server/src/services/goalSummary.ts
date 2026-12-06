@@ -1,7 +1,7 @@
 import { EXAMS, diffDays, formatScore, isExamCode, tashkentToday, type ExamCode, type GoalSummary } from '@marra/shared';
 import type { Goal } from '@prisma/client';
 import { prisma } from '../db';
-import { isProUser } from './subscription';
+import { activeExamPasses, examProOf, hasExamPro } from './subscription';
 
 /** Natija JSON idan umumiy ball (Attempt.result.score.total). */
 export function scoreOf(result: unknown): number | null {
@@ -61,10 +61,10 @@ export function predictScore(exam: ExamCode, history: { date: string; value: num
 
 /**
  * Maqsad xulosasi. Ball va bashorat — faqat Pro (tekin foydalanuvchida daraja testi natijasi Bosh sahifa orqali ham
- * oshkor bo'lmasin): `pro` berilmasa maqsad egasining obunasi o'qiladi.
+ * oshkor bo'lmasin): `pro` berilmasa maqsad egasining shu imtihon uchun Pro'si o'qiladi.
  */
 export async function toGoalSummary(goal: Goal, today = tashkentToday(), pro?: boolean): Promise<GoalSummary> {
-  const isPro = pro ?? isProUser(await prisma.user.findUniqueOrThrow({ where: { id: goal.userId }, select: { premiumUntil: true, proUntil: true } }));
+  const isPro = pro ?? (await hasExamPro(await prisma.user.findUniqueOrThrow({ where: { id: goal.userId }, select: { id: true, premiumUntil: true, proUntil: true } }), goal.examCode));
   const history = isPro
     ? await prisma.attempt.findMany({
         where: { goalId: goal.id, status: 'submitted', kind: { in: ['mock', 'diagnostic'] } },
@@ -101,10 +101,11 @@ export async function toGoalSummary(goal: Goal, today = tashkentToday(), pro?: b
 
 /** Foydalanuvchining faol maqsadlari (Bosh sahifa, profil). */
 export async function goalSummaries(userId: string): Promise<GoalSummary[]> {
-  const [goals, user] = await Promise.all([
+  const [goals, user, passes] = await Promise.all([
     prisma.goal.findMany({ where: { userId, active: true }, orderBy: { createdAt: 'asc' } }),
     prisma.user.findUnique({ where: { id: userId }, select: { premiumUntil: true, proUntil: true } }),
+    activeExamPasses(userId),
   ]);
-  const pro = !!user && isProUser(user);
-  return Promise.all(goals.map((g) => toGoalSummary(g, tashkentToday(), pro)));
+  // har maqsad — o'z imtihoni bo'yicha Pro
+  return Promise.all(goals.map((g) => toGoalSummary(g, tashkentToday(), !!user && examProOf(user, passes, g.examCode))));
 }

@@ -37,10 +37,11 @@ describe('CEFR imtihon kodi', () => {
     expect(validTarget('cefr', 76)).toBe(false);
     expect(formatScore('cefr', 57.6)).toBe('58');
   });
-  it('Milliy shkalasi 0–75', () => {
-    expect(EXAMS.find((x) => x.code === 'milliy')!.scale.max).toBe(75);
-    expect(validTarget('milliy', 70)).toBe(true);
-    expect(validTarget('milliy', 80)).toBe(false);
+  it("Milliy sertifikat olib tashlangan (2026-12-06): faol imtihonlar ro'yxatida yo'q", () => {
+    expect(EXAM_CODES).toEqual(['sat', 'ielts', 'cefr']);
+    expect(EXAMS.find((x) => x.code === 'milliy')).toBeUndefined();
+    expect(isExamCode('milliy')).toBe(false);
+    expect(validTarget('milliy', 70)).toBe(false);
   });
 });
 

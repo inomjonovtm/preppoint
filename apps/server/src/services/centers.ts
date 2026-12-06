@@ -20,7 +20,7 @@ import {
 import { prisma } from '../db';
 import { HttpError, forbidden, notFound } from '../lib/errors';
 import { addDays } from '../lib/util';
-import { grantBonusDays, isProUser, proUntilOf } from './subscription';
+import { anyProOf, grantBonusDays, proUntilOf } from './subscription';
 import { notify } from './notifications';
 import { predictScore, scoreOf, subjectTitleOf } from './goalSummary';
 
@@ -91,7 +91,7 @@ export async function centerStats(c: LearningCenter): Promise<{ row: AdminCenter
   };
 }
 
-const memberUserSelect = { id: true, firstName: true, fullName: true, username: true, telegramId: true, phone: true, premiumUntil: true, proUntil: true, lastSeenAt: true } as const;
+const memberUserSelect = { id: true, firstName: true, fullName: true, username: true, telegramId: true, phone: true, premiumUntil: true, proUntil: true, lastSeenAt: true, examPasses: { select: { examCode: true, until: true } } } as const;
 type MemberWithUser = CenterMember & { user: Prisma.UserGetPayload<{ select: typeof memberUserSelect }> };
 export const memberInclude = { user: { select: memberUserSelect } } as const;
 
@@ -162,7 +162,8 @@ export async function memberRows(rows: MemberWithUser[], now = new Date()): Prom
       tgName: u.fullName || u.firstName || (u.username ? `@${u.username}` : `#${u.telegramId}`),
       username: u.username,
       phone: maskPhone(u.phone),
-      isPro: isProUser(u, now),
+      // umumiy Pro yoki birorta imtihon Pro'si
+      isPro: anyProOf(u, u.examPasses, now),
       proUntil: until?.toISOString() ?? null,
       grantEndsAt: grantOf.get(m.userId)?.toISOString() ?? null,
       lastSeenAt: approved ? (u.lastSeenAt?.toISOString() ?? null) : null,

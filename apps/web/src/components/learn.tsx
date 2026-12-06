@@ -4,7 +4,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { addDaysStr, tashkentToday, type ReportReason, type ReviewSummary, type TutorRes } from '@marra/shared';
+import { addDaysStr, meHasAnyPro, tashkentToday, type ReportReason, type ReviewSummary, type TutorRes } from '@marra/shared';
 import { ApiError, PaywallError, api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
@@ -270,13 +270,14 @@ export function TutorButton({ questionId, attemptId, cardId, answer, className }
         className={`tutor-btn${className ? ` ${className}` : ''}`}
         onClick={() => {
           haptic('tap');
-          if (!me.isPro) paywall('tutor');
+          // imtihon bu yerda noma'lum: server savol imtihoni bo'yicha tekshiradi (402 → Pro sahifasi shu imtihon bilan)
+          if (!meHasAnyPro(me)) paywall('tutor');
           else setOpen(true);
         }}
       >
         <span className="tu-spark" aria-hidden />
         Nega xato qildim?
-        {!me.isPro && <span className="pill ink">Pro</span>}
+        {!meHasAnyPro(me) && <span className="pill ink">Pro</span>}
       </button>
       {open && <TutorSheet req={req} onClose={() => setOpen(false)} />}
     </>

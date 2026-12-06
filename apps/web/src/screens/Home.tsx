@@ -5,7 +5,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { cefrLevel, cefrLevelLabel, isoWeekday, tashkentToday, type AttemptView, type ExamCode, type GoalSummary, type PlanItemView, type PlanRes, type StatsRes, type TestCard, type TodayGoal, type TodayRes, type VocabSummary } from '@marra/shared';
+import { cefrLevel, cefrLevelLabel, isoWeekday, meHasExamPro, tashkentToday, type AttemptView, type ExamCode, type GoalSummary, type PlanItemView, type PlanRes, type StatsRes, type TestCard, type TodayGoal, type TodayRes, type VocabSummary } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
@@ -108,7 +108,8 @@ export function Home() {
     try {
       let planItemId: string | undefined;
       let testId: string | null = null;
-      if (me.isPro) {
+      // shu maqsad imtihoni uchun Pro (umumiy Pro yoki imtihon Pro'si)
+      if (meHasExamPro(me, goal.examCode)) {
         const plan = await api<PlanRes>(`/plan?goalId=${goal.id}`).catch(() => null);
         const item = plan && !plan.locked ? plan.items.find((i) => i.kind === 'diagnostic' && i.status === 'todo' && i.testId) : null;
         if (item?.testId) {
@@ -139,7 +140,7 @@ export function Home() {
       <div className="s-next">
         <small>Boshlash uchun</small>
         <h2>Yo'nalish tanlang</h2>
-        <p>SAT, IELTS, Milliy sertifikat yoki CEFR — maqsad ball va imtihon sanasini kiriting. 2 daqiqa.</p>
+        <p>SAT, IELTS yoki CEFR — maqsad ball va imtihon sanasini kiriting. 2 daqiqa.</p>
         <Link className="btn" to="/onboarding" onClick={() => haptic('tap')}>Yo'nalish tanlash</Link>
       </div>
     );
@@ -161,7 +162,7 @@ export function Home() {
           <small>Daraja testi yechildi</small>
           <h2>Natijangiz va shaxsiy reja — Pro</h2>
           <p>Ballingiz, bo'limlar bo'yicha darajangiz va imtihon kunigacha kunma-kun reja ochiladi.</p>
-          <Link className="btn" to="/pro" onClick={() => haptic('tap')}>Pro bilan ochish</Link>
+          <Link className="btn" to={`/pro?exam=${goal.examCode}`} onClick={() => haptic('tap')}>Pro bilan ochish</Link>
         </div>
       );
     else if (diag)

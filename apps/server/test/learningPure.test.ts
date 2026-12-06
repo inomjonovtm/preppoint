@@ -57,11 +57,6 @@ describe('ball bashorati (predictScore)', () => {
     const hi = predictScore('ielts', [{ date: '2026-11-01', value: 8 }, { date: '2026-12-01', value: 9 }], '2027-06-01', today)!;
     expect(hi).toBe(9);
   });
-  it('Milliy: 0–100', () => {
-    const p = predictScore('milliy', [{ date: '2026-11-01', value: 60 }, { date: '2026-11-08', value: 92 }], '2027-05-01', today)!;
-    expect(p).toBeLessThanOrEqual(100);
-    expect(p).toBeLessThanOrEqual(92 + 15);
-  });
   it('pasayish ham chegaralanadi', () => {
     const p = predictScore('sat', [{ date: '2026-11-01', value: 1300 }, { date: '2026-11-08', value: 900 }], '2027-05-01', today)!;
     expect(p).toBeGreaterThanOrEqual(400);

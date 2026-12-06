@@ -187,25 +187,48 @@ describe("ikkinchi yo'nalish — Pro", () => {
     const r = await api(app, 'POST', '/api/goals', u.auth, goalBody({ examCode: 'ielts', variant: 'academic', target: 7 }));
     expect(r.status).toBe(402);
     expect(r.body.code ?? r.body.error).toBe('direction_pro');
+    // klient /pro?exam=ielts ga yo'naltiradi
+    expect(r.body.details).toEqual({ exam: 'ielts' });
     expect(await prisma.goal.count({ where: { userId: u.user.id, active: true } })).toBe(1);
     // shu yo'nalish (SAT) — eski maqsad yopilib, yangisi
     expect((await api(app, 'POST', '/api/goals', u.auth, goalBody({ target: 1500 }))).status).toBe(200);
     expect(await prisma.goal.count({ where: { userId: u.user.id, active: true } })).toBe(1);
   });
 
-  it("tekin: bir so'rovda 2 ta Milliy fan — 402; maqsad o'chirilgach boshqa yo'nalish — mumkin", async () => {
+  it("tekin: maqsad o'chirilgach boshqa yo'nalish — mumkin (birinchi yo'nalish tekin)", async () => {
     const u = await makeUser();
-    const milliy = { examCode: 'milliy', target: 70, subjectSlugs: ['matematika', 'tarix'] };
-    expect((await api(app, 'POST', '/api/goals', u.auth, goalBody(milliy))).status).toBe(402);
     const first = await api(app, 'POST', '/api/goals', u.auth, goalBody());
+    expect((await api(app, 'POST', '/api/goals', u.auth, goalBody({ examCode: 'cefr', target: 'B2' }))).status).toBe(402);
     expect((await api(app, 'DELETE', `/api/goals/${first.body.goals[0].id}`, u.auth)).status).toBe(200);
-    expect((await api(app, 'POST', '/api/goals', u.auth, goalBody({ ...milliy, subjectSlugs: ['tarix'] }))).status).toBe(200);
+    expect((await api(app, 'POST', '/api/goals', u.auth, goalBody({ examCode: 'cefr', target: 'B2' }))).status).toBe(200);
   });
 
-  it('Pro: ikkinchi yo\'nalish va bir nechta fan — mumkin', async () => {
+  it("imtihon Pro'si: faqat o'sha imtihon ikkinchi yo'nalish bo'ladi; 402 da imtihon kodi", async () => {
+    const u = await makeUser();
+    expect((await api(app, 'POST', '/api/goals', u.auth, goalBody())).status).toBe(200);
+    // SAT Pro'si IELTS ni ochmaydi
+    await prisma.examPass.create({ data: { userId: u.user.id, examCode: 'sat', until: new Date(Date.now() + 30 * 86400_000) } });
+    const r = await api(app, 'POST', '/api/goals', u.auth, goalBody({ examCode: 'ielts', variant: 'academic', target: 7 }));
+    expect(r.status).toBe(402);
+    expect(r.body.details).toEqual({ exam: 'ielts' });
+    // IELTS Pro'si — IELTS yo'nalishi qo'shiladi; o'sha imtihonda yana bitta maqsad (General) — mumkin
+    await prisma.examPass.create({ data: { userId: u.user.id, examCode: 'ielts', until: new Date(Date.now() + 30 * 86400_000) } });
+    expect((await api(app, 'POST', '/api/goals', u.auth, goalBody({ examCode: 'ielts', variant: 'academic', target: 7 }))).status).toBe(200);
+    expect((await api(app, 'POST', '/api/goals', u.auth, goalBody({ examCode: 'ielts', variant: 'general', target: 6.5 }))).status).toBe(200);
+    // CEFR uchun Pro yo'q — 402 (cefr)
+    const c = await api(app, 'POST', '/api/goals', u.auth, goalBody({ examCode: 'cefr', target: 'B2' }));
+    expect(c.status).toBe(402);
+    expect(c.body.details).toEqual({ exam: 'cefr' });
+    // muddati o'tgan Pro hisoblanmaydi
+    await prisma.examPass.create({ data: { userId: u.user.id, examCode: 'cefr', until: new Date(Date.now() - 1000) } });
+    expect((await api(app, 'POST', '/api/goals', u.auth, goalBody({ examCode: 'cefr', target: 'B2' }))).status).toBe(402);
+  });
+
+  it('umumiy Pro: SAT, IELTS va CEFR — uchala yo\'nalish mumkin', async () => {
     const u = await makeUser({ pro: true });
     expect((await api(app, 'POST', '/api/goals', u.auth, goalBody())).status).toBe(200);
-    expect((await api(app, 'POST', '/api/goals', u.auth, goalBody({ examCode: 'milliy', target: 70, subjectSlugs: ['matematika', 'tarix'] }))).status).toBe(200);
+    expect((await api(app, 'POST', '/api/goals', u.auth, goalBody({ examCode: 'ielts', variant: 'academic', target: 7 }))).status).toBe(200);
+    expect((await api(app, 'POST', '/api/goals', u.auth, goalBody({ examCode: 'cefr', target: 'B2' }))).status).toBe(200);
     expect(await prisma.goal.count({ where: { userId: u.user.id, active: true } })).toBe(3);
   });
 
@@ -213,11 +236,15 @@ describe("ikkinchi yo'nalish — Pro", () => {
     const u = await makeUser();
     await api(app, 'POST', '/api/goals', u.auth, goalBody());
     const own = await makeTest({ exam: 'sat', subject: 'math', kind: 'diagnostic', pro: true });
-    const other = await makeTest({ exam: 'milliy', subject: 'tarix', kind: 'diagnostic' });
+    const other = await makeTest({ exam: 'ielts', subject: 'reading', kind: 'diagnostic' });
     expect((await api(app, 'POST', `/api/tests/${own.id}/start`, u.auth, {})).status).toBe(200);
     const r = await api(app, 'POST', `/api/tests/${other.id}/start`, u.auth, {});
     expect(r.status).toBe(402);
     expect(r.body.code ?? r.body.error).toBe('pro_required');
+    expect(r.body.details).toEqual({ exam: 'ielts' });
+    // IELTS Pro'si bor — boshqa yo'nalishning daraja testi ham ochiq
+    await prisma.examPass.create({ data: { userId: u.user.id, examCode: 'ielts', until: new Date(Date.now() + 86400_000) } });
+    expect((await api(app, 'POST', `/api/tests/${other.id}/start`, u.auth, {})).status).toBe(200);
   });
 });
 

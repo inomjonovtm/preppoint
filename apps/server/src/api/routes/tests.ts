@@ -8,7 +8,7 @@ import { getAttempt, nextSection, saveAnswers, startAttempt, submitAttempt } fro
 import { steerOf } from '../../services/goals';
 import { saveSpeaking } from '../../services/media';
 import '../../services/ai/review';
-import { isProUser } from '../../services/subscription';
+import { activeExamPasses, examProOf, hasExamPro } from '../../services/subscription';
 import { scoreOf } from '../../services/goalSummary';
 import { testDifficulties, testScope } from '../../services/plans';
 import { levelOf } from '../../services/testLevel';
@@ -31,7 +31,8 @@ export async function testRoutes(app: FastifyInstance) {
   app.get('/tests', async (req): Promise<TestCard[]> => {
     const q = z.object({ exam: examZ, subject: z.string().max(40).optional(), variant: z.enum(['academic', 'general']).optional() }).parse(req.query);
     const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId } });
-    const pro = isProUser(user);
+    // ro'yxat bitta imtihonniki — shu imtihon uchun Pro
+    const pro = await hasExamPro(user, q.exam);
     const tests = await prisma.test.findMany({
       where: testScope({ examCode: q.exam, subjectSlug: q.subject ?? null, variant: q.variant ?? null }),
       orderBy: [{ kind: 'asc' }, { sort: 'asc' }, { createdAt: 'asc' }],
@@ -120,10 +121,12 @@ export async function testRoutes(app: FastifyInstance) {
       orderBy: { submittedAt: 'asc' },
       select: { kind: true, submittedAt: true, result: true, test: { select: { subject: { select: { examCode: true } } } } },
     });
-    const pro = isProUser(user);
-    // ball tarixi (daraja testi, mock) va mavzular — Pro; tekin foydalanuvchida bo'sh / null
+    // ball tarixi (daraja testi, mock) va mavzular — Pro (har urinish o'z imtihoni bo'yicha); tekin foydalanuvchida bo'sh / null
+    const passes = await activeExamPasses(req.userId);
+    const proFor = (a: (typeof attempts)[number]) => examProOf(user, passes, a.test.subject.examCode);
+    const pro = goal ? examProOf(user, passes, goal.examCode) : examProOf(user, passes, null) || passes.length > 0;
     const scores = attempts
-      .filter((a) => pro && a.kind !== 'practice' && scoreOf(a.result) !== null)
+      .filter((a) => proFor(a) && a.kind !== 'practice' && scoreOf(a.result) !== null)
       .map((a) => {
         const v = scoreOf(a.result)!;
         const exam = isExamCode(a.test.subject.examCode) ? a.test.subject.examCode : 'milliy';
@@ -132,7 +135,7 @@ export async function testRoutes(app: FastifyInstance) {
     let topics: StatsRes['topics'] = null;
     if (pro) {
       const agg = new Map<string, { title: string; correct: number; total: number }>();
-      for (const a of attempts) for (const t of ((a.result as { topics?: { topicId: string; title: string; correct: number; total: number }[] } | null)?.topics ?? [])) {
+      for (const a of attempts.filter(proFor)) for (const t of ((a.result as { topics?: { topicId: string; title: string; correct: number; total: number }[] } | null)?.topics ?? [])) {
         const x = agg.get(t.topicId) ?? { title: t.title, correct: 0, total: 0 };
         x.correct += t.correct;
         x.total += t.total;

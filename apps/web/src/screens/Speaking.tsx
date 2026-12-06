@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { meHasExamPro } from '@marra/shared';
 import type { SpeakingAnswerReq, SpeakingAnswerRes, SpeakingDoneTurn, SpeakingExam, SpeakingHistoryRes, SpeakingSessionView, SpeakingStartRes, SpeakingTurnView } from '@marra/shared';
 import { ApiError, PaywallError, api } from '../api';
 import { useSession } from '../session';
@@ -139,7 +140,7 @@ export function SpeakingHome() {
 
   const start = async () => {
     haptic('tap');
-    if (!me.isPro) return paywall('ai');
+    if (!meHasExamPro(me, exam)) return paywall('ai', exam);
     eng.unlockAudio();
     setProblem(null);
     setBusy(true);
@@ -157,7 +158,7 @@ export function SpeakingHome() {
     } catch (e) {
       setBusy(false);
       haptic('error');
-      if (e instanceof PaywallError) return paywall('ai');
+      if (e instanceof PaywallError) return paywall('ai', exam);
       if (e instanceof ApiError && e.code === 'active_session') return nav(`/speaking/${(e.details as { id: string }).id}`);
       if (e instanceof ApiError && e.status === 503) return setProblem({ title: 'AI imtihonchi hozircha ishlamayapti', text: "Birozdan keyin qayta urinib ko'ring. Bu urinish kunlik limitga kirmadi." });
       if (e instanceof ApiError && e.code === 'daily_limit') return setProblem({ title: 'Bugungi limit tugadi', text: e.message });
@@ -244,9 +245,9 @@ export function SpeakingHome() {
           )}
 
           <button type="button" className={`btn btn-block spk-go ${exam === 'ielts' ? 'btn-lime' : 'btn-ink'}`} onClick={start} disabled={busy || left === 0}>
-            {busy ? 'Imtihonchi tayyorlanmoqda…' : me.isPro ? 'Boshlash' : "Boshlash · Pro"}
+            {busy ? 'Imtihonchi tayyorlanmoqda…' : meHasExamPro(me, exam) ? 'Boshlash' : "Boshlash · Pro"}
           </button>
-          {h && me.isPro && <p className="small mut center spk-limit">{left ? `Bugun yana ${left} ta imtihon topshirishingiz mumkin` : 'Bugungi imtihonlar tugadi — ertaga yana'}</p>}
+          {h && meHasExamPro(me, exam) && <p className="small mut center spk-limit">{left ? `Bugun yana ${left} ta imtihon topshirishingiz mumkin` : 'Bugungi imtihonlar tugadi — ertaga yana'}</p>}
         </div>
 
         <aside className="spk-side stack8" aria-labelledby="spk-h-h">

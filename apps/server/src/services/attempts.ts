@@ -32,7 +32,7 @@ import { HttpError, notFound } from '../lib/errors';
 import { START_MESSAGES, canStartTest, resultLocked } from './access';
 import { regeneratePlan } from './plans';
 import { settingJson } from './settings';
-import { isProUser } from './subscription';
+import { hasExamPro } from './subscription';
 import { track } from './events';
 import { log } from '../lib/log';
 import { GRACE_MS, closeCurrent, currentSectionIds, flowView, formatOf, initProgress, isFinished, onBreak, questionNumbers, skipBreak, syncProgress, takenSectionIds, upperBoundMs, type ExamProgress } from './examFlow';
@@ -524,7 +524,8 @@ export async function submitAttempt(attemptId: string, userId: string): Promise<
   if (!a) throw notFound('Urinish topilmadi');
   const [t, user] = await Promise.all([loadTest(a.testId), prisma.user.findUniqueOrThrow({ where: { id: userId } })]);
   if (!t) throw notFound('Test topilmadi');
-  const pro = isProUser(user);
+  // shu testning imtihoni uchun Pro (umumiy Pro yoki imtihon Pro'si)
+  const pro = await hasExamPro(user, t.subject.examCode);
   if (a.status === 'abandoned') throw new HttpError(410, 'abandoned', ABANDONED_MSG);
   if (a.status === 'in_progress') {
     const result = computeResult(t, answersOf(a), {}, { progress: a.progress });
@@ -624,7 +625,8 @@ export async function startAttempt(userId: string, testId: string, planItemId?: 
 
   const item = planItemId ? await prisma.planItem.findFirst({ where: { id: planItemId, testId, goal: { userId } }, include: { goal: { select: { createdAt: true, id: true } } } }) : null;
   const check = await canStartTest(user, t, item);
-  if (!check.ok) throw new HttpError(402, check.reason, START_MESSAGES[check.reason]);
+  // 402: klient shu imtihonning Pro sahifasiga yo'naltiradi (/pro?exam=…)
+  if (!check.ok) throw new HttpError(402, check.reason, START_MESSAGES[check.reason], { exam: t.subject.examCode });
   // maqsad: reja elementidan yoki shu imtihon/fan bo'yicha faol maqsad
   const goalId =
     item?.goal.id ??
@@ -661,7 +663,7 @@ export async function getAttempt(attemptId: string, userId: string): Promise<Att
     if (a.status === 'in_progress') return attemptView(a, t);
   }
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
-  return resultView(a, t, isProUser(user));
+  return resultView(a, t, await hasExamPro(user, t.subject.examCode));
 }
 
 const finished = (a: Attempt) => new HttpError(409, 'finished', 'Test yakunlangan', { attemptId: a.id });

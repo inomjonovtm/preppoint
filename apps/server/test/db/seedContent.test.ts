@@ -23,11 +23,16 @@ describe("boshlang'ich kontent", () => {
   });
 
   it("har bir fan uchun daraja testi, kamida bitta mock va mashqlar bor (Listening — audio kutadi)", async () => {
-    for (const [exam, slug] of [['sat', 'math'], ['ielts', 'reading'], ['milliy', 'matematika'], ['milliy', 'ona-tili'], ['milliy', 'tarix'], ['milliy', 'ingliz-tili']] as const) {
+    for (const [exam, slug] of [['sat', 'math'], ['ielts', 'reading']] as const) {
       const kinds = (await prisma.test.findMany({ where: { status: 'published', subject: { examCode: exam, slug } }, select: { kind: true } })).map((x) => x.kind);
       expect({ exam, slug, diag: kinds.includes('diagnostic'), mock: kinds.includes('mock'), practice: kinds.includes('practice') }).toEqual({ exam, slug, diag: true, mock: true, practice: true });
     }
     expect(await prisma.test.count({ where: { subject: { slug: 'listening' }, status: 'draft' } })).toBeGreaterThan(0);
+    // CEFR: daraja testi va mashqlar nashrda; mocklar audio va rasmlar yuklanguncha qoralama
+    const cefr = await prisma.test.findMany({ where: { subject: { examCode: 'cefr' } }, select: { kind: true, status: true } });
+    expect(cefr.some((t) => t.kind === 'diagnostic' && t.status === 'published')).toBe(true);
+    expect(cefr.some((t) => t.kind === 'practice' && t.status === 'published')).toBe(true);
+    expect(cefr.some((t) => t.kind === 'mock')).toBe(true);
   });
 
   it('qayta ishga tushirish dublikat yaratmaydi', async () => {

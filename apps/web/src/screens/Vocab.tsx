@@ -22,7 +22,7 @@ import { MyWords } from './vocab/MyWords';
 
 const LIMIT = 20;
 const SWIPE = 90;
-const EXAM_ORDER: ExamCode[] = ['sat', 'ielts', 'cefr', 'milliy'];
+const EXAM_ORDER: ExamCode[] = ['sat', 'ielts', 'cefr'];
 
 /**
  * «Aqlli» sessiya — mashq turini ilova tanlaydi: takrorlash kutayotgan so'zlar bo'lsa — aralash mashq (juftlash,

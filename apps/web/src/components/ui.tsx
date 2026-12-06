@@ -105,7 +105,7 @@ const PAYWALL: Record<PaywallReason, { title: string; text: string; points?: str
   direction_pro: {
     title: "Yangi yo'nalish — Pro",
     text: "Tekin rejada bitta yo'nalish. Pro bilan bir nechta imtihon yoki fanga parallel tayyorlanasiz — har biriga alohida daraja testi va reja.",
-    points: ["Cheksiz yo'nalish: SAT, IELTS, Milliy, CEFR", 'Har biriga daraja testi va reja', 'Hammasi bitta Pro obunada'],
+    points: ['SAT, IELTS va CEFR — har biriga alohida Pro', 'Har biriga daraja testi va shaxsiy reja', 'Ikkinchi imtihonga chegirma'],
   },
   explanations: { title: "To'g'ri javob va izohlar — Pro'da", text: "Har bir savolning to'g'ri javobi va tushuntirishini ko'rib, xatolaringizdan o'rganing." },
   ai: { title: "AI baholash — Pro'da", text: "IELTS va CEFR Writing hamda Speaking javoblaringiz rasmiy mezonlar bo'yicha baholanadi, xatolar va maslahatlar bilan." },
@@ -114,15 +114,18 @@ const PAYWALL: Record<PaywallReason, { title: string; text: string; points?: str
 };
 const isPaywallReason = (v: string): v is PaywallReason => Object.prototype.hasOwnProperty.call(PAYWALL, v);
 
-const PaywallCtx = createContext<(r: PaywallReason) => void>(() => undefined);
+/** `exam` — qaysi imtihon uchun Pro kerak: «Pro olish» /pro?exam=<kod> ga olib boradi (Pro imtihon bo'yicha sotiladi). */
+const PaywallCtx = createContext<(r: PaywallReason, exam?: string | null) => void>(() => undefined);
 export const usePaywall = () => useContext(PaywallCtx);
 
 export function PaywallProvider({ children, priceLine }: { children: ReactNode; priceLine: string }) {
   const [reason, setReason] = useState<PaywallReason | null>(null);
+  const [exam, setExam] = useState<string | null>(null);
   const nav = useNavigate();
-  const open = useCallback((r: PaywallReason) => {
+  const open = useCallback((r: PaywallReason, e?: string | null) => {
     haptic('select');
     setReason(r);
+    setExam(e ?? null);
   }, []);
   return (
     <PaywallCtx.Provider value={open}>
@@ -140,7 +143,7 @@ export function PaywallProvider({ children, priceLine }: { children: ReactNode; 
                 ))}
               </ul>
             )}
-            <button className="btn btn-primary btn-block" onClick={() => (setReason(null), nav('/pro'))}>
+            <button className="btn btn-primary btn-block" onClick={() => (setReason(null), nav(exam ? `/pro?exam=${encodeURIComponent(exam)}` : '/pro'))}>
               Pro olish{priceLine ? ` · ${priceLine}` : ''}
             </button>
             <button className="btn btn-outline btn-block" onClick={() => setReason(null)}>
@@ -163,7 +166,11 @@ export function useApiErrorHandler() {
   }, [toastText]);
   const handle = useCallback(
     (e: unknown) => {
-      if (e instanceof PaywallError) paywall(isPaywallReason(e.code) ? e.code : 'pro_required');
+      if (e instanceof PaywallError) {
+        // server 402 da imtihonni yuboradi (direction_pro, pro_required) — Pro sahifasi shu imtihon bilan ochiladi
+        const exam = (e.details as { exam?: unknown } | undefined)?.exam;
+        paywall(isPaywallReason(e.code) ? e.code : 'pro_required', typeof exam === 'string' ? exam : null);
+      }
       else setToast(e instanceof ApiError || e instanceof Error ? e.message : String(e));
     },
     [paywall],

@@ -30,7 +30,7 @@ export function LoginPage() {
       <div className="login-art" aria-hidden="true">
         <div className="la la-sat">SAT</div>
         <div className="la la-ielts">IELTS</div>
-        <div className="la la-mil">Milliy sertifikat</div>
+        
       </div>
       <form className="login-card" onSubmit={submit}>
         <div className="logo logo-dark">
