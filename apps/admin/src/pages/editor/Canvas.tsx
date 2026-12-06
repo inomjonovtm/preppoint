@@ -12,7 +12,7 @@ import { AudioSlot, ImageSlot, ScoreTable } from './Parts';
 import type { Ed } from './types';
 
 // ───────────── Yuqori panel ─────────────
-function TopBar({ ed, title, onPreview, extra }: { ed: Ed; title: ReactNode; onPreview?: () => void; extra?: ReactNode }) {
+export function TopBar({ ed, title, onPreview, extra }: { ed: Ed; title: ReactNode; onPreview?: () => void; extra?: ReactNode }) {
   const nav = useNavigate();
   const { t } = ed;
   return (
@@ -33,7 +33,20 @@ function TopBar({ ed, title, onPreview, extra }: { ed: Ed; title: ReactNode; onP
           <span>/</span>
           {ed.subjectTitle}
         </div>
-        <div className="cv-title">{title}</div>
+        <div className="cv-title-row">
+          <div className="cv-title">{title}</div>
+          <Segmented
+            size="sm"
+            className="cv-mode"
+            value={ed.mode}
+            onChange={ed.setMode}
+            aria-label="Ko'rinish"
+            options={[
+              { value: 'edit', label: 'Tahrir' },
+              { value: 'analysis', label: 'Tahlil' },
+            ]}
+          />
+        </div>
       </div>
       <div className="cv-top-a">
         <Badge tone={examTone(t.examCode)}>{t.examCode === 'milliy' ? 'Milliy' : t.examCode.toUpperCase()}</Badge>
@@ -209,6 +222,15 @@ export function BlockCanvas({ ed, k }: { ed: Ed; k: string }) {
                 {TYPE_LABEL[ty]}
               </button>
             ))}
+          </div>
+          <div className="ai-cta">
+            <div className="lbl-row">
+              <b>AI bilan yaratish</b>
+              <span className="hint">Claude shu blok uchun savollar yozadi{s.passage?.body?.trim() ? ' (blok matni asosida)' : ''} — qoralama sifatida qo'shiladi.</span>
+            </div>
+            <Button kind="ink" small onClick={() => ed.openAi(k)}>
+              AI bilan yaratish
+            </Button>
           </div>
         </section>
       </div>

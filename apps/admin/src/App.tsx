@@ -20,8 +20,12 @@ import { AiUsagePage } from './pages/AiUsage';
 import { BotPage } from './pages/Bot';
 import { AdminsPage } from './pages/Admins';
 import { AuditPage } from './pages/Audit';
+import { ReportsPage } from './pages/Reports';
+import { ClientErrorsPage } from './pages/ClientErrors';
+import { AiGeneratorPage } from './pages/AiGenerator';
+import { useOpenReports } from './quality';
 
-const NAV: { sec: string; items: { to: string; label: string; perm: AdminPermission }[] }[] = [
+const NAV: { sec: string; items: { to: string; label: string; perm: AdminPermission; badge?: 'reports' }[] }[] = [
   {
     sec: '',
     items: [
@@ -34,10 +38,16 @@ const NAV: { sec: string; items: { to: string; label: string; perm: AdminPermiss
     sec: 'Kontent',
     items: [
       { to: '/tests', label: 'Testlar', perm: 'content.write' },
+      { to: '/reports', label: 'Shikoyatlar', perm: 'content.write', badge: 'reports' },
+      { to: '/ai-generator', label: 'AI generator', perm: 'content.write' },
       { to: '/exams', label: 'Fanlar va mavzular', perm: 'content.write' },
       { to: '/import', label: 'Import', perm: 'content.write' },
       { to: '/exam-dates', label: 'Imtihon sanalari', perm: 'content.write' },
     ],
+  },
+  {
+    sec: 'Tahlil',
+    items: [{ to: '/client-errors', label: 'Ilova xatolari', perm: 'analytics.read' }],
   },
   {
     sec: 'Platforma',
@@ -55,6 +65,7 @@ const ROLE: Record<string, string> = { owner: 'egasi', content: 'kontent', suppo
 function SideNav({ onGo }: { onGo?: () => void }) {
   const { me, can, logout } = useAuth();
   const nav = useNavigate();
+  const openReports = useOpenReports(can('content.write'));
   return (
     <>
       <div className="logo">
@@ -81,6 +92,11 @@ function SideNav({ onGo }: { onGo?: () => void }) {
                   }}
                 >
                   {i.label}
+                  {i.badge === 'reports' && !!openReports && (
+                    <span className="nav-n" aria-label={`${openReports} ta ochiq`}>
+                      {openReports > 99 ? '99+' : openReports}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </div>
@@ -171,6 +187,9 @@ export function App() {
         <Route path="payments" element={<Guard perm="users.read"><PaymentsPage /></Guard>} />
         <Route path="tests" element={<Guard perm="content.write"><TestsPage /></Guard>} />
         <Route path="tests/:id" element={<Guard perm="content.write"><EditorKeyed /></Guard>} />
+        <Route path="reports" element={<Guard perm="content.write"><ReportsPage /></Guard>} />
+        <Route path="ai-generator" element={<Guard perm="content.write"><AiGeneratorPage /></Guard>} />
+        <Route path="client-errors" element={<Guard perm="analytics.read"><ClientErrorsPage /></Guard>} />
         <Route path="exams" element={<Guard perm="content.write"><ExamsPage /></Guard>} />
         <Route path="import" element={<Guard perm="content.write"><ImportPage /></Guard>} />
         <Route path="exam-dates" element={<Guard perm="content.write"><ExamDatesPage /></Guard>} />

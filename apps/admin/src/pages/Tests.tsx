@@ -22,9 +22,14 @@ export function TestsPage() {
         title="Testlar"
         sub="Daraja testlari, to'liq mocklar va mavzu bo'yicha mashqlar"
         actions={
-          <Button kind="ink" onClick={() => setCreating(true)}>
-            Yangi test
-          </Button>
+          <>
+            <Button kind="well" onClick={() => nav('/ai-generator')}>
+              AI generator
+            </Button>
+            <Button kind="ink" onClick={() => setCreating(true)}>
+              Yangi test
+            </Button>
+          </>
         }
       />
       <Card flush>

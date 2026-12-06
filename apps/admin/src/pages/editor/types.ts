@@ -1,7 +1,8 @@
-import type { AdminTopic, QuestionType } from '@marra/shared';
+import type { AdminTestAnalysis, AdminTopic, QuestionType } from '@marra/shared';
 import type { EQ, ES, ET, Issue } from './model';
 
 export type Sel = { kind: 'test' } | { kind: 'block'; k: string } | { kind: 'q'; k: string };
+export type Mode = 'edit' | 'analysis';
 export type DropTarget = { qk?: string; sk: string; pos: 'before' | 'after' | 'start' };
 
 /** Muharrir holati va amallari — panellar orasida uzatiladi. */
@@ -36,4 +37,13 @@ export interface Ed {
   saving: boolean;
   dirty: boolean;
   savedAt: number | null;
+  /** Markaziy panel: tahrirlash yoki savollar tahlili. */
+  mode: Mode;
+  setMode: (m: Mode) => void;
+  /** Tahlil (birinchi ochilganda yuklanadi). */
+  analysis: { data: AdminTestAnalysis | null; error: string | null; loading: boolean; reload: () => void };
+  /** Bazadagi savol id si bo'yicha tanlash (tahrirlash rejimiga o'tadi). */
+  selectById: (questionId: string) => boolean;
+  /** Blok uchun «AI bilan yaratish» oynasini ochish. */
+  openAi: (sk: string) => void;
 }

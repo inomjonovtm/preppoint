@@ -1,7 +1,41 @@
 import { Link } from 'react-router-dom';
-import type { AdminDashboard } from '@marra/shared';
+import type { AdminDashboard, AdminReportRow, Paged } from '@marra/shared';
 import { api } from '../api';
-import { Card, EXAM_COLOR, Empty, Loadable, PageHead, fmtNum, useLoad } from '../ui';
+import { useAuth } from '../auth';
+import type { ClientErrorRow } from '../quality';
+import { Card, EXAM_COLOR, Empty, Loadable, PageHead, fmtDate, fmtNum, useLoad } from '../ui';
+
+const DAY = 24 * 3600_000;
+
+/** Sifat plitkalari: ochiq shikoyatlar va oxirgi 24 soatdagi ilova xatolari (xato bo'lsa — jim). */
+function QualityTiles() {
+  const { can } = useAuth();
+  const canReports = can('content.write');
+  const reports = useLoad(() => (canReports ? api<Paged<AdminReportRow>>('/reports', { query: { status: 'open', page: 1, pageSize: 1 } }) : Promise.resolve(null)), [canReports]);
+  const errors = useLoad(() => api<Paged<ClientErrorRow>>('/client-errors', { query: { page: 1, pageSize: 100 } }));
+  const since = Date.now() - DAY;
+  const recent = errors.data?.items.filter((e) => new Date(e.createdAt).getTime() >= since) ?? [];
+  // Sahifadagi hamma yozuv 24 soat ichida va yana bor — aniq son noma'lum.
+  const more = !!errors.data && recent.length === errors.data.items.length && errors.data.total > errors.data.items.length;
+  const last = errors.data?.items[0]?.createdAt;
+  const val = (loading: boolean, err: string | null, v: string) => (err ? '—' : loading && v === '' ? '…' : v);
+  return (
+    <div className="grid2">
+      {canReports && (
+        <Link to="/reports" className={`stat stat-link${reports.data?.total ? ' stat-warn' : ''}`}>
+          <span>Ochiq shikoyatlar</span>
+          <b>{val(reports.loading, reports.error, reports.data ? fmtNum(reports.data.total) : '')}</b>
+          <em>{reports.error ? "ma'lumot olinmadi" : reports.data?.total ? "o'quvchilar savollarda xato topgan — ko'rib chiqing" : "hammasi ko'rib chiqilgan"}</em>
+        </Link>
+      )}
+      <Link to="/client-errors" className={`stat stat-link${recent.length ? ' stat-warn' : ''}`}>
+        <span>Ilova xatolari, 24 soat</span>
+        <b>{val(errors.loading, errors.error, errors.data ? `${fmtNum(recent.length)}${more ? '+' : ''}` : '')}</b>
+        <em>{errors.error ? "ma'lumot olinmadi" : last ? `oxirgisi ${fmtDate(last)}` : "xato qayd etilmagan"}</em>
+      </Link>
+    </div>
+  );
+}
 
 const MISSING: Record<string, string> = { diagnostic: 'daraja testi', mock: 'mock', practice: 'mashq' };
 
@@ -59,6 +93,7 @@ export function DashboardPage() {
                   <em>chegara ${d.aiBudget}</em>
                 </div>
               </div>
+              <QualityTiles />
               <div className="grid2">
                 <Card title="Ro'yxatdan o'tganlar" sub={`14 kunda ${fmtNum(sum)} kishi`}>
                   <div className="bars" role="img" aria-label={`14 kunda ${sum} ro'yxatdan o'tish`}>

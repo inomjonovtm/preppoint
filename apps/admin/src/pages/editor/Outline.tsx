@@ -12,6 +12,8 @@ export function Outline({ ed }: { ed: Ed }) {
   const [hint, setHint] = useState<Hint>(null);
   const total = t.sections.reduce((s, x) => s + x.questions.length, 0);
   const bad = new Set(ed.issues.filter((i) => i.qk && !i.soft).map((i) => i.qk)).size;
+  const curSi = sel.kind === 'block' ? t.sections.findIndex((s) => s._k === sel.k) : sel.kind === 'q' ? ed.findQ(sel.k)?.si ?? -1 : t.sections.length - 1;
+  const cur = t.sections[curSi] ?? t.sections[t.sections.length - 1];
 
   const over = (e: DragEvent, h: NonNullable<Hint>) => {
     if (!drag) return;
@@ -122,6 +124,12 @@ export function Outline({ ed }: { ed: Ed }) {
           Blok qo'shish
           <small>matn, rasm yoki audio atrofida</small>
         </button>
+        {cur && (
+          <button type="button" className="addq addq-soft" onClick={() => ed.openAi(cur._k)}>
+            AI bilan yaratish
+            <small>Blok {t.sections.indexOf(cur) + 1} ga savollar</small>
+          </button>
+        )}
       </div>
       <p className="ot-help">Sudrab tartiblang · Alt+↑/↓ — surish · Ctrl+S — saqlash</p>
     </nav>

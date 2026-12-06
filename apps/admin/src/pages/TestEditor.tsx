@@ -1,21 +1,39 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import type { AdminExam, AdminTestFull, QuestionType } from '@marra/shared';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import type { AdminExam, AdminTestAnalysis, AdminTestFull, AiGenerateRes, QuestionType } from '@marra/shared';
 import { confirmDialog } from '../controls';
 import { ApiError, api } from '../api';
 import { leave } from '../guard';
 import { Button, EXAM_TITLE, Spinner, toast, useLoad } from '../ui';
+import { aiDoneText, type AiForm } from './ai/AiForm';
+import { AiModal } from './editor/AiModal';
+import { AnalysisCanvas } from './editor/Analysis';
 import { BlockCanvas, QuestionCanvas, TestCanvas } from './editor/Canvas';
 import { blankQuestion, blankSection, changeType, cloneQuestion, keyed, qIssues, strip, testIssues, TYPE_LABEL, type EQ, type ES, type ET } from './editor/model';
 import { Outline } from './editor/Outline';
 import { Side } from './editor/Side';
-import type { DropTarget, Ed, Sel } from './editor/types';
+import type { DropTarget, Ed, Mode, Sel } from './editor/types';
 
 /** Taqqoslash uchun: holat (nashr) maydoni hisobga olinmaydi. */
 const snap = (t: ET) => {
   const { status: _s, ...rest } = strip(t);
   return JSON.stringify(rest);
 };
+
+/** Serverdan kelgan daraxtga kalit: id bo'yicha eski _k saqlanadi (tanlov yo'qolmaydi), yangilariga yangi kalit. */
+const rekey = (full: AdminTestFull, prev: ET | null): ET => {
+  const sk = new Map<string, string>();
+  const qk = new Map<string, string>();
+  prev?.sections.forEach((s) => {
+    if (s.id) sk.set(s.id, s._k);
+    s.questions.forEach((q) => q.id && qk.set(q.id, q._k));
+  });
+  const k = keyed(full);
+  return { ...k, sections: k.sections.map((s) => ({ ...s, _k: (s.id && sk.get(s.id)) || s._k, questions: s.questions.map((q) => ({ ...q, _k: (q.id && qk.get(q.id)) || q._k })) })) };
+};
+
+const findById = (t: ET, id: string) => t.sections.flatMap((s) => s.questions).find((q) => q.id === id);
+const scrollOutline = () => requestAnimationFrame(() => document.querySelector('.ed-out .oq.is-on')?.scrollIntoView({ block: 'center' }));
 
 /**
  * Test muharriri — uch panel: chapda savollar (bloklar bo'yicha, holat nuqtasi bilan), o'rtada savolning o'zi,
@@ -24,6 +42,7 @@ const snap = (t: ET) => {
 export function TestEditorPage() {
   const { id } = useParams();
   const nav = useNavigate();
+  const [params, setParams] = useSearchParams();
   const [t, setT] = useState<ET | null>(null);
   const [saved, setSaved] = useState('');
   const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -31,7 +50,11 @@ export function TestEditorPage() {
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [serverErrs, setServerErrs] = useState<string[]>([]);
   const [sel, setSel] = useState<Sel>({ kind: 'test' });
+  const [mode, setMode] = useState<Mode>(() => (params.get('view') === 'analysis' ? 'analysis' : 'edit'));
+  const [an, setAn] = useState<{ data: AdminTestAnalysis | null; error: string | null; loading: boolean }>({ data: null, error: null, loading: false });
+  const [aiSk, setAiSk] = useState<string | null>(null);
   const exams = useLoad(() => api<AdminExam[]>('/exams'));
+  const wantQ = params.get('q');
 
   useEffect(() => {
     api<AdminTestFull>(`/tests/${id}`)
@@ -44,6 +67,38 @@ export function TestEditorPage() {
       })
       .catch((e: Error) => setLoadErr(e.message));
   }, [id]);
+
+  // ?q=<savol id> — shu savol tanlangan holda ochiladi (shikoyatlar sahifasidan).
+  const loaded = !!t;
+  useEffect(() => {
+    if (!loaded || !wantQ || !tRef.current) return;
+    const q = findById(tRef.current, wantQ);
+    if (q) {
+      setMode('edit');
+      setSel({ kind: 'q', k: q._k });
+      scrollOutline();
+    } else toast.error("Savol bu testda topilmadi — o'chirilgan yoki boshqa testga ko'chirilgan bo'lishi mumkin");
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        n.delete('q');
+        return n;
+      },
+      { replace: true },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, wantQ]);
+
+  const loadAnalysis = useCallback(() => {
+    setAn((a) => ({ ...a, loading: true, error: null }));
+    api<AdminTestAnalysis>(`/tests/${id}/analysis`)
+      .then((d) => setAn({ data: d, error: null, loading: false }))
+      .catch((e: Error) => setAn((a) => ({ ...a, error: e.message, loading: false })));
+  }, [id]);
+  useEffect(() => {
+    if (mode === 'analysis' && !an.data && !an.loading && !an.error) loadAnalysis();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
 
   const cur = useMemo(() => (t ? snap(t) : ''), [t]);
   const dirty = !!t && cur !== saved;
@@ -76,7 +131,9 @@ export function TestEditorPage() {
       const fresh = keyed(res, sent);
       const now = tRef.current;
       if (!now || snap(now) === snap(sent)) {
-        setT({ ...fresh, status: now?.status ?? fresh.status });
+        const next = { ...fresh, status: now?.status ?? fresh.status };
+        tRef.current = next;
+        setT(next);
         setSaved(snap(fresh));
       } else {
         // Saqlash davomida o'zgartirildi: yangi id'lar qo'shiladi, keyingi o'zgarishlar «saqlanmagan» bo'lib qoladi.
@@ -85,7 +142,9 @@ export function TestEditorPage() {
           if (s.id) ids.set(s._k, s.id);
           s.questions.forEach((q) => q.id && ids.set(q._k, q.id));
         });
-        setT((x) => (x ? { ...x, sections: x.sections.map((s) => ({ ...s, id: s.id ?? ids.get(s._k), questions: s.questions.map((q) => ({ ...q, id: q.id ?? ids.get(q._k) })) })) } : x));
+        const merged = { ...now, sections: now.sections.map((s) => ({ ...s, id: s.id ?? ids.get(s._k), questions: s.questions.map((q) => ({ ...q, id: q.id ?? ids.get(q._k) })) })) };
+        tRef.current = merged;
+        setT(merged);
         setSaved(snap(fresh));
       }
       setSavedAt(Date.now());
@@ -111,6 +170,34 @@ export function TestEditorPage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [save]);
+
+  /** AI generator: avval saqlanadi (blokka id kerak), so'ng savollar yaratiladi va daraxt qayta yuklanadi. */
+  const generate = useCallback(
+    async (sk: string, f: AiForm): Promise<AiGenerateRes> => {
+      if (dirtyRef.current && !(await save())) throw new Error("O'zgarishlar saqlanmadi — avval xatoni tuzating");
+      const sec = tRef.current?.sections.find((x) => x._k === sk);
+      if (!sec?.id) throw new Error('Blok hali saqlanmagan — avval testni saqlang');
+      const res = await api<AiGenerateRes>('/ai/generate', { body: { ...f, sectionId: sec.id } });
+      try {
+        const full = await api<AdminTestFull>(`/tests/${id}`);
+        const k = rekey(full, tRef.current);
+        tRef.current = k;
+        setT(k);
+        setSaved(snap(k));
+        const first = res.questionIds[0] ? findById(k, res.questionIds[0]) : undefined;
+        setMode('edit');
+        if (first) {
+          setSel({ kind: 'q', k: first._k });
+          scrollOutline();
+        } else setSel({ kind: 'block', k: sk });
+      } catch (e) {
+        toast.error(`Savollar qo'shildi, lekin test qayta yuklanmadi: ${(e as Error).message}. Sahifani yangilang.`);
+      }
+      toast.ok(aiDoneText(res));
+      return res;
+    },
+    [id, save],
+  );
 
   const issues = useMemo(() => (t ? testIssues(t) : []), [t]);
   const numOf = useMemo(() => {
@@ -148,6 +235,7 @@ export function TestEditorPage() {
   const insertQ = (sk: string, at: number, q: EQ) => mapSecs((s) => (s._k === sk ? { ...s, questions: [...s.questions.slice(0, at), q, ...s.questions.slice(at)] } : s));
   const removeQ = (x: ET, k: string): ET => ({ ...x, sections: x.sections.map((s) => ({ ...s, questions: s.questions.filter((q) => q._k !== k) })) });
   const select = (s: Sel) => {
+    setMode('edit');
     setSel(s);
     requestAnimationFrame(() => document.querySelector('.ed-cv')?.scrollTo({ top: 0 }));
   };
@@ -316,6 +404,17 @@ export function TestEditorPage() {
     saving,
     dirty,
     savedAt,
+    mode,
+    setMode,
+    analysis: { ...an, reload: loadAnalysis },
+    selectById: (qid) => {
+      const q = findById(t, qid);
+      if (!q) return false;
+      select({ kind: 'q', k: q._k });
+      scrollOutline();
+      return true;
+    },
+    openAi: (sk) => setAiSk(sk),
   };
 
   // Tanlangan savol/blok yo'qolgan bo'lsa — test sozlamalari ko'rsatiladi.
@@ -323,12 +422,23 @@ export function TestEditorPage() {
   const view: Ed = selValid ? ed : { ...ed, sel: { kind: 'test' } };
 
   return (
-    <div className="ed">
-      <Outline ed={view} />
-      <div className="ed-cv">
-        {view.sel.kind === 'q' ? <QuestionCanvas key={view.sel.k} ed={view} k={view.sel.k} /> : view.sel.kind === 'block' ? <BlockCanvas key={view.sel.k} ed={view} k={view.sel.k} /> : <TestCanvas ed={view} />}
+    <>
+      <div className={`ed${mode === 'analysis' ? ' ed-an' : ''}`}>
+        <Outline ed={view} />
+        <div className="ed-cv">
+          {mode === 'analysis' ? (
+            <AnalysisCanvas ed={view} />
+          ) : view.sel.kind === 'q' ? (
+            <QuestionCanvas key={view.sel.k} ed={view} k={view.sel.k} />
+          ) : view.sel.kind === 'block' ? (
+            <BlockCanvas key={view.sel.k} ed={view} k={view.sel.k} />
+          ) : (
+            <TestCanvas ed={view} />
+          )}
+        </div>
+        {mode !== 'analysis' && <Side ed={view} />}
       </div>
-      <Side ed={view} />
-    </div>
+      <AiModal ed={view} sk={aiSk} onClose={() => setAiSk(null)} generate={generate} />
+    </>
   );
 }
