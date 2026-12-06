@@ -304,7 +304,8 @@ function checkCefr(t: SeedTest, errs: string[], warns: string[]) {
     const o = q.options as SpeakingOptions;
     if (o.part !== spec.part) errs.push(`${where}: part '${spec.part}' (bor: '${o.part}')`);
     if (o.prepSec !== spec.prepSec || o.speakSec !== spec.speakSec) errs.push(`${where}: prepSec ${spec.prepSec}, speakSec ${spec.speakSec} (bor: ${o.prepSec} / ${o.speakSec})`);
-    if (spec.images && (o.images?.length ?? 0) !== spec.images) errs.push(`${where}: ${spec.images} ta rasm (images) kerak`);
+    // rasmlarni admin keyin yuklaydi: qoralama mockda — ogohlantirish, nashrga tayyorida — xato
+    if (spec.images && (o.images?.length ?? 0) !== spec.images) (t.draft ? warns : errs).push(`${where}: ${spec.images} ta rasm (images) kerak`);
     if (spec.table && (o.table?.for.length !== 3 || o.table?.against.length !== 3)) errs.push(`${where}: FOR / AGAINST jadvali (3 + 3 band) kerak`);
   });
 }

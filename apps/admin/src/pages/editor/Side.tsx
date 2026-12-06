@@ -65,7 +65,7 @@ function QuestionSide({ ed, k }: { ed: Ed; k: string }) {
       <DomainField ed={ed} k={k} />
       <div className="sd">
         <div className="lbl">Ball</div>
-        <Stepper value={q.points} onChange={(v) => ed.setQ(k, { points: v })} min={1} max={10} aria-label="Ball" />
+        <Stepper value={q.points} onChange={(v) => ed.setQ(k, { points: v })} min={1} max={100} aria-label="Ball" />
       </div>
       <div className="sd">
         <Toggle

@@ -160,7 +160,7 @@ const questionZ = z.object({
   explanation: z.string().max(10_000).default(''),
   topicId: z.string().max(40).nullable().default(null),
   mediaId: z.string().max(40).nullable().default(null),
-  points: z.number().int().min(1).max(10).default(1),
+  points: z.number().int().min(1).max(100).default(1),
   scored: z.boolean().default(true),
   domain: z.string().trim().max(60).nullable().default(null),
   /** Berilmasa — mavjud savolda o'zgarmaydi, yangisida bazadagi standart (2). */
