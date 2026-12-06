@@ -29,7 +29,7 @@ import {
 import type { Attempt, Prisma } from '@prisma/client';
 import { prisma } from '../db';
 import { HttpError, notFound } from '../lib/errors';
-import { canStartTest } from './access';
+import { START_MESSAGES, canStartTest, resultLocked } from './access';
 import { regeneratePlan } from './plans';
 import { settingJson } from './settings';
 import { isProUser } from './subscription';
@@ -381,8 +381,48 @@ function skillReviewView(r: ReviewRow): SkillReviewView {
   return { ...base, skill: r.kind === 'speaking' ? 'speaking' : 'writing', rubric: (r.rubric ?? 'ielts_speaking') as SkillReviewView['rubric'], parts: res.parts ?? [], raw: res.raw ?? null, max: res.max ?? null, scaled: res.scaled ?? null, level: res.level ?? null };
 }
 
+/**
+ * Qulf natija (tekin foydalanuvchining daraja testi): ball, mavzular, belgilar, matn va javoblar yo'q — faqat qaysi
+ * savollarga javob berilgani. `correctCount` — javob berilganlar soni («N ta savolga javob berdingiz»).
+ */
+function lockedResultView(a: Attempt, t: FullTest, stored: StoredResult, target: number | null): ResultView {
+  const answers = answersOf(a);
+  const p = progressOf(a, t);
+  const taken = takenSectionIds(p);
+  const nums = p ? questionNumbers(t, p) : null;
+  let n = 0;
+  const questions = t.sections
+    .filter((s) => !taken || taken.has(s.id))
+    .flatMap((s) => s.questions.map((q) => ({ id: q.id, n: nums ? nums.get(q.id) ?? ++n : ++n, type: q.type as QuestionType, sectionId: s.id, answered: answered(answers[q.id]) })));
+  return {
+    status: 'submitted',
+    attemptId: a.id,
+    testId: t.id,
+    title: t.title,
+    kind: t.kind as ResultView['kind'],
+    examCode: examOf(t),
+    format: formatOf(t),
+    submittedAt: (a.submittedAt ?? a.startedAt).toISOString(),
+    score: { total: null, display: '', estimated: false, sections: [] },
+    grade: null,
+    target,
+    correctCount: questions.filter((q) => q.answered).length,
+    questionCount: stored.questionCount,
+    topics: [],
+    questions,
+    skillReviews: [],
+    proLocked: true,
+    locked: true,
+    lockReason: 'placement_result',
+  };
+}
+
 async function resultView(a: Attempt, t: FullTest, isPro: boolean): Promise<ResultView> {
   const stored = a.result as unknown as StoredResult;
+  if (resultLocked(t.kind, isPro)) {
+    const goal = a.goalId ? await prisma.goal.findUnique({ where: { id: a.goalId }, select: { target: true } }) : null;
+    return lockedResultView(a, t, stored, goal?.target ?? null);
+  }
   const answers = answersOf(a);
   const [reviews, goal] = await Promise.all([
     prisma.aiReview.findMany({ where: { attemptId: a.id } }),
@@ -402,6 +442,7 @@ async function resultView(a: Attempt, t: FullTest, isPro: boolean): Promise<Resu
         sectionId: s.id,
         n: nums ? nums.get(q.id) ?? ++n : ++n,
         type: q.type as QuestionType,
+        answered: answered(answers[q.id]),
         prompt: q.prompt,
         options: q.options,
         correct: stored.marks[q.id] ?? null,
@@ -434,6 +475,8 @@ async function resultView(a: Attempt, t: FullTest, isPro: boolean): Promise<Resu
     questions,
     skillReviews: skillReviews.map(skillReviewView),
     proLocked: !isPro,
+    locked: false,
+    lockReason: null,
   };
 }
 
@@ -550,7 +593,7 @@ export async function startAttempt(userId: string, testId: string, planItemId?: 
 
   const item = planItemId ? await prisma.planItem.findFirst({ where: { id: planItemId, testId, goal: { userId } }, include: { goal: { select: { createdAt: true, id: true } } } }) : null;
   const check = await canStartTest(user, t, item);
-  if (!check.ok) throw new HttpError(402, check.reason, check.reason === 'mock_limit' ? 'Bu oy uchun tekin mock tugadi' : 'Pro kerak');
+  if (!check.ok) throw new HttpError(402, check.reason, START_MESSAGES[check.reason]);
   // maqsad: reja elementidan yoki shu imtihon/fan bo'yicha faol maqsad
   const goalId =
     item?.goal.id ??

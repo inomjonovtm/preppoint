@@ -142,10 +142,13 @@ export function toFull(t: TestTree): AdminTestFull {
       breakAfter: s.breakAfter,
       skill: (SKILLS as string[]).includes(s.skill ?? '') ? (s.skill as AdminSection['skill']) : null,
       transcriptHidden: s.transcriptHidden,
-      questions: s.questions.map((q) => ({ id: q.id, type: q.type, prompt: q.prompt, options: q.options, correct: q.correct, explanation: q.explanation, topicId: q.topicId, mediaId: q.mediaId, points: q.points, scored: q.scored, domain: q.domain })),
+      questions: s.questions.map((q) => ({ id: q.id, type: q.type, prompt: q.prompt, options: q.options, correct: q.correct, explanation: q.explanation, topicId: q.topicId, mediaId: q.mediaId, points: q.points, scored: q.scored, domain: q.domain, difficulty: asDifficulty(q.difficulty) })),
     })),
   };
 }
+
+/** Bazadagi qiyinlik → 1 | 2 | 3 (noma'lum — 2). */
+const asDifficulty = (v: number): 1 | 2 | 3 => (v === 1 || v === 3 ? v : 2);
 
 const scoreTableZ = z.array(z.object({ raw: z.number().int().min(0).max(1000), scaled: z.number().min(0).max(1600) })).max(200);
 const questionZ = z.object({
@@ -160,6 +163,8 @@ const questionZ = z.object({
   points: z.number().int().min(1).max(10).default(1),
   scored: z.boolean().default(true),
   domain: z.string().trim().max(60).nullable().default(null),
+  /** Berilmasa — mavjud savolda o'zgarmaydi, yangisida bazadagi standart (2). */
+  difficulty: z.number().int().min(1).max(3).optional(),
 });
 /** Test.meta: marshrut chegaralari, topshirish usuli, bosqich nomlari (boshqa kalitlar ham saqlanadi). */
 const metaZ = z
@@ -226,7 +231,7 @@ export async function saveTree(testId: string, raw: unknown): Promise<AdminTestF
       const keepQ = new Set(s.questions.map((q) => q.id).filter(Boolean) as string[]);
       for (const q of existing?.questions ?? []) if (!keepQ.has(q.id)) await tx.question.delete({ where: { id: q.id } });
       for (const [qi, q] of s.questions.entries()) {
-        const data = { sort: qi, type: q.type, prompt: q.prompt, options: json(q.options) ?? [], correct: json(q.correct) ?? 'null', explanation: q.explanation, topicId: q.topicId, mediaId: q.mediaId, points: q.points, scored: q.scored, domain: q.domain };
+        const data = { sort: qi, type: q.type, prompt: q.prompt, options: json(q.options) ?? [], correct: json(q.correct) ?? 'null', explanation: q.explanation, topicId: q.topicId, mediaId: q.mediaId, points: q.points, scored: q.scored, domain: q.domain, ...(q.difficulty ? { difficulty: q.difficulty } : {}) };
         if (q.id && existing?.questions.some((x) => x.id === q.id)) await tx.question.update({ where: { id: q.id }, data });
         else await tx.question.create({ data: { ...data, sectionId: sec.id } });
       }

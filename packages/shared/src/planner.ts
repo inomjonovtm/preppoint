@@ -6,6 +6,10 @@
  *  - Imtihondan oldingi kun (o'qish kuni bo'lsa) — takrorlash.
  *  - Qolgan o'qish kunlari — kuniga floor(daqiqa / 15) ta (1…3) mavzu mashqi; zaif mavzular ko'proq
  *    (og'irlik 0.2 + zaiflik, «silliq og'irlikli navbat»).
+ *  - Qiyinlik (1 oson, 2 o'rta, 3 qiyin) — har mavzu foydalanuvchining shu mavzudagi darajasidan bir pog'ona pastdan
+ *    boshlanadi va hafta sayin ko'tariladi; «qiyin bosqich» (imtihondan 3 hafta oldin, qisqa rejada — muddatning
+ *    40% idan keyin) — faqat qiyin mashqlar va mocklar. Mavzuning mashqlaridan maqsad qiyinlikka eng yaqini tanlanadi
+ *    (teng bo'lsa — kamroq berilgani); kerakli qiyinlikdagi test bo'lmasa eng yaqini olinadi.
  *  - Imtihonga 7 kundan kam: shoshilinch reja — daraja testi, bitta mock, qolgani mashq.
  */
 import { addDaysStr, diffDays, isoWeekday } from './time';
@@ -22,9 +26,23 @@ export interface PlanInput {
   diagnosticTestId: string | null;
   /** Tartibda; yetmasa oxirgisi qayta ishlatiladi. */
   mockTestIds: string[];
-  practice: { topicId: string; testId: string; minutes: number }[];
+  /** Mavzu mashqlari: bir mavzuda bir nechta (har xil qiyinlikdagi) test bo'lishi mumkin; tartib — ustuvorlik. */
+  practice: PlanPractice[];
   /** topicId → 0..1 (1 — eng zaif); berilmagani 0.5. */
   weakness: Record<string, number>;
+  /**
+   * topicId → 0..1: so'nggi daraja testi / mockdagi aniqlik. Mavzuning boshlang'ich qiyinligi shundan
+   * (`startDifficulty`); berilmagan mavzu — oson (1) dan boshlanadi.
+   */
+  accuracy?: Record<string, number>;
+}
+
+export interface PlanPractice {
+  topicId: string;
+  testId: string;
+  minutes: number;
+  /** Test qiyinligi 1..3 (savollar qiyinligining o'rtachasi); berilmasa — 2 (o'rta). */
+  difficulty?: number;
 }
 
 export interface PlanItemDraft {
@@ -33,12 +51,70 @@ export interface PlanItemDraft {
   testId: string | null;
   topicId: string | null;
   minutes: number;
+  /** Mashq: shu kun uchun maqsad qiyinlik (1..3, haftalik zinapoya). Bazaga yozilmaydi. */
+  targetDifficulty?: number;
 }
 
 export interface PlanItemState extends PlanItemDraft {
   /** Bazadagi id; yangi (ko'chirilgan) nusxada — bo'sh satr. */
   id: string;
   status: 'todo' | 'done' | 'missed';
+}
+
+export const DIFFICULTY_EASY = 1;
+export const DIFFICULTY_MEDIUM = 2;
+export const DIFFICULTY_HARD = 3;
+/** Qiyin bosqich imtihondan shuncha kun oldin boshlanadi (qisqa rejada — kechroq, `hardPhaseStart`). */
+const HARD_PHASE_DAYS = 21;
+/** Qisqa rejada ham qiyin bosqichdan oldin muddatning kamida shuncha ulushi zinapoyaga ketadi. */
+const RAMP_MIN_SHARE = 0.4;
+
+/** Mavzu aniqligi (0..1) → foydalanuvchi darajasi: < 50% — 1, < 80% — 2, aks holda 3. */
+export function levelFromAccuracy(accuracy: number): 1 | 2 | 3 {
+  if (!(accuracy >= 0.5)) return 1;
+  return accuracy >= 0.8 ? 3 : 2;
+}
+
+/** Mavzuning boshlang'ich qiyinligi: daraja testidagi darajadan bir pog'ona past (ma'lumot yo'q — oson). */
+export function startDifficulty(accuracy: number | undefined): number {
+  if (accuracy === undefined || !Number.isFinite(accuracy)) return DIFFICULTY_EASY;
+  return Math.max(DIFFICULTY_EASY, levelFromAccuracy(accuracy) - 1);
+}
+
+/** Qiyin bosqich boshlanadigan kun: imtihondan 21 kun oldin, lekin rejaning 40% idan oldin emas. */
+export function hardPhaseStart(today: string, examDate: string): string {
+  const span = Math.max(0, diffDays(today, examDate));
+  const byShare = addDaysStr(today, Math.ceil(span * RAMP_MIN_SHARE));
+  const byExam = addDaysStr(examDate, -HARD_PHASE_DAYS);
+  return byShare > byExam ? byShare : byExam;
+}
+
+/**
+ * Shu kun uchun maqsad qiyinlik: `start` dan hafta sayin teng qadam bilan ko'tariladi (bir hafta ichida o'zgarmaydi),
+ * qiyin bosqichda — 3.
+ */
+export function targetDifficulty(start: number, today: string, hardFrom: string, date: string): number {
+  if (date >= hardFrom) return DIFFICULTY_HARD;
+  const rampWeeks = Math.max(1, Math.ceil(diffDays(today, hardFrom) / 7));
+  const week = Math.max(0, Math.floor(diffDays(today, date) / 7));
+  const p = Math.min(1, week / rampWeeks);
+  return start + (DIFFICULTY_HARD - start) * p;
+}
+
+/** Testlar ro'yxatidan maqsad qiyinlikka eng yaqini; teng bo'lsa — kamroq berilgani, keyin ro'yxatdagi tartib. */
+function pickByDifficulty(tests: PlanPractice[], target: number, used: Map<string, number>): PlanPractice {
+  let best = tests[0];
+  let bestKey: [number, number] = [Infinity, Infinity];
+  for (const t of tests) {
+    const dist = Math.round(Math.abs((t.difficulty ?? DIFFICULTY_MEDIUM) - target) * 100);
+    const n = used.get(t.testId) ?? 0;
+    if (dist < bestKey[0] || (dist === bestKey[0] && n < bestKey[1])) {
+      best = t;
+      bestKey = [dist, n];
+    }
+  }
+  used.set(best.testId, (used.get(best.testId) ?? 0) + 1);
+  return best;
 }
 
 const MOCK_MINUTES = 120;
@@ -103,7 +179,13 @@ export function buildPlan(input: PlanInput): PlanItemDraft[] {
   if (days.includes(eve) && !fixed.has(eve)) fixed.set(eve, { date: eve, kind: 'review', testId: null, topicId: null, minutes: REVIEW_MINUTES });
 
   const perDay = Math.min(3, Math.max(1, Math.floor(input.minutesPerDay / 15)));
-  const pick = input.practice.length ? weightedPicker(input.practice, input.weakness) : null;
+  // mavzular (birinchi uchragan tartibda) va har birining testlari
+  const byTopic = new Map<string, PlanPractice[]>();
+  for (const p of input.practice) byTopic.set(p.topicId, [...(byTopic.get(p.topicId) ?? []), p]);
+  const topics = [...byTopic.keys()].map((topicId) => ({ topicId }));
+  const pick = topics.length ? weightedPicker(topics, input.weakness) : null;
+  const hardFrom = hardPhaseStart(today, examDate);
+  const used = new Map<string, number>();
   const out: PlanItemDraft[] = [];
   for (const d of days) {
     const f = fixed.get(d);
@@ -113,8 +195,10 @@ export function buildPlan(input: PlanInput): PlanItemDraft[] {
     }
     if (!pick) continue;
     for (let i = 0; i < perDay; i++) {
-      const p = pick();
-      out.push({ date: d, kind: 'practice', testId: p.testId, topicId: p.topicId, minutes: p.minutes });
+      const { topicId } = pick();
+      const target = targetDifficulty(startDifficulty(input.accuracy?.[topicId]), today, hardFrom, d);
+      const p = pickByDifficulty(byTopic.get(topicId)!, target, used);
+      out.push({ date: d, kind: 'practice', testId: p.testId, topicId, minutes: p.minutes, targetDifficulty: Math.round(target * 100) / 100 });
     }
   }
   return out;

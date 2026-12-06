@@ -4,6 +4,7 @@ import { addDaysStr, tashkentToday } from '@marra/shared';
 import { buildApp } from '../../src/api/app';
 import { prisma } from '../../src/db';
 import { canStartTest } from '../../src/services/access';
+import { loadSettings } from '../../src/services/settings';
 import { api, makeTest, makeUser, resetDb } from './helpers';
 
 let app: FastifyInstance;
@@ -15,6 +16,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await resetDb();
+  await loadSettings(true);
 });
 
 const today = () => tashkentToday();
@@ -49,8 +51,8 @@ describe('POST /api/goals', () => {
     expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).onboardedAt).toBeInstanceOf(Date);
   });
 
-  it('Milliy 2 fan — 2 ta maqsad; noto\'g\'ri maqsad ball — 400', async () => {
-    const { auth } = await makeUser();
+  it('Milliy 2 fan — 2 ta maqsad (Pro: ikkinchi yo\'nalish); noto\'g\'ri maqsad ball — 400', async () => {
+    const { auth } = await makeUser({ pro: true });
     const r = await api(app, 'POST', '/api/goals', auth, goalBody({ subjectSlugs: ['matematika', 'tarix'] }));
     expect(r.status).toBe(200);
     expect(r.body.goals.map((g: { subjectSlug: string }) => g.subjectSlug).sort()).toEqual(['matematika', 'tarix']);
@@ -69,20 +71,20 @@ describe('GET /api/plan — tekin va Pro', () => {
     return { ...u, goalId: r.body.goals[0].id as string };
   }
 
-  it("tekin: 7-kundan keyingi vazifalar qulf, lekin nomi ko'rinadi", async () => {
+  it("tekin: shaxsiy reja to'liq qulf (2026-12-06 dan Pro) — elementlar yo'q, maqsad xulosasi bor", async () => {
     const { auth, goalId } = await setup(false);
     const r = await api(app, 'GET', `/api/plan?goalId=${goalId}`, auth);
     expect(r.status).toBe(200);
-    expect(r.body.lockedFrom).toBe(addDaysStr(today(), 7));
-    const late = r.body.items.filter((i: { date: string }) => i.date >= addDaysStr(today(), 7));
-    expect(late.length).toBeGreaterThan(0);
-    expect(late.every((i: { locked: boolean; title: string }) => i.locked && i.title.length > 0)).toBe(true);
-    expect(r.body.items.filter((i: { date: string }) => i.date < addDaysStr(today(), 7)).every((i: { locked: boolean }) => !i.locked)).toBe(true);
+    expect(r.body.locked).toBe(true);
+    expect(r.body.lockedFrom).toBe(today());
+    expect(r.body.items).toEqual([]);
+    expect(r.body.goal.id).toBe(goalId);
   });
 
   it('Pro: qulf yo\'q', async () => {
     const { auth, goalId } = await setup(true);
     const r = await api(app, 'GET', `/api/plan?goalId=${goalId}`, auth);
+    expect(r.body.locked).toBe(false);
     expect(r.body.lockedFrom).toBeNull();
     expect(r.body.items.every((i: { locked: boolean }) => !i.locked)).toBe(true);
   });
@@ -103,7 +105,17 @@ describe('GET /api/plan — tekin va Pro', () => {
 });
 
 describe('canStartTest — tekin mock chegarasi', () => {
-  it("daraja testi doim ochiq; shu oyda 1-mock ok, 2-mock — mock_limit; keyingi oy — ok; Pro test — pro_required", async () => {
+  it("standart: mock — faqat Pro (free.mocksPerMonth = 0)", async () => {
+    const { user } = await makeUser();
+    const mock = await makeTest({ exam: 'sat', subject: 'math', kind: 'mock' });
+    expect(await canStartTest(user, mock, null)).toEqual({ ok: false, reason: 'mock_limit' });
+    const pro = await makeUser({ pro: true });
+    expect(await canStartTest(pro.user, mock, null)).toEqual({ ok: true });
+  });
+
+  it("free.mocksPerMonth = 1: daraja testi doim ochiq; shu oyda 1-mock ok, 2-mock — mock_limit; keyingi oy — ok; Pro test — pro_required", async () => {
+    await prisma.setting.create({ data: { key: 'free.mocksPerMonth', value: 1 } });
+    await loadSettings(true);
     const { user } = await makeUser();
     const diag = await makeTest({ exam: 'sat', subject: 'math', kind: 'diagnostic' });
     const mock = await makeTest({ exam: 'sat', subject: 'math', kind: 'mock' });

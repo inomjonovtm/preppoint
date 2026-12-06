@@ -5,6 +5,7 @@ import { buildApp } from '../../src/api/app';
 import { prisma } from '../../src/db';
 import { api, makeTest, makeUser, resetDb } from './helpers';
 import { closeExpiredAttempts } from '../../src/services/attempts';
+import { loadSettings } from '../../src/services/settings';
 
 let app: FastifyInstance;
 beforeAll(async () => {
@@ -148,6 +149,9 @@ describe('test yechish', () => {
   });
 
   it("javobsiz tashlab ketilgan mock tekin oylik limitni yemaydi", async () => {
+    // 2026-12-06 dan standart 0 (mock — Pro); admin tekin mock bersa limit shunday ishlaydi
+    await prisma.setting.create({ data: { key: 'free.mocksPerMonth', value: 1 } });
+    await loadSettings(true);
     const u = await makeUser();
     const mock = await makeTest({ exam: 'sat', subject: 'math', kind: 'mock', n: 2 });
     const first = await api(app, 'POST', `/api/tests/${mock.id}/start`, u.auth, {});
@@ -156,5 +160,7 @@ describe('test yechish', () => {
     await closeExpiredAttempts();
     const second = await api(app, 'POST', `/api/tests/${mock.id}/start`, u.auth, {});
     expect(second.status).toBe(200);
+    await prisma.setting.deleteMany({ where: { key: 'free.mocksPerMonth' } });
+    await loadSettings(true);
   });
 });

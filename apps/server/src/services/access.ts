@@ -1,39 +1,71 @@
-import { addDaysStr, tashkentMonth, tashkentToday, tashkentDayStartOf } from '@marra/shared';
+import { tashkentDayStartOf, tashkentMonth, tashkentToday } from '@marra/shared';
 import { prisma } from '../db';
 import { settings } from './settings';
 import { isProUser } from './subscription';
 
 /**
- * Tekin va Pro chegarasi (spetsifikatsiya 7.6):
- *  - daraja testi har doim ochiq;
- *  - reja: tekin — maqsad yaratilgan kundan `free.planDays` kun, Pro — to'liq;
- *  - to'liq mock: tekin — Toshkent oyida `free.mocksPerMonth` ta;
- *  - `pro` belgili test — faqat Pro.
+ * Tekin va Pro chegarasi (mahsulot qoidalari, 2026-12-06):
+ *  - tekin: bitta yo'nalish (maqsad) va uning daraja testi — test o'zi tekin, natijasi Pro (`resultLocked`);
+ *  - shaxsiy reja — faqat Pro (tekin foydalanuvchida reja tuziladi, lekin ko'rinmaydi: Pro bo'lgach darhol ochiladi);
+ *  - ikkinchi yo'nalish — faqat Pro (`goals.ts`: 402 `direction_pro`);
+ *  - mashq testlari: tekin — Toshkent kunida `free.practicePerDay` ta (natijada faqat to'g'ri / noto'g'ri);
+ *  - to'liq mock: tekin — Toshkent oyida `free.mocksPerMonth` ta (standart 0 — faqat Pro);
+ *  - `pro` belgili test — faqat Pro (maqsad imtihonining daraja testidan tashqari).
  */
 
 type TierUser = { id: string; premiumUntil: Date | null; proUntil?: Date | null };
 
-/** Shu sanadan boshlab reja elementlari qulf (tekin). Pro — null. */
+/** Reja qulfi boshlanadigan sana: tekin — maqsad yaratilgan kun (butun reja qulf), Pro — null. */
 export function planLockDate(goal: { createdAt: Date }, isPro: boolean): string | null {
-  if (isPro) return null;
-  return addDaysStr(tashkentToday(goal.createdAt), Math.max(1, settings.num('free.planDays')));
+  return isPro ? null : tashkentToday(goal.createdAt);
 }
 
-export type StartCheck = { ok: true } | { ok: false; reason: 'pro_required' | 'mock_limit' };
+/** Daraja testi natijasi tekin foydalanuvchiga yopiq (ball, mavzular, belgilar). */
+export const resultLocked = (testKind: string, isPro: boolean): boolean => testKind === 'diagnostic' && !isPro;
 
-export async function canStartTest(user: TierUser, test: { id: string; kind: string; pro: boolean }, planItem: { date: string; goal: { createdAt: Date } } | null, now = new Date()): Promise<StartCheck> {
-  if (test.kind === 'diagnostic') return { ok: true };
-  if (isProUser(user, now)) return { ok: true };
-  if (test.pro) return { ok: false, reason: 'pro_required' };
-  if (planItem) {
-    const lock = planLockDate(planItem.goal, false);
-    if (lock && planItem.date >= lock) return { ok: false, reason: 'pro_required' };
+export type StartReason = 'pro_required' | 'mock_limit' | 'practice_limit';
+export type StartCheck = { ok: true } | { ok: false; reason: StartReason };
+
+export const START_MESSAGES: Record<StartReason, string> = {
+  pro_required: 'Pro kerak',
+  mock_limit: "To'liq mocklar — Pro",
+  practice_limit: 'Bugungi tekin mashqlar tugadi',
+};
+
+type StartTest = { id: string; kind: string; pro: boolean; variant?: string | null; subject?: { examCode: string; slug: string } };
+
+/** Test foydalanuvchining faol maqsadlaridan biriga tegishlimi (imtihon, fan, IELTS turi). Maqsad yo'q — null. */
+async function matchesActiveGoal(userId: string, subject: { examCode: string; slug: string }, variant: string | null): Promise<boolean | null> {
+  const goals = await prisma.goal.findMany({ where: { userId, active: true }, select: { examCode: true, subjectSlug: true, variant: true } });
+  if (!goals.length) return null;
+  return goals.some((g) => g.examCode === subject.examCode && (!g.subjectSlug || g.subjectSlug === subject.slug) && (!variant || !g.variant || g.variant === variant));
+}
+
+/** Toshkent kuni / oyida boshlangan (tashlab ketilmagan) urinishlar soni. */
+const usedSince = (userId: string, kind: string, from: Date, now: Date) =>
+  prisma.attempt.count({ where: { userId, kind, status: { not: 'abandoned' }, startedAt: { gte: from, lte: now } } });
+
+/**
+ * Testni boshlash mumkinmi. Daraja testi — Pro yoki maqsad imtihoni bo'yicha har doim (maqsad hali yo'q bo'lsa ham);
+ * boshqa yo'nalishning daraja testi tekin foydalanuvchiga — `pro_required` (ikkinchi yo'nalish Pro).
+ */
+export async function canStartTest(user: TierUser, test: StartTest, planItem: { date: string; goal: { createdAt: Date } } | null, now = new Date()): Promise<StartCheck> {
+  const pro = isProUser(user, now);
+  if (test.kind === 'diagnostic') {
+    if (pro || !test.subject) return { ok: true };
+    return (await matchesActiveGoal(user.id, test.subject, test.variant ?? null)) === false ? { ok: false, reason: 'pro_required' } : { ok: true };
   }
+  if (pro) return { ok: true };
+  if (test.pro) return { ok: false, reason: 'pro_required' };
+  // shaxsiy reja — Pro: reja elementi orqali boshlash tekin foydalanuvchiga yopiq
+  if (planItem) return { ok: false, reason: 'pro_required' };
   if (test.kind === 'mock') {
-    const month = tashkentMonth(now);
-    const from = tashkentDayStartOf(`${month}-01`);
-    const used = await prisma.attempt.count({ where: { userId: user.id, kind: 'mock', status: { not: 'abandoned' }, startedAt: { gte: from, lte: now } } });
-    if (used >= settings.num('free.mocksPerMonth')) return { ok: false, reason: 'mock_limit' };
+    const limit = settings.num('free.mocksPerMonth');
+    if (limit <= 0 || (await usedSince(user.id, 'mock', tashkentDayStartOf(`${tashkentMonth(now)}-01`), now)) >= limit) return { ok: false, reason: 'mock_limit' };
+  }
+  if (test.kind === 'practice') {
+    const limit = settings.num('free.practicePerDay');
+    if (limit <= 0 || (await usedSince(user.id, 'practice', tashkentDayStartOf(tashkentToday(now)), now)) >= limit) return { ok: false, reason: 'practice_limit' };
   }
   return { ok: true };
 }

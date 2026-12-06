@@ -55,10 +55,13 @@ export interface GoalSummary {
   target: number;
   examDate: string;
   daysLeft: number;
+  /** So'nggi daraja testi / mock balli. Tekin foydalanuvchida doim null (natija — Pro). */
   lastScore: number | null;
+  /** Tekin — null. */
   lastScoreDisplay: string | null;
-  /** Imtihon kuniga bashorat (ball tarixi trendi; kamida 2 natija bo'lsa), aks holda null. */
+  /** Imtihon kuniga bashorat (ball tarixi trendi; kamida 2 natija bo'lsa), aks holda null. Tekin — doim null. */
   predicted: number | null;
+  /** Tekin — null. */
   predictedDisplay: string | null;
   minutesPerDay: number;
   studyDays: number[];
@@ -239,16 +242,23 @@ export interface PlanItemView {
   locked: boolean;
 }
 export interface PlanRes {
+  /** Maqsad xulosasi — reja qulf bo'lsa ham beriladi. */
   goal: GoalSummary;
+  /** Qulf (tekin) — bo'sh ro'yxat. */
   items: PlanItemView[];
-  /** Shu sanadan boshlab qulf (tekin); Pro — null. */
+  /** Shu sanadan boshlab qulf: tekin — maqsad yaratilgan kun (butun reja), Pro — null. */
   lockedFrom: string | null;
+  /** true — shaxsiy reja faqat Pro (tekin foydalanuvchi): `items` bo'sh, `goal` bor. */
+  locked: boolean;
 }
 export interface TodayGoal {
   goal: GoalSummary;
+  /** Qulf (tekin) — bo'sh ro'yxat. */
   items: PlanItemView[];
-  /** Keyingi mock sanasi (bo'lsa). */
+  /** Keyingi mock sanasi (bo'lsa). Qulf — null. */
   nextMock: string | null;
+  /** true — shaxsiy reja faqat Pro (tekin foydalanuvchi): `items` bo'sh, `nextMock` null. */
+  locked: boolean;
 }
 export interface TodayRes {
   date: string;
@@ -384,16 +394,25 @@ export interface AiReviewView {
   errors: { quote: string; fix: string }[];
   transcript: string | null;
 }
+/**
+ * Natijadagi savol. Qulf natijada (`ResultView.locked`) faqat `id`, `n`, `type`, `sectionId`, `answered` beriladi —
+ * matn, javob, belgi (to'g'ri / noto'g'ri), to'g'ri javob va izoh yo'q.
+ */
 export interface ResultQuestion {
   id: string;
   sectionId: string;
   n: number;
   type: QuestionType;
-  prompt: string;
-  options: unknown;
-  /** null — avtomatik tekshirilmaydi (Writing/Speaking). */
-  correct: boolean | null;
-  given: unknown;
+  /** Javob berilganmi (bo'sh emas). Har doim beriladi. */
+  answered: boolean;
+  /** Qulf natijada yo'q. */
+  prompt?: string;
+  /** Qulf natijada yo'q. */
+  options?: unknown;
+  /** true / false — avtomatik tekshirildi; null — tekshirilmaydi (Writing/Speaking). Qulf natijada yo'q. */
+  correct?: boolean | null;
+  /** Qulf natijada yo'q. */
+  given?: unknown;
   /** Faqat Pro. */
   right?: unknown;
   explanation?: string;
@@ -456,19 +475,34 @@ export interface ResultView {
     /** Izoh: «taxminiy» va h.k. */
     note?: string | null;
   };
+  /** Qulf — null. */
   grade: string | null;
   target: number | null;
+  /**
+   * To'g'ri javoblar soni. Qulf natijada — javob berilgan savollar soni («N ta savolga javob berdingiz»), to'g'rilar
+   * soni oshkor qilinmaydi.
+   */
   correctCount: number;
   questionCount: number;
+  /** Qulf — bo'sh. */
   topics: { topicId: string; title: string; correct: number; total: number }[];
   questions: ResultQuestion[];
-  /** Yaxlit AI baholar (CEFR Writing/Speaking, ketma-ket IELTS Speaking). */
+  /** Yaxlit AI baholar (CEFR Writing/Speaking, ketma-ket IELTS Speaking). Qulf — bo'sh. */
   skillReviews: SkillReviewView[];
-  /** Tekin: to'g'ri javob va izohlar yopiq. */
+  /** Tekin: to'g'ri javob va izohlar yopiq (faqat to'g'ri / noto'g'ri belgisi). */
   proLocked: boolean;
+  /**
+   * true — natija butunlay yopiq (tekin foydalanuvchining daraja testi): `score` =
+   * `{ total: null, display: '', estimated: false, sections: [] }`, `topics` = [], `grade` = null, savollarda faqat
+   * `{ id, n, type, sectionId, answered }`. Pro bo'lgach shu urinish ochiladi. Pro yoki daraja testi bo'lmagan test — false.
+   */
+  locked: boolean;
+  /** Qulf sababi: `placement_result` — daraja testi natijasi Pro. Qulf bo'lmasa null. */
+  lockReason: 'placement_result' | null;
 }
 export type AttemptRes = AttemptView | ResultView;
 export interface StatsRes {
+  /** Daraja testi va mock ballari. Tekin — bo'sh ro'yxat (natijalar Pro). */
   scores: { date: string; value: number; display: string; kind: string }[];
   /** Tekin — null (Pro). */
   topics: { title: string; accuracy: number; total: number }[] | null;
@@ -571,6 +605,8 @@ export interface VocabDeckView {
   total: number;
   learned: number;
   due: number;
+  /** Boshlangan, lekin hali o'rganilmagan (0–2-qutilar). */
+  learning: number;
 }
 export interface VocabCard {
   wordId: string;
@@ -597,9 +633,351 @@ export interface VocabGradeRes {
   nextDue: string;
 }
 
+/**
+ * Lug'at mashqlari. `mixed` — qolgan turlar aralashmasi (server har bir so'z uchun tur tanlaydi).
+ * match — juftlash, en_uz — tarjimasini top, uz_en — teskari, spell — yozib ko'r, gap — gapni to'ldir.
+ */
+export type VocabPracticeMode = 'match' | 'en_uz' | 'uz_en' | 'spell' | 'gap' | 'mixed';
+export type VocabPracticeKind = Exclude<VocabPracticeMode, 'mixed'>;
+/** «Mening so'zlarim» filtri: learned — 3-qutidan yuqori, learning — undan past, difficult — ko'p xato qilinganlar. */
+export type VocabWordFilter = 'all' | 'learned' | 'learning' | 'difficult';
+
+export interface VocabPracticeOption {
+  /** Tasodifiy kalit — to'g'ri javob kalit yoki tartibdan bilinmaydi. */
+  key: string;
+  text: string;
+}
+export interface VocabPracticeItem {
+  /** Shifrlangan bir martalik belgi: javob tekshiruvi va Leitner yangilanishi shu orqali. */
+  token: string;
+  kind: VocabPracticeKind;
+  /** en_uz, match — inglizcha so'z; uz_en, spell — o'zbekcha ma'no; gap — bo'sh joyli gap. */
+  prompt: string;
+  pos: string;
+  /** Talaffuz (javobni oshkor qilmaydigan turlarda; aks holda ''). */
+  ipa: string;
+  /** spell — misol gap, so'z o'rnida «_____» ('' — misol yo'q). */
+  context: string;
+  /** Tanlov variantlari (spell — bo'sh). match — guruhdagi barcha ma'nolar (bir xil ro'yxat). */
+  options: VocabPracticeOption[];
+  /** match — bir ekranda juftlanadigan guruh raqami. */
+  group?: number;
+  /** spell — harflar o'rni: harf «•», bo'sh joy/defis/apostrof o'zi ("•••• ••"). */
+  shape?: string;
+  /** spell — ovoz chiqarib o'qish va «Harf ochish» uchun (kodlangan: base64(teskari satr)). */
+  say?: string;
+}
+/** GET /vocab/practice?deck=<id>|all&mode=&limit=&filter=&q=&ids= */
+export interface VocabPracticeRes {
+  /** deck=all — null. */
+  deck: VocabDeckView | null;
+  mode: VocabPracticeMode;
+  items: VocabPracticeItem[];
+}
+/** POST /vocab/practice/answer — answer: variant kaliti yoki (spell) yozilgan so'z. hints — ochilgan harflar soni. */
+export interface VocabPracticeAnswerReq {
+  token: string;
+  answer: string;
+  hints?: number;
+}
+export interface VocabPracticeAnswerRes {
+  correct: boolean;
+  /** To'g'ri javob: variant kaliti yoki (spell) so'zning o'zi. */
+  right: string;
+  box: number;
+  nextDue: string;
+  /** false — belgi avval ishlatilgan: javob tekshirildi, lekin jadval o'zgarmadi. */
+  graded: boolean;
+  /** spell — bitta harf farqi (xato, lekin yengilroq: bir quti pastga). */
+  near?: boolean;
+  word: VocabCard;
+}
+/** GET /vocab/my?filter=&q=&page= — foydalanuvchi ko'rgan barcha so'zlar. */
+export interface VocabMyWord extends VocabCard {
+  deckId: string;
+  deckTitle: string;
+  examCode: ExamCode;
+  seen: number;
+  knew: number;
+  misses: number;
+  dueOn: string;
+}
+export interface VocabMyRes {
+  items: VocabMyWord[];
+  total: number;
+  page: number;
+  pageSize: number;
+  /** Qidiruv (q) hisobga olingan holda har bir filtr bo'yicha soni. */
+  counts: Record<VocabWordFilter, number>;
+}
+/** GET /vocab/summary — kunlik maqsad halqasi va ketma-ketlik. */
+export interface VocabSummary {
+  /** Kunlik maqsad (so'z). */
+  goal: number;
+  /** Bugun mashq qilingan turli so'zlar. */
+  today: number;
+  /** Lug'at bilan ketma-ket faol kunlar. */
+  streak: number;
+  seen: number;
+  learned: number;
+  learning: number;
+  difficult: number;
+  due: number;
+}
+
 /** POST /api/client-error (kirishsiz, cheklangan) — ilovadagi JS xatolari jurnalga. */
 export interface ClientErrorReq {
   message: string;
   stack?: string;
   url?: string;
+}
+
+// ───────────────────────────── Bog'lanish (murojaatlar) ─────────────────────────────
+
+/** Murojaat mavzusi. */
+export type SupportTopic = 'general' | 'payment' | 'bug' | 'content' | 'suggestion';
+/**
+ * Murojaat holati: `open` — foydalanuvchi yozgan, javob kutilmoqda; `answered` — admin javob bergan;
+ * `closed` — yopilgan (foydalanuvchi yoki admin). Yopilgandan keyin yozilsa — yangi murojaat ochiladi.
+ */
+export type SupportStatus = 'open' | 'answered' | 'closed';
+export interface SupportMessageView {
+  author: 'user' | 'admin';
+  text: string;
+  /** ISO vaqt. */
+  at: string;
+}
+/** GET /support → SupportThread[] — foydalanuvchining so'nggi 10 murojaati (eng yangisi birinchi, xabarlar eskisidan yangisiga). */
+export interface SupportThread {
+  id: string;
+  status: SupportStatus;
+  topic: SupportTopic;
+  /** ISO vaqt. */
+  lastMessageAt: string;
+  messages: SupportMessageView[];
+}
+/**
+ * POST /support → SupportWriteRes. Ochiq yoki javob berilgan murojaatga qo'shiladi, bo'lmasa yangisi ochiladi
+ * (`topic` faqat yangi murojaatda hisobga olinadi); holat yana `open`. Matn 1–2000 belgi; cheklangan (429).
+ * POST /support/:id/close → { ok: true } — «Hal bo'ldi» (boshqaning murojaati — 404).
+ * Admin javobi bot orqali keladi; tugmasi ilovani `startapp=support` bilan ochadi.
+ */
+export interface SupportWriteReq {
+  text: string;
+  topic?: SupportTopic;
+}
+export interface SupportWriteRes {
+  ticketId: string;
+}
+
+// ───────────────────────────── Hamkor o'quv markazlari ─────────────────────────────
+
+/** O'quvchining markazdagi a'zolik holati: `pending` — markaz admini tasdig'ini kutmoqda. */
+export type CenterMemberStatus = 'pending' | 'approved' | 'rejected' | 'removed';
+/** GET /centers?q= → CenterView[] — faol hamkor markazlar (nom yoki shahar bo'yicha qidiruv, ko'pi bilan 50). */
+export interface CenterView {
+  id: string;
+  name: string;
+  city: string;
+}
+/**
+ * GET /center/me → CenterMeRes. POST /center/join va POST /center/leave ham shuni qaytaradi.
+ * Markaz bildirishnomalari (tasdiq, rad, Pro) bot orqali keladi; tugmasi ilovani `startapp=center` bilan ochadi.
+ */
+export interface CenterMeRes {
+  /** Bitta o'quvchi — bitta markaz. Chiqib ketgan (leave) bo'lsa — null; markaz chiqargan bo'lsa — status `removed`. */
+  membership: { centerId: string; centerName: string; status: CenterMemberStatus; fullName: string; groupName: string } | null;
+  /** Markaz bergan hozir amaldagi Pro (har biri 30 kun), yo'q bo'lsa null. */
+  proGrant: { endsAt: string } | null;
+}
+/**
+ * POST /center/join → CenterMeRes. Yangi `pending` a'zolik yaratadi yoki avvalgisini (kutilayotgan, rad etilgan,
+ * chiqarilgan) almashtiradi. Boshqa markazda tasdiqlangan bo'lsa — 409 `already_member` (avval POST /center/leave).
+ * O'sha markazda allaqachon tasdiqlangan bo'lsa — o'zgarishsiz qaytadi. Faol bo'lmagan markaz — 404. Cheklangan (429).
+ */
+export interface CenterJoinReq {
+  centerId: string;
+  /** Markaz tanishi uchun ism-familiya (2–100 belgi). */
+  fullName: string;
+  /** Guruh nomi yoki o'qituvchi (0–60 belgi). */
+  groupName: string;
+}
+
+// ───────────────────────────── AI Speaking (AI imtihonchi, faqat Pro) ─────────────────────────────
+// Marra'ning o'z AI imtihonchisi: savolni ovoz bilan beradi (TTS), nomzod ovoz bilan javob beradi (STT), oxirida
+// rasmiy rubrika bo'yicha baho va o'zbekcha hisobot. Yo'llar: /api/speaking/* (apps/server/src/api/routes/speaking.ts).
+// Xatolar: 402 pro_required · 503 ai_unavailable (details.reason: off | no_key | budget | session_cap)
+// · 429 daily_limit · 409 active_session (details.id) / stale_turn / busy / not_active · 502 ai_failed / stt_failed.
+
+export type SpeakingExam = 'ielts' | 'cefr';
+/** active — javob kutilmoqda · grading — baholanmoqda · done — baho tayyor · failed — baholash xatosi · abandoned — tashlab ketilgan. */
+export type SpeakingStatus = 'active' | 'grading' | 'done' | 'failed' | 'abandoned';
+
+/** Rasm kartasi. Hozircha Marra rasm yaratmaydi: matnli tavsif («Rasm tavsifi»); admin rasm yuklasa `url`. */
+export interface SpeakingImage {
+  title: string;
+  /** Ingliz tilida, 2–4 gapli jonli tavsif. */
+  description: string;
+  url: string | null;
+}
+/** CEFR 8-savol: fikr va FOR / AGAINST jadvali (3 tadan). */
+export interface SpeakingTable {
+  statement: string;
+  for: string[];
+  against: string[];
+}
+/** IELTS 2-qism kartasi: «Describe …» + «You should say:» bandlari (oxirgisi «and explain …»). */
+export interface SpeakingCue {
+  topic: string;
+  bullets: string[];
+}
+
+/** Imtihonchining navbatdagi savoli (javob kutilmoqda). */
+export interface SpeakingTurnView {
+  id: string;
+  /** IELTS: '1' | '2' | '3'; CEFR: '1.1' | '1.2' | '2' | '3'. */
+  part: string;
+  /** Nomzodning nechanchi javobi (1 dan). CEFR'da — savol raqami 1–8. */
+  n: number;
+  /** Imtihonchi aytgan matn (ovozi `audioUrl`). */
+  text: string;
+  /** Imtihonchi ovozi (`/api/media/:id`, mp3). TTS ishlamasa null — klient matnni ko'rsatadi. */
+  audioUrl: string | null;
+  /** Tayyorlanish (soniya): IELTS 2-qism va CEFR 7–8-savol — 60, qolganlari 0. */
+  prepSec: number;
+  /** Gapirish uchun ajratilgan vaqt (soniya) — tugasa yozish avtomatik to'xtaydi. */
+  speakSec: number;
+  /** CEFR 4–7-savol rasmlari. */
+  images?: SpeakingImage[];
+  /** CEFR 7-savol: rasm bilan birga ko'rsatiladigan 3 ta savol. */
+  questions?: string[];
+  /** CEFR 8-savol jadvali. */
+  table?: SpeakingTable;
+  /** IELTS 2-qism kartasi. */
+  cue?: SpeakingCue;
+  /** Qaydlar maydoni ko'rsatilsinmi (IELTS 2-qism tayyorlanishi). */
+  notes?: boolean;
+  done: false;
+}
+/** Imtihon tugadi: imtihonchining yakunlovchi so'zi; baholash fonda (sessiya `grading`). */
+export interface SpeakingDoneTurn {
+  id: string;
+  part: string;
+  text: string;
+  audioUrl: string | null;
+  done: true;
+}
+
+/** Transkript qatori: savol, nomzod javobi (STT) va javobdagi tuzatishlar (natija tayyor bo'lsa). */
+export interface SpeakingTranscriptItem {
+  part: string;
+  n: number;
+  question: string;
+  answer: string;
+  seconds: number;
+  speakSec: number;
+  /** `answer` ichida uchraydigan xatolar (`quote` — javobdagi aynan bo'lak) va tuzatilgan varianti. */
+  marks: { quote: string; fix: string }[];
+}
+
+export interface SpeakingCriterion {
+  /** IELTS: fluency | lexical | grammar | pronunciationEstimate; CEFR: p11 | p12 | p2 | p3. */
+  key: string;
+  label: string;
+  score: number;
+  max: number;
+  feedback: string | null;
+}
+/** Ustuvor yaxshilash: nomzodning o'z gaplaridan misol va tuzatilgan varianti. */
+export interface SpeakingImprovement {
+  title: string;
+  why: string;
+  examples: { quote: string; fix: string }[];
+}
+export interface SpeakingResult {
+  exam: SpeakingExam;
+  /** IELTS: umumiy band 0–9 (0.5 qadam); CEFR: 0–75. */
+  score: number;
+  /** «6.5» yoki «52 / 75». */
+  display: string;
+  /** CEFR darajasi (IELTS'da null). */
+  level: CefrLevel | null;
+  /** CEFR xom ball (0–21) va maksimum; IELTS'da null. */
+  raw: number | null;
+  max: number | null;
+  criteria: SpeakingCriterion[];
+  /** Imtihonchi xulosasi (o'zbekcha). */
+  summary: string;
+  strengths: string[];
+  /** Aynan 3 ta ustuvor yaxshilash. */
+  improvements: SpeakingImprovement[];
+  /** Ballni oshiradigan so'z va iboralar. */
+  vocabulary: { phrase: string; meaning: string; example: string }[];
+  /** Talaffuz bo'yicha izohlar — transkriptdan taxminiy. */
+  pronunciation: string[];
+  pronunciationEstimated: true;
+  tips: string[];
+  gradedAt: string;
+}
+
+export interface SpeakingPartInfo {
+  part: string;
+  label: string;
+}
+export interface SpeakingSessionView {
+  id: string;
+  exam: SpeakingExam;
+  status: SpeakingStatus;
+  /** Nomzod tanlagan mavzu (bo'lsa). */
+  topic: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Qismlar (yuqoridagi progress uchun). */
+  parts: SpeakingPartInfo[];
+  /** Javob berilgan savollar va jami (IELTS'da taxminiy). */
+  progress: { answered: number; total: number };
+  /** Javob kutilayotgan savol (faqat `active`). */
+  current: SpeakingTurnView | null;
+  /** Yakunlovchi so'z (`grading` / `done` / `failed`). */
+  closing: SpeakingDoneTurn | null;
+  transcript: SpeakingTranscriptItem[];
+  result: SpeakingResult | null;
+}
+
+/** POST /speaking/sessions — `topic` ixtiyoriy mavzu istagi (≤ 60 belgi). */
+export interface SpeakingStartReq {
+  exam: SpeakingExam;
+  topic?: string;
+}
+export interface SpeakingStartRes {
+  session: SpeakingSessionView;
+  turn: SpeakingTurnView;
+}
+/** POST /speaking/sessions/:id/answer — yozilgan javob (base64, ≤ 3 MB). Takror yuborilsa (tarmoq xatosi) — joriy holat qaytadi. */
+export interface SpeakingAnswerReq {
+  turnId: string;
+  mime: string;
+  data: string;
+  seconds: number;
+}
+export interface SpeakingAnswerRes {
+  session: SpeakingSessionView;
+  turn: SpeakingTurnView | SpeakingDoneTurn;
+}
+export interface SpeakingHistoryItem {
+  id: string;
+  exam: SpeakingExam;
+  status: SpeakingStatus;
+  createdAt: string;
+  /** Natija bo'lsa: «6.5» / «52 / 75». */
+  display: string | null;
+  level: CefrLevel | null;
+}
+/** GET /speaking/sessions — tarix (oxirgi 30 ta) va bugungi limit. */
+export interface SpeakingHistoryRes {
+  items: SpeakingHistoryItem[];
+  perDay: number;
+  usedToday: number;
+  /** Davom etayotgan sessiya (bo'lsa). */
+  activeId: string | null;
 }

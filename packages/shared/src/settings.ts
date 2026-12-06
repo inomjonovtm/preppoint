@@ -23,7 +23,7 @@ export interface SettingDef {
 }
 
 export const SETTING_GROUPS: { id: SettingGroup; title: string; hint?: string }[] = [
-  { id: 'free', title: 'Tekin foydalanuvchi', hint: "Tekin: daraja testi, rejaning birinchi kunlari va oyiga belgilangan mock soni. Pro: imtihon sanasigacha to'liq reja, cheksiz mock, javob izohlari, AI baholash, to'liq statistika." },
+  { id: 'free', title: 'Tekin foydalanuvchi', hint: "Tekin: bitta yo'nalish va uning daraja testi (natijasi yopiq), kuniga bir nechta mashq testi (faqat to'g'ri / noto'g'ri), lug'at, kunlik savol, xatolar daftari (izohsiz). Pro: daraja testi natijasi, shaxsiy reja, ikkinchi yo'nalish, mocklar, javob izohlari, AI baholash, to'liq statistika." },
   { id: 'welcome', title: "Yangi foydalanuvchiga sovg'a Pro", hint: "Birinchi marta ro'yxatdan o'tgan (Mini App yoki bot /start) har bir foydalanuvchiga bir marta beriladi — qaytgan yoki qayta ro'yxatdan o'tganlarga berilmaydi. Mavjud obuna muddatiga qo'shiladi. Sanalar Toshkent vaqti bo'yicha, bo'sh — cheklovsiz." },
   { id: 'stars', title: 'Telegram Stars', hint: 'Narxlar yulduzlarda (XTR). Oylik tarif — avtomatik uzayadigan Telegram obunasi, yillik — bir martalik xarid.' },
   { id: 'click', title: 'Click', hint: "Click merchant kabinetidan olinadi. Narxlar so'mda." },
@@ -61,7 +61,7 @@ const UZS: [number, number] = [29_000, 249_000];
 
 export const SETTINGS: SettingDef[] = [
 
-  { key: 'welcome.enabled', group: 'welcome', label: "Sovg'a Pro yoqilgan", type: 'boolean', default: true },
+  { key: 'welcome.enabled', group: 'welcome', label: "Sovg'a Pro yoqilgan", type: 'boolean', default: false },
   { key: 'welcome.days', group: 'welcome', label: "Necha kunlik Pro (0 — o'chiq)", type: 'number', default: 2, min: 0, max: 60 },
   { key: 'welcome.startsAt', group: 'welcome', label: 'Aksiya boshlanishi (sana)', type: 'date', default: '', help: "Bo'sh — darhol" },
   { key: 'welcome.endsAt', group: 'welcome', label: 'Aksiya tugashi (sana, shu kun ham kiradi)', type: 'date', default: '', help: "Bo'sh — muddatsiz" },
@@ -92,8 +92,9 @@ export const SETTINGS: SettingDef[] = [
   { key: 'pay.uzum.login', group: 'uzum', label: 'Webhook login', type: 'text', default: '' },
   { key: 'pay.uzum.password', group: 'uzum', label: 'Webhook parol', type: 'secret', default: '' },
 
-  { key: 'free.mocksPerMonth', group: 'free', label: "Tekin: oyiga nechta to'liq mock", type: 'number', default: 1, min: 0, max: 30 },
-  { key: 'free.planDays', group: 'free', label: 'Tekin: rejaning necha kuni ochiq', type: 'number', default: 7, min: 1, max: 30 },
+  { key: 'free.mocksPerMonth', group: 'free', label: "Tekin: oyiga nechta to'liq mock", type: 'number', default: 0, min: 0, max: 30, help: "0 — mocklar faqat Pro" },
+  { key: 'free.practicePerDay', group: 'free', label: 'Tekin: kuniga nechta mashq testi', type: 'number', default: 3, min: 0, max: 100, help: "Toshkent kuni bo'yicha. Natijada faqat to'g'ri / noto'g'ri ko'rinadi (javob va izoh — Pro)" },
+  { key: 'free.planDays', group: 'free', label: 'Tekin: rejaning necha kuni ochiq (ishlatilmaydi)', type: 'number', default: 7, min: 1, max: 30, help: "2026-12 dan shaxsiy reja to'liq Pro — bu qiymat hisobga olinmaydi" },
 
   { key: 'ai.enabled', group: 'ai', label: 'AI baholash yoqilgan', type: 'boolean', default: true },
   { key: 'ai.anthropicKey', group: 'ai', label: 'Anthropic API kaliti', type: 'secret', default: '', help: 'console.anthropic.com → API keys' },
@@ -104,6 +105,8 @@ export const SETTINGS: SettingDef[] = [
   { key: 'ai.ttsVoices', group: 'ai', label: "Listening ovozlari (JSON: so'zlovchi → ovoz)", type: 'json', default: '{"NARRATOR":"alloy","A":"coral","B":"onyx","C":"sage","D":"ash","M":"echo","W":"nova"}', help: "Transkriptdagi «A: …», «B: …», «NARRATOR: …» qatorlari. Ovozlar: alloy, ash, ballad, coral, echo, fable, nova, onyx, sage, shimmer, verse" },
   { key: 'ai.dailyLimit', group: 'ai', label: 'Bir foydalanuvchiga kuniga nechta baholash', type: 'number', default: 5, min: 0, max: 100 },
   { key: 'ai.monthlyBudgetUsd', group: 'ai', label: 'Oylik xarajat chegarasi (AQSh dollari)', type: 'number', default: 30, min: 0, max: 100_000 },
+  { key: 'ai.speakingPerDay', group: 'ai', label: 'AI Speaking imtihoni: kuniga nechta (Pro)', type: 'number', default: 2, min: 0, max: 20, help: "Bitta IELTS imtihoni ~$0.5–0.9, CEFR ~$0.2–0.4 (Opus 5.5)" },
+  { key: 'ai.examinerModel', group: 'ai', label: 'AI imtihonchi modeli (savol berish)', type: 'text', default: '', help: "Bo'sh — «Claude modeli». Tezroq javob uchun: claude-sonnet-5-5. Yakuniy baho doim «Claude modeli» bilan" },
 
   { key: 'bot.token', group: 'bot', label: 'Bot token', type: 'secret', default: '', help: '@BotFather bergan token' },
   { key: 'bot.username', group: 'bot', label: 'Bot username (@ belgisiz)', type: 'text', default: '' },
@@ -114,6 +117,7 @@ export const SETTINGS: SettingDef[] = [
   { key: 'bot.dailyChannel', group: 'bot', label: 'Kunlik savol kanali (@kanal yoki -100… id)', type: 'text', default: '', help: "Bo'sh — o'chiq. Bot kanalga admin qilib qo'shilishi kerak" },
   { key: 'bot.dailyTime', group: 'bot', label: 'Kunlik savol vaqti (HH:MM, Toshkent)', type: 'text', default: '09:00' },
   { key: 'bot.weeklyReport', group: 'bot', label: 'Yakshanba kuni haftalik hisobot', type: 'boolean', default: true },
+  { key: 'bot.supportChatId', group: 'bot', label: "Murojaatlar chati (guruh id yoki @username)", type: 'text', default: '', help: "Bo'sh — o'chiq. Foydalanuvchilarning yangi murojaatlari shu chatga yuboriladi; xabarga «reply» qilib javob berish mumkin. Bot guruhga qo'shilishi kerak. Guruh id: -100… yoki -…" },
   { key: 'referral.enabled', group: 'app', label: "Do'stni taklif qilish yoqilgan", type: 'boolean', default: true },
   { key: 'referral.days', group: 'app', label: "Taklif uchun Pro kunlari (ikkalasiga)", type: 'number', default: 3, min: 0, max: 30 },
   { key: 'ai.tutorDailyLimit', group: 'ai', label: "AI ustoz: kuniga nechta tushuntirish (Pro)", type: 'number', default: 20, min: 0, max: 200 },

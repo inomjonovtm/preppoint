@@ -353,7 +353,8 @@ describe("lug'at kartochkalari", () => {
 
 describe('maqsad bashorati', () => {
   it("2 ta natijadan bashorat, shkala chegarasida; 1 ta — null", async () => {
-    const { user } = await makeUser();
+    // ball va bashorat — Pro (tekin: paywall.test.ts)
+    const { user } = await makeUser({ pro: true });
     const goal = await prisma.goal.create({ data: { userId: user.id, examCode: 'sat', target: 1500, examDate: addDaysStr(today(), 120), minutesPerDay: 40, studyDays: [1, 2, 3], reminderAt: '19:00' } });
     const t = await makeTest({ exam: 'sat', subject: 'math', kind: 'mock', n: 1 });
     const mk = (daysAgo: number, total: number) =>

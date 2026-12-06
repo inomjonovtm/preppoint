@@ -1,6 +1,7 @@
 import { EXAMS, diffDays, formatScore, isExamCode, tashkentToday, type ExamCode, type GoalSummary } from '@marra/shared';
 import type { Goal } from '@prisma/client';
 import { prisma } from '../db';
+import { isProUser } from './subscription';
 
 /** Natija JSON idan umumiy ball (Attempt.result.score.total). */
 export function scoreOf(result: unknown): number | null {
@@ -58,19 +59,26 @@ export function predictScore(exam: ExamCode, history: { date: string; value: num
   return clampToScale(exam, raw);
 }
 
-export async function toGoalSummary(goal: Goal, today = tashkentToday()): Promise<GoalSummary> {
-  const history = await prisma.attempt.findMany({
-    where: { goalId: goal.id, status: 'submitted', kind: { in: ['mock', 'diagnostic'] } },
-    orderBy: { submittedAt: 'asc' },
-    select: { result: true, submittedAt: true },
-  });
+/**
+ * Maqsad xulosasi. Ball va bashorat — faqat Pro (tekin foydalanuvchida daraja testi natijasi Bosh sahifa orqali ham
+ * oshkor bo'lmasin): `pro` berilmasa maqsad egasining obunasi o'qiladi.
+ */
+export async function toGoalSummary(goal: Goal, today = tashkentToday(), pro?: boolean): Promise<GoalSummary> {
+  const isPro = pro ?? isProUser(await prisma.user.findUniqueOrThrow({ where: { id: goal.userId }, select: { premiumUntil: true, proUntil: true } }));
+  const history = isPro
+    ? await prisma.attempt.findMany({
+        where: { goalId: goal.id, status: 'submitted', kind: { in: ['mock', 'diagnostic'] } },
+        orderBy: { submittedAt: 'asc' },
+        select: { result: true, submittedAt: true },
+      })
+    : [];
   const exam: ExamCode = isExamCode(goal.examCode) ? goal.examCode : 'milliy';
   const scores = history.flatMap((a) => {
     const v = scoreOf(a.result);
     return v === null || !a.submittedAt ? [] : [{ date: tashkentToday(a.submittedAt), value: v }];
   });
-  const lastScore = scoreOf(history[history.length - 1]?.result);
-  const predicted = predictScore(exam, scores, goal.examDate, today);
+  const lastScore = isPro ? scoreOf(history[history.length - 1]?.result) : null;
+  const predicted = isPro ? predictScore(exam, scores, goal.examDate, today) : null;
   return {
     id: goal.id,
     examCode: exam,
@@ -93,6 +101,10 @@ export async function toGoalSummary(goal: Goal, today = tashkentToday()): Promis
 
 /** Foydalanuvchining faol maqsadlari (Bosh sahifa, profil). */
 export async function goalSummaries(userId: string): Promise<GoalSummary[]> {
-  const goals = await prisma.goal.findMany({ where: { userId, active: true }, orderBy: { createdAt: 'asc' } });
-  return Promise.all(goals.map((g) => toGoalSummary(g)));
+  const [goals, user] = await Promise.all([
+    prisma.goal.findMany({ where: { userId, active: true }, orderBy: { createdAt: 'asc' } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { premiumUntil: true, proUntil: true } }),
+  ]);
+  const pro = !!user && isProUser(user);
+  return Promise.all(goals.map((g) => toGoalSummary(g, tashkentToday(), pro)));
 }

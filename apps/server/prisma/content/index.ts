@@ -84,6 +84,7 @@ export async function seedContent(db: PrismaClient, tests: SeedTest[]): Promise<
           points: q.points ?? 1,
           scored: q.scored ?? true,
           domain: q.domain ?? null,
+          difficulty: q.difficulty ?? 2,
           topicId: topicId(q.topic ?? t.topic),
         })),
       },

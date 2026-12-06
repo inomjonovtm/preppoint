@@ -11,6 +11,8 @@ import '../../services/ai/review';
 import { isProUser } from '../../services/subscription';
 import { scoreOf } from '../../services/goalSummary';
 import { testScope } from '../../services/plans';
+import { resultLocked } from '../../services/access';
+import { settings } from '../../services/settings';
 import { computeStreak } from '../../services/streak';
 
 const idZ = z.object({ id: z.string().min(1).max(40) });
@@ -36,9 +38,11 @@ export async function testRoutes(app: FastifyInstance) {
     });
     const attempts = await prisma.attempt.findMany({ where: { userId: req.userId, testId: { in: tests.map((t) => t.id) } }, orderBy: { startedAt: 'desc' }, select: { id: true, testId: true, status: true, result: true } });
     const exam = q.exam;
+    const mocksFree = settings.num('free.mocksPerMonth') > 0;
     return tests.map((t) => {
       const mine = attempts.filter((a) => a.testId === t.id);
-      const scores = mine.map((a) => scoreOf(a.result)).filter((v): v is number => v !== null);
+      // tekin: daraja testi natijasi (balli) ham yopiq
+      const scores = resultLocked(t.kind, pro) ? [] : mine.map((a) => scoreOf(a.result)).filter((v): v is number => v !== null);
       const best = scores.length ? Math.max(...scores) : null;
       return {
         id: t.id,
@@ -48,7 +52,8 @@ export async function testRoutes(app: FastifyInstance) {
         minutes: t.minutes,
         questionCount: t.sections.reduce((s, x) => s + x._count.questions, 0),
         pro: t.pro,
-        locked: t.pro && !pro,
+        // tekin: Pro test va (tekin mock limiti 0 bo'lsa) mocklar qulf; daraja testi doim boshlanadi
+        locked: !pro && t.kind !== 'diagnostic' && (t.pro || (t.kind === 'mock' && !mocksFree)),
         best: best === null ? null : t.kind === 'practice' ? `${Math.round(best)}%` : formatScore(exam, best),
         lastAttemptId: mine.find((a) => a.status === 'submitted')?.id ?? null,
         inProgressAttemptId: mine.find((a) => a.status === 'in_progress')?.id ?? null,
@@ -104,15 +109,17 @@ export async function testRoutes(app: FastifyInstance) {
       orderBy: { submittedAt: 'asc' },
       select: { kind: true, submittedAt: true, result: true, test: { select: { subject: { select: { examCode: true } } } } },
     });
+    const pro = isProUser(user);
+    // ball tarixi (daraja testi, mock) va mavzular — Pro; tekin foydalanuvchida bo'sh / null
     const scores = attempts
-      .filter((a) => a.kind !== 'practice' && scoreOf(a.result) !== null)
+      .filter((a) => pro && a.kind !== 'practice' && scoreOf(a.result) !== null)
       .map((a) => {
         const v = scoreOf(a.result)!;
         const exam = isExamCode(a.test.subject.examCode) ? a.test.subject.examCode : 'milliy';
         return { date: tashkentToday(a.submittedAt!), value: v, display: formatScore(exam, v), kind: a.kind };
       });
     let topics: StatsRes['topics'] = null;
-    if (isProUser(user)) {
+    if (pro) {
       const agg = new Map<string, { title: string; correct: number; total: number }>();
       for (const a of attempts) for (const t of ((a.result as { topics?: { topicId: string; title: string; correct: number; total: number }[] } | null)?.topics ?? [])) {
         const x = agg.get(t.topicId) ?? { title: t.title, correct: 0, total: 0 };

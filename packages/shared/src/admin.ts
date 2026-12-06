@@ -202,6 +202,11 @@ export interface AdminQuestion {
   scored: boolean;
   /** Domen / ko'nikma yorlig'i (SAT domenlari, blueprint uchun). */
   domain: string | null;
+  /**
+   * Qiyinlik: 1 oson, 2 o'rta, 3 qiyin (shaxsiy reja mashqlarni shu bo'yicha tanlaydi). Server doim qaytaradi;
+   * saqlashda berilmasa — mavjud savolda o'zgarmaydi, yangisida 2. Server faqat 1, 2 yoki 3 ni qabul qiladi.
+   */
+  difficulty?: number;
 }
 export interface AdminSection {
   id?: string;
@@ -365,5 +370,163 @@ export interface AdminClientErrorRow {
   stack: string;
   url: string;
   userAgent: string;
+}
+
+// ───────────────────────────── Murojaatlar («Bog'lanish», ruxsat: support.reply) ─────────────────────────────
+
+export interface AdminSupportUser {
+  id: string;
+  name: string;
+  username: string | null;
+  telegramId: string;
+  isPro: boolean;
+}
+/**
+ * GET /admin/support?status=open|answered|closed&page=&pageSize= → AdminSupportListRes (so'nggi xabar bo'yicha,
+ * eng yangisi birinchi). `status` berilmasa — barchasi.
+ */
+export interface AdminSupportRow {
+  id: string;
+  user: AdminSupportUser;
+  topic: 'general' | 'payment' | 'bug' | 'content' | 'suggestion';
+  status: 'open' | 'answered' | 'closed';
+  /** So'nggi xabar (matni 200 belgigacha qisqartirilgan). */
+  lastMessage: { author: 'user' | 'admin'; text: string; at: string } | null;
+  lastMessageAt: string;
+  /** Oxirgi admin javobidan keyingi foydalanuvchi xabarlari soni. */
+  unread: number;
+  createdAt: string;
+}
+export interface AdminSupportListRes extends Paged<AdminSupportRow> {
+  /** Holatlar bo'yicha jami (filtrdan qat'i nazar) — menyu nishonlari uchun. */
+  counts: { open: number; answered: number; closed: number };
+}
+/**
+ * GET /admin/support/:id → AdminSupportThread (barcha xabarlar, eskisidan yangisiga).
+ * POST /admin/support/:id/reply { text: 1–4000 } → AdminSupportThread: javob saqlanadi, holat `answered`,
+ * foydalanuvchiga bot orqali yuboriladi (botni bloklagan bo'lsa `user.botBlocked` = true).
+ * PATCH /admin/support/:id { status } → AdminSupportThread.
+ */
+export interface AdminSupportThread extends AdminSupportRow {
+  user: AdminSupportUser & { botBlocked: boolean; botStarted: boolean };
+  messages: { id: string; author: 'user' | 'admin'; adminName: string | null; text: string; mediaId: string | null; at: string }[];
+}
+
+// ───────────────────────────── O'quv markazlari ─────────────────────────────
+
+/**
+ * Bosh admin (ruxsat: centers.manage):
+ *  GET /admin/centers?q=&page= → Paged<AdminCenterRow>; POST /admin/centers (AdminCenterInput) → AdminCenterRow;
+ *  GET /admin/centers/:id → AdminCenterDetail; PATCH /admin/centers/:id (Partial<AdminCenterInput>) → AdminCenterRow;
+ *  DELETE /admin/centers/:id → { ok } (faqat a'zosi va Pro berilmagan markaz, aks holda 409 — o'rniga `active: false`);
+ *  GET /admin/centers/:id/admins → AdminAccountRow[];
+ *  POST /admin/centers/:id/admins { email, name, password (10+) } → { admin: AdminAccountRow, twoFactor, totpSecret?, otpauthUrl? }.
+ * Markaz adminlarini o'chirish / parolini tiklash — umumiy PATCH /admin/admins/:id.
+ */
+export interface AdminCenterInput {
+  name: string;
+  city?: string;
+  address?: string;
+  phone?: string;
+  contractNo?: string;
+  /** YYYY-MM-DD (shu kun ham kiradi); null yoki bo'sh — muddatsiz. */
+  contractUntil?: string | null;
+  /** Bir vaqtda amaldagi markaz Pro'lari soni (0 — Pro berish o'chiq). */
+  proSeats?: number;
+  active?: boolean;
+}
+export interface AdminCenterRow {
+  id: string;
+  name: string;
+  city: string;
+  address: string;
+  phone: string;
+  contractNo: string;
+  contractUntil: string | null;
+  proSeats: number;
+  active: boolean;
+  createdAt: string;
+  /** Tasdiqlangan o'quvchilar. */
+  members: number;
+  pending: number;
+  /** Hozir amaldagi Pro'lar (band o'rinlar). */
+  activeGrants: number;
+}
+export interface AdminCenterGrantRow {
+  id: string;
+  userId: string;
+  memberName: string;
+  /** Bergan admin emaili. */
+  grantedBy: string;
+  startsAt: string;
+  endsAt: string;
+}
+export interface AdminCenterDetail extends AdminCenterRow {
+  /** A'zolar (ko'pi bilan 500, eng yangi so'rov birinchi). */
+  memberList: AdminCenterMemberRow[];
+  /** Amaldagi Pro'lar. */
+  grants: AdminCenterGrantRow[];
+  admins: AdminAccountRow[];
+}
+/**
+ * Markaz admini (role = center, ruxsat: center.own; markaz har doim adminning o'z akkauntidan olinadi):
+ *  GET /admin/center → AdminCenterRes;
+ *  GET /admin/center/members?status=&q=&page= → Paged<AdminCenterMemberRow>;
+ *  PATCH /admin/center/members/:id { status: approved|rejected|removed } → AdminCenterMemberRow
+ *    (pending|rejected → approved; pending → rejected; pending|approved → removed; aks holda 409 bad_status);
+ *  POST /admin/center/members/:id/pro → AdminCenterMemberRow — 30 kunlik Pro. Xatolar: 409 not_approved,
+ *    403 center_inactive, 403 contract_expired, 409 no_seats, 409 already_granted (amaldagisi tugagach yana mumkin);
+ *  GET /admin/center/members/:id/progress → AdminCenterProgress (faqat tasdiqlangan o'quvchi, aks holda 409 not_approved).
+ * Boshqa markaz a'zosi — 404. Markaz roli faqat /admin/center*, /admin/me* va /admin/auth/* ga kira oladi — qolgani 403.
+ */
+export interface AdminCenterMemberRow {
+  id: string;
+  userId: string;
+  fullName: string;
+  groupName: string;
+  status: 'pending' | 'approved' | 'rejected' | 'removed';
+  requestedAt: string;
+  decidedAt: string | null;
+  /** Telegram ismi. */
+  tgName: string;
+  /** Telegram username (@ belgisiz). */
+  username: string | null;
+  /** Niqoblangan telefon: +99890*****67. */
+  phone: string | null;
+  isPro: boolean;
+  proUntil: string | null;
+  /** Markaz bergan amaldagi Pro tugashi (bo'lmasa null). */
+  grantEndsAt: string | null;
+  /** Quyidagilar faqat tasdiqlangan o'quvchi uchun (aks holda null / bo'sh). */
+  lastSeenAt: string | null;
+  goals: { exam: string; subject: string; target: number; examDate: string; lastScore: string | null }[];
+  /** So'nggi 3 yakunlangan test. */
+  recent: { test: string; kind: string; score: string | null; at: string }[];
+}
+export interface AdminCenterStats {
+  /** Tasdiqlangan o'quvchilar. */
+  members: number;
+  pending: number;
+  activeGrants: number;
+  /** Pro o'rinlari (proSeats). */
+  seats: number;
+  contractUntil: string | null;
+  active: boolean;
+  /** Shartnoma muddati o'tgan (Pro berib bo'lmaydi). */
+  contractExpired: boolean;
+}
+export interface AdminCenterRes {
+  center: AdminCenterRow;
+  stats: AdminCenterStats;
+}
+export interface AdminCenterProgress {
+  member: AdminCenterMemberRow;
+  goals: { id: string; exam: string; subject: string; target: number; examDate: string; daysLeft: number; lastScore: string | null; predicted: string | null }[];
+  attempts: { id: string; test: string; kind: string; status: string; score: string | null; startedAt: string; submittedAt: string | null }[];
+  streak: number;
+  testsDone: number;
+  /** So'nggi 28 kundagi faol kunlar (YYYY-MM-DD, Toshkent). */
+  activeDays: string[];
+  lastSeenAt: string | null;
 }
 

@@ -19,7 +19,10 @@ describe('Sozlamalar ro\'yxati', () => {
     expect(SETTING_BY_KEY['pay.payme.key'].type).toBe('secret');
     expect(SETTING_BY_KEY['ai.anthropicKey'].type).toBe('secret');
     expect(SETTING_BY_KEY['welcome.days'].default).toBe(2);
-    expect(SETTING_BY_KEY['free.mocksPerMonth'].default).toBe(1);
+    // 2026-12-06 mahsulot qoidalari: mocklar faqat Pro, tekin — kuniga 3 ta mashq, sovg'a Pro o'chiq
+    expect(SETTING_BY_KEY['free.mocksPerMonth'].default).toBe(0);
+    expect(SETTING_BY_KEY['free.practicePerDay'].default).toBe(3);
+    expect(SETTING_BY_KEY['welcome.enabled'].default).toBe(false);
     expect(SETTING_BY_KEY['free.planDays'].default).toBe(7);
     expect(SETTING_BY_KEY['ai.dailyLimit'].default).toBe(5);
     expect(SETTING_BY_KEY['ai.monthlyBudgetUsd'].default).toBe(30);

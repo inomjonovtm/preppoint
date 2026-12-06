@@ -38,6 +38,11 @@ export interface SeedQuestion {
   domain?: string;
   /** Faqat seed (bazaga yozilmaydi): Milliy ochiq topshirig'ining a) / b) qismi — tekshiruvchi topshiriqlarni sanaydi. */
   sub?: 'a' | 'b';
+  /**
+   * Qiyinlik: 1 oson, 2 o'rta (standart), 3 qiyin. Test qiyinligi — savollar o'rtachasi; shaxsiy reja mavzu mashqlarini
+   * shu bo'yicha tanlaydi (boshida osonroq, imtihonga yaqin — qiyin).
+   */
+  difficulty?: 1 | 2 | 3;
 }
 export interface SeedSection {
   title: string;

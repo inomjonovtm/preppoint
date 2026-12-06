@@ -1,4 +1,4 @@
-import { addDaysStr, buildPlan, shiftMissed, tashkentToday, type PlanItemState, type PlanItemView, type PlanRes, type TodayRes } from '@marra/shared';
+import { addDaysStr, buildPlan, shiftMissed, tashkentToday, type PlanItemState, type PlanItemView, type PlanPractice, type PlanRes, type TodayRes } from '@marra/shared';
 import type { Goal, PlanItem, Prisma } from '@prisma/client';
 import { prisma } from '../db';
 import { notFound } from '../lib/errors';
@@ -15,11 +15,23 @@ export function testScope(goal: Pick<Goal, 'examCode' | 'subjectSlug' | 'variant
   };
 }
 
-/** Oxirgi daraja testi yoki mock natijasidan mavzular zaifligi (1 − aniqlik). */
-async function weaknessOf(goalId: string): Promise<Record<string, number>> {
+/** Oxirgi daraja testi yoki mock natijasidan mavzular aniqligi (0..1); zaiflik — 1 − aniqlik. */
+async function accuracyOf(goalId: string): Promise<Record<string, number>> {
   const last = await prisma.attempt.findFirst({ where: { goalId, status: 'submitted', kind: { in: ['mock', 'diagnostic'] } }, orderBy: { submittedAt: 'desc' }, select: { result: true } });
   const topics = (last?.result as { topics?: { topicId: string; correct: number; total: number }[] } | null)?.topics ?? [];
-  return Object.fromEntries(topics.filter((t) => t.total > 0).map((t) => [t.topicId, 1 - t.correct / t.total]));
+  return Object.fromEntries(topics.filter((t) => t.total > 0).map((t) => [t.topicId, t.correct / t.total]));
+}
+
+/**
+ * Testlar qiyinligi (1..3): savollar `difficulty` sining o'rtachasi — bitta guruhlangan so'rov bilan (keshsiz: saveTree
+ * yoki seed savol qiyinligini o'zgartirsa, keyingi reja darhol hisobga oladi). Savolsiz test — ro'yxatda yo'q.
+ */
+export async function testDifficulties(testIds: string[]): Promise<Map<string, number>> {
+  if (!testIds.length) return new Map();
+  const rows = await prisma.$queryRaw<{ test_id: string; d: number }[]>`
+    SELECT s.test_id, AVG(q.difficulty)::float8 AS d FROM questions q JOIN test_sections s ON s.id = q.section_id
+    WHERE s.test_id = ANY(${testIds}) GROUP BY s.test_id`;
+  return new Map(rows.map((r) => [r.test_id, Number(r.d)]));
 }
 
 /**
@@ -38,9 +50,11 @@ export async function regeneratePlan(goalId: string, today = tashkentToday()): P
   ]);
   const baseline = (goal.baseline ?? {}) as { type?: string };
   const start = doneToday ? addDaysStr(today, 1) : today;
-  // har mavzuga bitta mashq testi (birinchisi)
-  const byTopic = new Map<string, { topicId: string; testId: string; minutes: number }>();
-  for (const p of practice) if (p.topicId && !byTopic.has(p.topicId)) byTopic.set(p.topicId, { topicId: p.topicId, testId: p.id, minutes: Math.min(30, Math.max(5, p.minutes)) });
+  // har mavzuning barcha mashq testlari qiyinligi bilan: reja mavzu bo'yicha maqsad qiyinlikka eng yaqinini tanlaydi
+  const [difficulty, accuracy] = await Promise.all([testDifficulties(practice.map((p) => p.id)), accuracyOf(goalId)]);
+  const pool: PlanPractice[] = practice
+    .filter((p) => p.topicId && difficulty.has(p.id))
+    .map((p) => ({ topicId: p.topicId!, testId: p.id, minutes: Math.min(30, Math.max(5, p.minutes)), difficulty: difficulty.get(p.id) }));
   const drafts = buildPlan({
     today: start,
     examDate: goal.examDate,
@@ -49,8 +63,9 @@ export async function regeneratePlan(goalId: string, today = tashkentToday()): P
     needsDiagnostic: baseline.type === 'unknown' && diagDone === 0,
     diagnosticTestId: diag?.id ?? null,
     mockTestIds: mocks.map((m) => m.id),
-    practice: [...byTopic.values()],
-    weakness: await weaknessOf(goalId),
+    practice: pool,
+    weakness: Object.fromEntries(Object.entries(accuracy).map(([k, v]) => [k, 1 - v])),
+    accuracy,
   });
   await prisma.$transaction([
     prisma.planItem.deleteMany({ where: { goalId, date: { gte: today }, status: 'todo', attemptId: null } }),
@@ -110,12 +125,15 @@ async function ownGoal(userId: string, goalId: string) {
   return goal;
 }
 
+/** Shaxsiy reja — Pro. Tekin: `locked: true`, elementlar bo'sh, maqsad xulosasi bor (reja fonda tuzilib turadi). */
 export async function planView(userId: string, goalId: string): Promise<PlanRes> {
   const [goal, user] = await Promise.all([ownGoal(userId, goalId), prisma.user.findUniqueOrThrow({ where: { id: userId } })]);
+  const pro = isProUser(user);
+  const lockedFrom = planLockDate(goal, pro);
+  if (!pro) return { goal: await toGoalSummary(goal, tashkentToday(), false), items: [], lockedFrom, locked: true };
   const items = await prisma.planItem.findMany({ where: { goalId }, orderBy: [{ date: 'asc' }, { kind: 'asc' }] });
-  const lockedFrom = planLockDate(goal, isProUser(user));
   const title = await titlesFor(items);
-  return { goal: await toGoalSummary(goal), items: items.map((i) => toView(i, title(i), lockedFrom)), lockedFrom };
+  return { goal: await toGoalSummary(goal, tashkentToday(), true), items: items.map((i) => toView(i, title(i), lockedFrom)), lockedFrom, locked: false };
 }
 
 export async function todayView(userId: string, today = tashkentToday()): Promise<TodayRes> {
@@ -123,13 +141,16 @@ export async function todayView(userId: string, today = tashkentToday()): Promis
   const pro = isProUser(user);
   const out: TodayRes = { date: today, goals: [] };
   for (const goal of goals) {
+    if (!pro) {
+      out.goals.push({ goal: await toGoalSummary(goal, today, false), items: [], nextMock: null, locked: true });
+      continue;
+    }
     const [items, next] = await Promise.all([
       prisma.planItem.findMany({ where: { goalId: goal.id, date: today }, orderBy: { kind: 'asc' } }),
       prisma.planItem.findFirst({ where: { goalId: goal.id, kind: 'mock', status: 'todo', date: { gte: today } }, orderBy: { date: 'asc' }, select: { date: true } }),
     ]);
     const title = await titlesFor(items);
-    const lock = planLockDate(goal, pro);
-    out.goals.push({ goal: await toGoalSummary(goal, today), items: items.map((i) => toView(i, title(i), lock)), nextMock: next?.date ?? null });
+    out.goals.push({ goal: await toGoalSummary(goal, today, true), items: items.map((i) => toView(i, title(i), null)), nextMock: next?.date ?? null, locked: false });
   }
   return out;
 }
