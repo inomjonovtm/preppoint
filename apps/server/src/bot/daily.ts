@@ -6,7 +6,7 @@ import { LETTERS, encodeCb } from '../services/botQuiz';
 import { truncateHtml } from './html';
 import { escapeHtml, needsRender, parseRich, richToHtml } from './rich';
 import { HTML, MAX_CAPTION, MAX_TEXT, cardSpec, optionsOf, promptView, sendCard, sendPrompt, type Api } from './send';
-import { addAppButton, t } from './ui';
+import { addAppButton, addHomeButton, t } from './ui';
 
 /**
  * Kanaldagi «Kunlik savol» — Telegram tomoni.
@@ -40,7 +40,8 @@ export async function handleDailyAnswer(ctx: Context, user: User, postId: string
   const post = await prisma.dailyPost.findUnique({ where: { id: postId }, select: { questionId: true, date: true } });
   const q = post ? await prisma.question.findUnique({ where: { id: post.questionId }, select: { type: true, options: true, correct: true, explanation: true } }) : null;
   const kb = new InlineKeyboard().text(t('btn_daily_more'), encodeCb({ op: 'tm' })).row();
-  addAppButton(kb, t('btn_open'), '/');
+  addAppButton(kb, t('btn_open'), '/').row();
+  addHomeButton(kb);
   const opts = q ? optionsOf(q) : [];
   if (!q || q.type !== 'single' || LETTERS.indexOf(letter) >= opts.length) {
     await ctx.reply(t('daily_not_found'), { ...HTML, reply_markup: kb });

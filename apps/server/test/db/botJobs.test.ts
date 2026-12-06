@@ -28,7 +28,7 @@ vi.mock('../../src/services/review', async (orig) => {
 });
 
 import { getBot } from '../../src/bot/bot';
-import { sendWeeklyReports, weeklyTick } from '../../src/services/weekly';
+import { sendWeeklyReports, weeklyStats, weeklyText, weeklyTick } from '../../src/services/weekly';
 import { dailyTick, pickDailyQuestion } from '../../src/services/daily';
 
 type Call = { method: string; payload: Record<string, any> };
@@ -84,12 +84,12 @@ const SUNDAY_18 = new Date('2026-12-06T13:05:00Z');
 const MONDAY_18 = new Date('2026-12-07T13:05:00Z');
 const day = (offsetDays: number, base = SUNDAY_18) => new Date(base.getTime() - offsetDays * 86400_000);
 
-async function finished(userId: string, testId: string, at: Date, correct: number, total: number, topics: { title: string; correct: number; total: number }[]) {
+async function finished(userId: string, testId: string, at: Date, correct: number, total: number, topics: { title: string; correct: number; total: number }[], kind = 'practice') {
   return prisma.attempt.create({
     data: {
       userId,
       testId,
-      kind: 'practice',
+      kind,
       status: 'submitted',
       startedAt: new Date(at.getTime() - 600_000),
       deadlineAt: new Date(at.getTime() + 600_000),
@@ -125,6 +125,31 @@ describe('haftalik hisobot', () => {
     const kb = kbOf(sent[0]);
     expect(kb.some((b) => b.callback_data === 'rv')).toBe(true);
     expect(kb.some((b) => b.web_app || b.url)).toBe(true);
+  });
+
+  it("tekin: daraja testi (natijasi Pro'da) testlar soniga kiradi, lekin o'rtacha, o'zgarish va zaif mavzu undan olinmaydi; Pro — oladi", async () => {
+    const t = await anyTest();
+    const seed = async (pro: boolean) => {
+      const { user } = await makeUser({ pro });
+      await finished(user.id, t.id, day(9), 9, 10, [{ title: 'Kasrlar', correct: 1, total: 4 }], 'diagnostic');
+      await finished(user.id, t.id, day(2), 2, 10, [{ title: 'Geometriya', correct: 0, total: 5 }], 'diagnostic');
+      await finished(user.id, t.id, day(1), 8, 10, [{ title: 'Tenglamalar', correct: 3, total: 4 }]);
+      return user;
+    };
+    const free = await weeklyStats((await seed(false)).id, SUNDAY_18);
+    expect(free.tests).toBe(2);
+    expect(free.avg).toBe(80);
+    expect(free.prevAvg).toBeNull();
+    expect(free.weakest?.title).toBe('Tenglamalar');
+    const freeText = weeklyText(free);
+    expect(freeText).not.toContain('Geometriya');
+    expect(freeText).not.toContain("o'tgan haftaga");
+
+    const pro = await weeklyStats((await seed(true)).id, SUNDAY_18);
+    expect(pro.tests).toBe(2);
+    expect(pro.avg).toBe(50);
+    expect(pro.prevAvg).toBe(90);
+    expect(pro.weakest?.title).toBe('Geometriya');
   });
 
   it("bir hafta — bir marta (idempotent); dushanba va o'chiq sozlamada yuborilmaydi", async () => {

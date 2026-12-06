@@ -279,7 +279,8 @@ describe('botda test yechish', () => {
   });
 
   it("bugungi reja: mashqda «Botda yechish», reja elementi bajarildi deb belgilanadi", async () => {
-    const { user } = await makeUser();
+    // shaxsiy reja — Pro (2026-12-06)
+    const { user } = await makeUser({ pro: true });
     const tg = Number(user.telegramId);
     const test = await botTest();
     const goal = await prisma.goal.create({ data: { userId: user.id, examCode: 'sat', target: 1400, examDate: '2099-01-01', minutesPerDay: 40, studyDays: [1, 2, 3, 4, 5, 6, 7], reminderAt: '19:00', baseline: { type: 'beginner' } } });
@@ -305,7 +306,7 @@ describe('botda test yechish', () => {
     await prisma.test.update({ where: { id: test.id }, data: { pro: true } });
     await bot.handleUpdate(cbq(tg, `ts:${test.id}`));
     expect(await prisma.attempt.count({ where: { userId: user.id } })).toBe(0);
-    expect(texts().at(-1)).toContain('Marra Pro uchun');
+    expect(texts().at(-1)).toContain('PrepPoint Pro uchun');
   });
   it('kutilmagan xato — foydalanuvchi javobsiz qolmaydi (tugma: ogohlantirish, xabar: matn)', async () => {
     const { user } = await makeUser();

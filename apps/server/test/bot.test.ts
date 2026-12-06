@@ -79,6 +79,7 @@ vi.mock('../src/services/subscription', async (orig) => ({
 }));
 
 import { getBot } from '../src/bot/bot';
+import { menuItemOf, stripEmoji } from '../src/bot/ui';
 
 type Call = { method: string; payload: Record<string, unknown> };
 let bot: Bot;
@@ -126,7 +127,7 @@ describe("/start va telefon raqami", () => {
     expect(u.botStep).toBe('phone');
     const kb = of('sendMessage').map((c) => c.payload.reply_markup as { keyboard?: { text: string; request_contact?: boolean }[][] }).find((r) => r?.keyboard);
     expect(kb?.keyboard?.flat().some((b) => b.request_contact === true)).toBe(true);
-    expect(sentTexts().some((t) => t.includes('Marra'))).toBe(true);
+    expect(sentTexts().some((t) => t.includes('PrepPoint'))).toBe(true);
   });
 
   it("boshqa odamning kontakti saqlanmaydi", async () => {
@@ -148,10 +149,10 @@ describe("/start va telefon raqami", () => {
   it("telefon majburiy bo'lsa havola (?start=pro) raqamdan keyin ochiladi, yo'qolmaydi", async () => {
     h.flags['bot.requirePhone'] = true;
     await bot.handleUpdate(msg('/start pro'));
-    expect(sentTexts().some((t) => t.includes('Marra Pro</b>'))).toBe(false);
+    expect(sentTexts().some((t) => t.includes('PrepPoint Pro</b>'))).toBe(false);
     expect(h.users[0].botStep).toBe('phone');
     await bot.handleUpdate(contact('+998901234567', 42));
-    expect(sentTexts().at(-1)).toContain('Marra Pro</b>');
+    expect(sentTexts().at(-1)).toContain('PrepPoint Pro</b>');
   });
 
   it("«Keyinroq» — bosqich «later», ilova baribir ochiladi", async () => {
@@ -170,7 +171,7 @@ describe("/start va telefon raqami", () => {
     // raqam so'ralmaydi (kontakt tugmasi yo'q), lekin menyu (Test ishlash, Takrorlash…) tiklanadi —
     // klaviaturani yopib qo'ygan yoki boshqa qurilmadan kirgan foydalanuvchi bo'limlarni yo'qotmasin
     expect(kbs.flatMap((r) => r.keyboard!.flat()).some((b) => b.request_contact)).toBe(false);
-    expect(kbs.flatMap((r) => r.keyboard!.flat()).map((b) => b.text)).toContain('Takrorlash');
+    expect(kbs.flatMap((r) => r.keyboard!.flat()).map((b) => b.text)).toEqual(['📚 Test ishlash', '🔁 Takrorlash', '📅 Bugungi reja', '📊 Natijalar', '💎 Pro', "📞 Bog'lanish", '❓ Yordam']);
     expect(sentTexts().at(-1)).toContain('Xush kelibsiz');
   });
 
@@ -230,5 +231,32 @@ describe('mustahkamlik', () => {
     const n = of('sendMessage').length;
     await bot.handleUpdate(u);
     expect(of('sendMessage').length).toBe(n);
+  });
+});
+
+describe('pastki menyu yozuvlari', () => {
+  it("yangi (emoji'li) va eski (emoji'siz) yozuvlar bir bo'limga olib boradi", () => {
+    expect(menuItemOf('📚 Test ishlash')).toBe('test');
+    expect(menuItemOf('Test ishlash')).toBe('test');
+    expect(menuItemOf('🔁 Takrorlash')).toBe('review');
+    expect(menuItemOf('Takrorlash (3)')).toBe('review');
+    expect(menuItemOf('🔁 Takrorlash (12)')).toBe('review');
+    expect(menuItemOf('Bugungi reja')).toBe('plan');
+    expect(menuItemOf('📊 Natijalar')).toBe('results');
+    expect(menuItemOf('Yordam')).toBe('help');
+    expect(menuItemOf('💎 Pro')).toBe('pro');
+    expect(menuItemOf("📞 Bog'lanish")).toBe('support');
+    expect(menuItemOf('12')).toBeNull();
+    expect(menuItemOf('Testni ishlash')).toBeNull();
+    expect(stripEmoji('❤️‍🔥 Salom')).toBe('Salom');
+  });
+
+  it("/paysupport — «To'lov» mavzusidagi yozish rejimi (bekor qilish va menyu tugmalari)", async () => {
+    await bot.handleUpdate(msg('/start'));
+    calls.length = 0;
+    await bot.handleUpdate(msg('/paysupport'));
+    expect(sentTexts().at(-1)).toContain("To'lov bo'yicha murojaat");
+    const kb = of('sendMessage').at(-1)!.payload.reply_markup as { inline_keyboard: { callback_data?: string }[][] };
+    expect(kb.inline_keyboard.flat().map((b) => b.callback_data)).toEqual(['sx', 'mn']);
   });
 });

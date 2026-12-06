@@ -8,6 +8,7 @@ import { GRACE_MS, getAttempt, onAttemptSubmitted, saveAnswers, startAttempt, su
 import { testScope, todayView } from '../services/plans';
 import { subjectTitleOf } from '../services/goalSummary';
 import { isProUser } from '../services/subscription';
+import { resultLocked } from '../services/access';
 import {
   LETTERS,
   PAGE_SIZE,
@@ -66,9 +67,10 @@ import {
   type Toast,
 } from './send';
 import { clearReviewState, reviewDue } from './reviewState';
-import { onReviewCallback, showReviewStart } from './review';
+import { onReviewCallback, reviewAwaitsText, showReviewStart } from './review';
+import { clearSupportMode, onSupportCallback } from './support';
 import { handleDailyAnswer } from './daily';
-import { addAppButton, clip, openAppKeyboard, shortDate, t, userOf } from './ui';
+import { addAppButton, addHomeButton, clip, sendMainMenu, shortDate, t, userOf } from './ui';
 
 /**
  * Botda test yechish («Xabar + tugmalar»): har savol — alohida xabar, javoblar inline tugmalarda.
@@ -91,7 +93,8 @@ const submittingFromBot = new Set<string>();
 const testMinutes = (test: FullTest) => (test.sections.length > 0 && test.sections.every((s) => s.minutes) ? test.sections.reduce((s, x) => s + (x.minutes ?? 0), 0) : test.minutes);
 const kindLabel = (kind: string) => t(kind === 'diagnostic' ? 'kind_diagnostic' : kind === 'mock' ? 'kind_mock' : 'kind_practice');
 const expired = (deadlineAt: Date, now = Date.now()) => deadlineAt.getTime() + GRACE_MS < now;
-const moreKb = () => new InlineKeyboard().text(t('btn_more'), encodeCb({ op: 'tm' }));
+/** «📚 Yana test» va «🏠 Menyu» — yakuniy xabarlar ostida. */
+const moreKb = () => addHomeButton(new InlineKeyboard().text(t('btn_more'), encodeCb({ op: 'tm' })));
 
 /** «Takrorlash (N)» tugmasi — faqat bugun takrorlanadigan savol bo'lsa. */
 export function addReviewButton(kb: InlineKeyboard, due: number): InlineKeyboard {
@@ -180,7 +183,20 @@ function scoreText(view: ResultView): string {
   return view.score.display;
 }
 
+/**
+ * Qulf natija (tekin foydalanuvchining daraja testi, `view.locked`): ball va tahlil ko'rsatilmaydi — faqat «Test
+ * yakunlandi», Pro taklifi. `score` bo'sh bo'lishi mumkin — unga tegilmaydi.
+ */
+async function sendLockedResult(api: Api, chat: Chat, view: ResultView, opts: { timedOut?: boolean }): Promise<void> {
+  const kb = addAppButton(new InlineKeyboard(), t('btn_premium'), '/pro', 'pro').row();
+  kb.text(t('btn_more'), encodeCb({ op: 'tm' }));
+  addHomeButton(kb);
+  const head = opts.timedOut ? `<i>${t('quiz_time_up')}</i>\n\n` : '';
+  await api.sendMessage(chat, truncateHtml(`${head}${t('quiz_locked', { title: escapeHtml(view.title) })}`, MAX_TEXT), { ...HTML, reply_markup: kb });
+}
+
 export async function sendResult(api: Api, chat: Chat, view: ResultView, opts: { timedOut?: boolean; userId?: string } = {}): Promise<void> {
+  if (view.locked) return sendLockedResult(api, chat, view, opts);
   const [a, due] = await Promise.all([
     prisma.attempt.findUnique({ where: { id: view.attemptId }, select: { startedAt: true, submittedAt: true, deadlineAt: true } }),
     opts.userId ? reviewDue(opts.userId) : Promise.resolve(0),
@@ -202,6 +218,7 @@ export async function sendResult(api: Api, chat: Chat, view: ResultView, opts: {
   if (due > 0) addReviewButton(kb, due).row();
   addAppButton(kb, t('btn_open_result'), `/result/${view.attemptId}`, `result_${view.attemptId}`).row();
   kb.text(t('btn_more'), encodeCb({ op: 'tm' }));
+  addHomeButton(kb);
   await api.sendMessage(chat, truncateHtml(lines.join('\n'), MAX_TEXT), { ...HTML, reply_markup: kb });
 }
 
@@ -228,7 +245,7 @@ async function finishAndDeliver(api: Api, chat: Chat, user: User, att: string, o
 
 /** Pro kerak bo'lganda — qisqa taklif va tugma. */
 export async function sendProPitch(api: Api, chat: Chat, key: 'quiz_pro_required' | 'quiz_plan_locked' | 'quiz_pro_explain' = 'quiz_pro_required'): Promise<void> {
-  const kb = addAppButton(new InlineKeyboard(), t('btn_premium'), '/pro', 'pro').row().text(t('btn_more'), encodeCb({ op: 'tm' }));
+  const kb = addHomeButton(addAppButton(new InlineKeyboard(), t('btn_premium'), '/pro', 'pro').row().text(t('btn_more'), encodeCb({ op: 'tm' })));
   await api.sendMessage(chat, key === 'quiz_pro_explain' ? `<b>${t('quiz_pro_explain')}</b>` : t(key), { ...HTML, reply_markup: kb });
 }
 
@@ -248,7 +265,9 @@ export function reviewContent(view: ResultView, page: number): Content | null {
   const wrong = view.questions.filter((q) => q.correct === false);
   if (!wrong.length || view.proLocked) return null;
   const p = Math.max(0, Math.min(page, wrong.length - 1));
-  const q = wrong[p];
+  const q0 = wrong[p];
+  // qulf natijada matn yo'q (bu yerga kelmaydi: proLocked) — baribir bo'sh satr bilan xavfsiz
+  const q = { ...q0, prompt: q0.prompt ?? '', options: q0.options ?? [] };
   const opts = isChoice(q.type) ? optionsOf(q) : [];
   const given = answerLabel(q.type, q.given) || t('quiz_review_none');
   const right = answerLabel(q.type, q.right);
@@ -357,14 +376,18 @@ export async function showTestMenu(ctx: Context, user: User): Promise<void> {
   goals.forEach((g, k) => kb.text(clip(titles[k]), encodeCb({ op: 'tg', id: g.id, p: 0 })).row());
   kb.text(t('btn_other_subjects'), encodeCb({ op: 'tx', id: 'all', p: 0 }));
   if (due > 0) addReviewButton(kb.row(), due);
-  await respond(ctx, t('quiz_pick_subject'), kb);
+  await respond(ctx, t('quiz_pick_subject'), addHomeButton(kb.row()));
 }
 
 async function showExams(ctx: Context, due = 0): Promise<void> {
+  // SAT · IELTS / Milliy sertifikat · CEFR Multilevel — EXAMS tartibida, ikkitadan
   const kb = new InlineKeyboard();
-  EXAMS.forEach((e, k) => (k ? kb.row() : kb).text(e.title, encodeCb({ op: 'tx', id: e.code, p: 0 })));
-  if (due > 0) addReviewButton(kb.row(), due);
-  await respond(ctx, t('quiz_pick_exam'), kb);
+  EXAMS.forEach((e, k) => {
+    kb.text(e.title, encodeCb({ op: 'tx', id: e.code, p: 0 }));
+    if (k % 2 === 1 || k === EXAMS.length - 1) kb.row();
+  });
+  if (due > 0) addReviewButton(kb, due).row();
+  await respond(ctx, t('quiz_pick_exam'), addHomeButton(kb));
 }
 
 async function showTests(ctx: Context, user: User, cb: Extract<Cb, { op: 'tg' | 'tx' | 'tb' }>, due = 0): Promise<void> {
@@ -386,7 +409,8 @@ async function showTests(ctx: Context, user: User, cb: Extract<Cb, { op: 'tg' | 
         if (k % 2 === 1 && k < subjects.length - 1) kb.row();
       });
       kb.row().text(t('btn_back'), encodeCb({ op: 'tx', id: 'all', p: 0 }));
-      return respond(ctx, `<b>${escapeHtml(exam.title)}</b>\n\n${t('quiz_pick_subject').split('\n').pop()}`, kb);
+      addHomeButton(kb);
+      return respond(ctx, t('quiz_pick_test', { subject: escapeHtml(exam.title) }).split('\n\n')[0] + `\n\n${t('quiz_pick_subject').split('\n').pop()}`, kb);
     }
     scope = { subject: { examCode: cb.id } };
     title = exam.title;
@@ -399,7 +423,7 @@ async function showTests(ctx: Context, user: User, cb: Extract<Cb, { op: 'tg' | 
   const { items, total } = await listBotTests(scope, cb.p);
   const kb = new InlineKeyboard();
   const pro = isProUser(user);
-  for (const it of items) kb.text(clip(`${it.pro && !pro ? 'Pro · ' : ''}${it.title} · ${it.questions} savol`, 56), encodeCb({ op: 'ti', id: it.id })).row();
+  for (const it of items) kb.text(clip(`${it.pro && !pro ? '💎 ' : ''}${it.title} · ${it.questions} savol`, 56), encodeCb({ op: 'ti', id: it.id })).row();
   const pages = Math.ceil(total / PAGE_SIZE);
   if (pages > 1) {
     if (cb.p > 0) kb.text(t('btn_prev'), encodeCb({ ...cb, p: cb.p - 1 }));
@@ -409,7 +433,7 @@ async function showTests(ctx: Context, user: User, cb: Extract<Cb, { op: 'tg' | 
   kb.text(t('btn_other_subjects'), encodeCb({ op: 'tx', id: 'all', p: 0 }));
   addAppButton(kb, t('btn_open_in_app'), '/tests');
   if (due > 0) addReviewButton(kb.row(), due);
-  await respond(ctx, t(total ? 'quiz_pick_test' : 'quiz_no_tests', { subject: escapeHtml(title) }), kb);
+  await respond(ctx, t(total ? 'quiz_pick_test' : 'quiz_no_tests', { subject: escapeHtml(title) }), addHomeButton(kb.row()));
 }
 
 async function showIntro(ctx: Context, testId: string, item?: string): Promise<void> {
@@ -417,10 +441,10 @@ async function showIntro(ctx: Context, testId: string, item?: string): Promise<v
   if (!test || test.status !== 'published') return respond(ctx, t('quiz_not_found'), moreKb());
   if (!isBotTest(test)) {
     const kb = addAppButton(new InlineKeyboard(), t('btn_open_in_app'), '/tests').row().text(t('btn_back'), encodeCb({ op: 'tm' }));
-    return respond(ctx, t('quiz_not_in_bot', { title: escapeHtml(test.title) }), kb);
+    return respond(ctx, t('quiz_not_in_bot', { title: escapeHtml(test.title) }), addHomeButton(kb));
   }
   const n = flatQuestions(test).length;
-  const kb = new InlineKeyboard().text(t('btn_start_test'), encodeCb({ op: 'ts', id: testId, item })).text(t('btn_back'), encodeCb({ op: 'tm' }));
+  const kb = addHomeButton(new InlineKeyboard().text(t('btn_start_test'), encodeCb({ op: 'ts', id: testId, item })).row().text(t('btn_back'), encodeCb({ op: 'tm' })));
   await respond(ctx, t('quiz_intro', { title: escapeHtml(test.title), kind: kindLabel(test.kind), count: n, minutes: testMinutes(test) }), kb);
 }
 
@@ -606,6 +630,23 @@ async function onQuizAction(ctx: Context, user: User, cb: Extract<Cb, { att: str
   }
 }
 
+/**
+ * Faol bot testi joriy savolga MATNLI javob kutyaptimi (short savol, javob berilmagan, muddat o'tmagan).
+ * «Bog'lanish» rejimidan ustun turadi (bot.ts ustuvorligi) — faqat shu holatda.
+ */
+export async function quizAwaitsText(user: Pick<User, 'telegramId'>): Promise<boolean> {
+  const st = await loadState(user.telegramId);
+  if (!st || st.phase !== 'q' || st.done.includes(st.idx)) return false;
+  if (st.dl && expired(new Date(st.dl))) return false;
+  const test = await cachedTest(st.test);
+  return (test ? flatQuestions(test)[st.idx] : undefined)?.type === 'short';
+}
+
+/** Test yoki takrorlash matnli javob kutyapti — keyingi matn o'sha javob. */
+export async function awaitsShortAnswer(user: Pick<User, 'telegramId'>): Promise<boolean> {
+  return (await quizAwaitsText(user)) || (await reviewAwaitsText(user));
+}
+
 /** Qisqa javob (matn). Joriy savol `short` bo'lsa — true (xabar ishlandi). */
 export async function handleQuizText(ctx: Context, user: User, text: string): Promise<boolean> {
   const st0 = await loadState(user.telegramId);
@@ -686,17 +727,20 @@ export async function showResults(ctx: Context, user: User): Promise<void> {
     select: { id: true, kind: true, submittedAt: true, startedAt: true, result: true, test: { select: { title: true } } },
   });
   if (!rows.length) {
-    const kb = new InlineKeyboard().text(t('btn_menu_test'), encodeCb({ op: 'tm' }));
+    const kb = addHomeButton(new InlineKeyboard().text(t('btn_menu_test'), encodeCb({ op: 'tm' })));
     return void (await ctx.reply(t('results_empty'), { ...HTML, reply_markup: kb }));
   }
   const kb = new InlineKeyboard();
+  const pro = isProUser(user);
   const lines = rows.map((r, k) => {
     const res = (r.result ?? {}) as { score?: { total?: number | null; display?: string } };
-    const score = r.kind === 'practice' && typeof res.score?.total === 'number' ? `${Math.round(res.score.total)}%` : res.score?.display ?? '—';
+    // daraja testi natijasi tekin foydalanuvchiga yopiq (services/access.ts — resultLocked)
+    const score = resultLocked(r.kind, pro) ? t('results_locked') : r.kind === 'practice' && typeof res.score?.total === 'number' ? `${Math.round(res.score.total)}%` : res.score?.display ?? '—';
     kb.text(clip(`${k + 1}. ${r.test.title}`, 40), encodeCb({ op: 'qr', att: r.id })).row();
     return t('results_item', { title: escapeHtml(r.test.title), score: escapeHtml(score), date: shortDate(r.submittedAt ?? r.startedAt) });
   });
-  addAppButton(kb, t('btn_stats'), '/stats').text(t('btn_menu_test'), encodeCb({ op: 'tm' }));
+  addAppButton(kb, t('btn_stats'), '/stats').text(t('btn_menu_test'), encodeCb({ op: 'tm' })).row();
+  addHomeButton(kb);
   await ctx.reply(`${t('results_head')}\n\n${lines.join('\n')}\n\n<i>${t('results_hint')}</i>`, { ...HTML, reply_markup: kb });
 }
 
@@ -704,17 +748,24 @@ export async function showResults(ctx: Context, user: User): Promise<void> {
 export async function showPlan(ctx: Context, user: User): Promise<void> {
   const [today, due] = await Promise.all([todayView(user.id), reviewDue(user.id)]);
   if (!today.goals.length) {
-    const kb = openAppKeyboard('/onboarding');
-    if (due > 0) addReviewButton(kb.row(), due);
-    return void (await ctx.reply(t('plan_no_goal'), { reply_markup: kb }));
+    const kb = addAppButton(new InlineKeyboard(), t('btn_choose_goal'), '/onboarding').row();
+    if (due > 0) addReviewButton(kb, due).row();
+    return void (await ctx.reply(t('plan_no_goal'), { reply_markup: addHomeButton(kb) }));
   }
   const items = today.goals.flatMap((g) => g.items.filter((i) => i.status === 'todo' && !i.locked).map((i) => ({ ...i, subject: g.goal.subjectTitle })));
   const kb = new InlineKeyboard();
+  // shaxsiy reja — Pro: tekin foydalanuvchida reja tuzilgan, lekin yopiq — «vazifa yo'q» emas, Pro taklifi
+  if (!items.length && today.goals.some((g) => g.locked)) {
+    addAppButton(kb, t('btn_premium'), '/pro', 'pro').row();
+    if (due > 0) addReviewButton(kb, due).row();
+    kb.text(t('btn_more'), encodeCb({ op: 'tm' }));
+    return void (await ctx.reply(t('quiz_plan_locked'), { ...HTML, reply_markup: addHomeButton(kb) }));
+  }
   if (!items.length) {
     if (due > 0) addReviewButton(kb, due).row();
     kb.text(t('btn_menu_test'), encodeCb({ op: 'tm' }));
-    addAppButton(kb, t('btn_open'), '/');
-    return void (await ctx.reply(t('plan_empty'), { reply_markup: kb }));
+    addAppButton(kb, t('btn_open'), '/').row();
+    return void (await ctx.reply(t('plan_empty'), { reply_markup: addHomeButton(kb) }));
   }
   // botda yechiladigan testlar — bitta so'rov bilan (har vazifa uchun butun testni o'qimaslik uchun)
   const ids = [...new Set(items.flatMap((i) => (i.testId && (i.kind === 'practice' || i.kind === 'diagnostic') ? [i.testId] : [])))];
@@ -727,6 +778,7 @@ export async function showPlan(ctx: Context, user: User): Promise<void> {
   }
   if (due > 0) addReviewButton(kb, due).row();
   addAppButton(kb, t('btn_open'), '/');
+  addHomeButton(kb);
   const list = items.map((i) => t('plan_item', { title: escapeHtml(`${i.subject}: ${i.title}`), minutes: i.minutes })).join('\n');
   await ctx.reply(truncateHtml(`${t('plan_head')}\n\n${list}${inBot ? `\n\n<i>${t('plan_bot_hint')}</i>` : ''}`, MAX_TEXT), { ...HTML, reply_markup: kb });
 }
@@ -766,6 +818,8 @@ export async function handleStartPayload(ctx: Context, user: User, payload: stri
 
 // ── Ro'yxatdan o'tkazish ──
 
+const SUPPORT_OPS = new Set<Cb['op']>(['sh', 'st', 'sl', 'sx', 'sr', 'sc']);
+
 export function setupQuiz(b: Bot): void {
   const priv = b.chatType('private');
 
@@ -776,7 +830,19 @@ export function setupQuiz(b: Bot): void {
     try {
       const user = await userOf(ctx.from);
       if (user.isBanned) return void (await toast(t('banned'), true));
+      // bog'lanishdan boshqa tugma — foydalanuvchi boshqa bo'limga o'tdi: yozish rejimi o'chadi
+      if (!SUPPORT_OPS.has(cb.op)) await clearSupportMode(user.telegramId);
       switch (cb.op) {
+        case 'mn':
+          await toast();
+          return await sendMainMenu(ctx);
+        case 'sh':
+        case 'st':
+        case 'sl':
+        case 'sx':
+        case 'sr':
+        case 'sc':
+          return await onSupportCallback(ctx, user, cb, toast, () => awaitsShortAnswer(user));
         case 'tm':
           await toast();
           return await showTestMenu(ctx, user);

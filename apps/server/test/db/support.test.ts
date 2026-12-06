@@ -75,20 +75,19 @@ describe('murojaatlar: xizmat', () => {
     expect(threads[0].messages.map((m) => m.author)).toEqual(['user', 'admin', 'user']);
   });
 
-  it("javob bot orqali yetkaziladi: sarlavha, HTML ekranlangan matn, ilovaga tugma", async () => {
+  it("javob bot orqali yetkaziladi: sarlavha, HTML ekranlangan matn, «Javob yozish» va «Murojaatni yopish» tugmalari", async () => {
     await updateSettings({ 'bot.username': 'marra_test_bot', 'bot.token': FAKE_TOKEN });
     const { user } = await makeUser();
     const { ticketId } = await supportWrite(user.id, 'Savol');
     await supportReply(ticketId, 'Narx <b>29 000</b> & bepul', 'admin-1');
     expect(sendMessage).toHaveBeenCalledTimes(1);
-    const [chatId, text, opts] = sendMessage.mock.calls[0] as [string, string, { parse_mode: string; reply_markup: { inline_keyboard: { text: string; url: string }[][] } }];
+    const [chatId, text, opts] = sendMessage.mock.calls[0] as [string, string, { parse_mode: string; reply_markup: { inline_keyboard: { text: string; callback_data?: string }[][] } }];
     expect(chatId).toBe(user.telegramId.toString());
-    expect(text).toContain('Admin javobi');
+    expect(text).toContain('jamoasi javobi');
     expect(text).toContain('Narx &lt;b&gt;29 000&lt;/b&gt; &amp; bepul');
     expect(opts.parse_mode).toBe('HTML');
-    const btn = opts.reply_markup.inline_keyboard[0][0];
-    expect(btn.url).toContain('marra_test_bot');
-    expect(btn.url).toContain('support');
+    // bot/support.ts formatSupportReply — admin panel va guruhdagi «Reply» javobi bir xil ko'rinishda
+    expect(opts.reply_markup.inline_keyboard.flat().map((b) => b.callback_data)).toEqual([`sr:${ticketId}`, `sc:${ticketId}`]);
     const msg = await prisma.supportMessage.findFirstOrThrow({ where: { ticketId, author: 'admin' } });
     expect(msg.adminId).toBe('admin-1');
   });

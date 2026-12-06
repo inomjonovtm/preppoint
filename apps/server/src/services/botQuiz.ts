@@ -128,6 +128,10 @@ export const flatQuestions = (t: FullTest): FlatQuestion[] => t.sections.flatMap
  *  rv                    keyingi savol / boshlash            rx                    takrorlashni to'xtatish
  *  ra:<karta>:<k>        javob (single/tfng/ynng)            rm:<karta>:<k>        multi — belgilash   rc:<karta>  multi — tasdiqlash
  *  rp:<savol>            «Savolda xato bor» — sabablar       rr:<savol>:<k>        sabab tanlandi      rq          bekor qilish
+ * Umumiy va «Bog'lanish» (bot/support.ts):
+ *  mn                    asosiy menyu («🏠 Menyu»)            sh                    bog'lanish bosh ekrani
+ *  st:<k>                murojaat mavzusi (k — tartib)       sl                    mening murojaatlarim
+ *  sx                    yozishni tugatish / bekor qilish    sr:<murojaat>         javob yozish        sc:<murojaat>  yopish
  */
 export type Cb =
   | { op: 'qa' | 'qm'; att: string; i: number; k: number }
@@ -139,7 +143,11 @@ export type Cb =
   | { op: 'ti' | 'ts'; id: string; item?: string }
   | { op: 'rv' | 'rx' | 'rq' }
   | { op: 'ra' | 'rm' | 'rr'; id: string; k: number }
-  | { op: 'rc' | 'rp'; id: string };
+  | { op: 'rc' | 'rp'; id: string }
+  | { op: 'mn' }
+  | { op: 'sh' | 'sl' | 'sx' }
+  | { op: 'st'; k: number }
+  | { op: 'sr' | 'sc'; id: string };
 
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
 const NUM = /^\d{1,4}$/;
@@ -168,7 +176,18 @@ export function encodeCb(c: Cb): string {
     case 'rv':
     case 'rx':
     case 'rq':
+    case 'mn':
+    case 'sh':
+    case 'sl':
+    case 'sx':
       parts = [c.op];
+      break;
+    case 'st':
+      parts = [c.op, c.k];
+      break;
+    case 'sr':
+    case 'sc':
+      parts = [c.op, c.id];
       break;
     case 'ra':
     case 'rm':
@@ -224,7 +243,18 @@ export function decodeCb(data: string | undefined): Cb | null {
     case 'rv':
     case 'rx':
     case 'rq':
+    case 'mn':
+    case 'sh':
+    case 'sl':
+    case 'sx':
       return a.length === 0 ? { op } : null;
+    case 'st': {
+      const k = num(0);
+      return k !== null && a.length === 1 ? { op, k } : null;
+    }
+    case 'sr':
+    case 'sc':
+      return id(0) && a.length === 1 ? { op, id: a[0] } : null;
     case 'ra':
     case 'rm':
     case 'rr': {

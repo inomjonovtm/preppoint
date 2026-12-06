@@ -6,18 +6,19 @@ import { log } from '../lib/log';
 import { redis } from '../redis';
 import { botToken, loadSettings, settings } from '../services/settings';
 import { BotBlockedError, setNotificationSender } from '../services/notifications';
-import { botText, loadBotContent } from '../services/botContent';
+import { loadBotContent } from '../services/botContent';
 import { track } from '../services/events';
 import { enabledProviders, planUzs } from '../services/payments';
 import { planStars } from '../services/subscription';
 import { encodeCb } from '../services/botQuiz';
 import { warmMath } from '../services/mathImage';
-import { appLink, escapeName, isGone, normalizePhone, retryOn429, siteUrl } from './common';
+import { appLink, escapeName, isGone, menuButtonUpdate, normalizePhone, retryOn429, siteUrl } from './common';
 import { setPaymentBot, setupPaymentHandlers } from './payments';
-import { handleQuizText, handleStartPayload, registerQuizHooks, setupQuiz, showPlan, showResults, showTestMenu } from './quiz';
+import { awaitsShortAnswer, handleQuizText, handleStartPayload, registerQuizHooks, setupQuiz, showPlan, showResults, showTestMenu } from './quiz';
 import { handleReviewText, showReviewStart } from './review';
 import { REF_PAYLOAD, attachFromStart, showReferral } from './referral';
-import { addAppButton, menuItemOf, menuKeyboard, openAppKeyboard, t, upsertFromChat, upsertFromChatEx } from './ui';
+import { clearSupportMode, handleSupportMessage, setupSupportGroup, showSupportHome, startSupportTopic, supportModeActive } from './support';
+import { addAppButton, addHomeButton, isLabel, menuItemOf, menuKeyboard, openAppKeyboard, t, upsertFromChat, upsertFromChatEx } from './ui';
 
 export { appLink } from './common';
 export { openAppKeyboard } from './ui';
@@ -28,7 +29,9 @@ export { createStarsInvoice, refundStars, setStarSubscriptionCanceled, stopStars
  *  /start — salom, telefon raqami (faqat o'z kontakti, «Keyinroq» mumkin), pastki menyu;
  *    ?start=test_<id> | result_<id> | dq_<post>_<harf> | ref_<kod> | tests | plan | results | review | pro;
  *  /test — botda test yechish (bot/quiz.ts); /takrorlash — xatolar daftari (bot/review.ts); /reja — bugungi reja;
- *  /natijalar — so'nggi natijalar; /taklif — taklif havolasi (bot/referral.ts); /pro — obuna; /yordam; /paysupport.
+ *  /natijalar — so'nggi natijalar; /taklif — taklif havolasi (bot/referral.ts); /pro — obuna; /yordam;
+ *  /boglanish — Marra jamoasiga yozish (bot/support.ts); /paysupport — o'sha oqim, «To'lov» mavzusi (Stars talabi).
+ *  Murojaatlar guruhi (bot.supportChatId) — admin «Reply» bilan javob beradi (bot/support.ts).
  *  To'lov: pre_checkout_query, successful_payment, refunded_payment — bot/payments.ts (o'zgarishsiz).
  * Productionda webhook rejimida (secret_token tekshiriladi), devda polling.
  * Bot API: 429 — `retry_after` qisqa bo'lsa kutib qayta yuboriladi (common.retryOn429); 403 — foydalanuvchi
@@ -157,14 +160,18 @@ function phoneKeyboard() {
   return new Keyboard().requestContact(t('btn_send_phone')).row().text(t('btn_later')).resized().oneTime();
 }
 
-/** Ro'yxatdan o'tgach: ilovani ochish va botda test yechish. */
+/** Ro'yxatdan o'tgach (3 qadam): yo'nalishni tanlash (ilova) va bepul daraja testi (botda). */
 function nextStepsKeyboard(): InlineKeyboard {
-  return addAppButton(new InlineKeyboard(), t('btn_open'), '/').text(t('btn_menu_test'), encodeCb({ op: 'tm' }));
+  return addAppButton(new InlineKeyboard(), t('btn_choose_goal'), '/onboarding').row().text(t('btn_menu_test'), encodeCb({ op: 'tm' }));
 }
 
+const supportUsername = () => settings.str('app.supportUsername') || config.SUPPORT_USERNAME;
+
 async function sendHelp(ctx: { reply: (text: string, other?: object) => Promise<unknown> }) {
-  const u = settings.str('app.supportUsername') || config.SUPPORT_USERNAME;
-  await ctx.reply(`${t('help')}\n\n${u ? t('support', { username: escapeName(u) }) : t('support_none')}`, { parse_mode: 'HTML', reply_markup: openAppKeyboard() });
+  const u = supportUsername();
+  const kb = new InlineKeyboard().text(t('btn_menu_support'), encodeCb({ op: 'sh' }));
+  addAppButton(kb, t('btn_open'), '/').row();
+  await ctx.reply(`${t('help')}\n\n${u ? t('support', { username: escapeName(u) }) : t('support_none')}`, { parse_mode: 'HTML', reply_markup: addHomeButton(kb) });
 }
 
 async function sendPro(ctx: { reply: (text: string, other?: object) => Promise<unknown> }) {
@@ -173,7 +180,7 @@ async function sendPro(ctx: { reply: (text: string, other?: object) => Promise<u
   const local = enabledProviders().some((p) => p !== 'stars');
   const monthly = local ? uzs(planUzs('monthly')) : `${planStars('monthly')} Stars`;
   const yearly = local ? uzs(planUzs('yearly')) : `${planStars('yearly')} Stars`;
-  await ctx.reply(t('premium_info', { monthly, yearly }), { parse_mode: 'HTML', reply_markup: openAppKeyboard('/pro', 'btn_premium', 'pro') });
+  await ctx.reply(t('premium_info', { monthly, yearly }), { parse_mode: 'HTML', reply_markup: addHomeButton(openAppKeyboard('/pro', 'btn_premium', 'pro').row()) });
 }
 
 function setupHandlers(b: Bot) {
@@ -219,6 +226,7 @@ function setupHandlers(b: Bot) {
   });
 
   setupQuiz(b);
+  setupSupportGroup(b);
 
   const priv = b.chatType('private');
 
@@ -228,6 +236,7 @@ function setupHandlers(b: Bot) {
   priv.command('start', async (ctx) => {
     const { user, created } = await upsertFromChatEx(ctx.from);
     if (user.isBanned) return void (await banned(ctx));
+    await clearSupportMode(user.telegramId);
     let payload = (ctx.match ?? '').trim();
     // taklif havolasi: faqat yangi foydalanuvchi bog'lanadi, so'ng oddiy start (telefon so'rash ham)
     const ref = REF_PAYLOAD.exec(payload);
@@ -274,11 +283,12 @@ function setupHandlers(b: Bot) {
     await ctx.reply(t('next_steps'), { reply_markup: nextStepsKeyboard() });
   });
 
-  /** Buyruq: foydalanuvchi (bloklangan bo'lsa — rad). */
+  /** Buyruq: foydalanuvchi (bloklangan bo'lsa — rad). Boshqa bo'limga o'tildi — «Bog'lanish» yozish rejimi o'chadi. */
   const userCommand = (name: string | string[], run: (ctx: Context, user: User) => Promise<unknown>) =>
     priv.command(name, async (ctx) => {
       const user = await upsertFromChat(ctx.from);
       if (user.isBanned) return void (await banned(ctx));
+      await clearSupportMode(user.telegramId);
       await run(ctx, user);
     });
 
@@ -288,20 +298,27 @@ function setupHandlers(b: Bot) {
   userCommand('natijalar', (ctx, user) => showResults(ctx, user));
   userCommand('taklif', (ctx, user) => showReferral(ctx, user));
   userCommand('pro', (ctx) => sendPro(ctx));
-
-  priv.command(['yordam', 'help'], (ctx) => sendHelp(ctx));
-
-  priv.command('paysupport', async (ctx) => {
-    const u = settings.str('app.supportUsername') || config.SUPPORT_USERNAME;
-    await ctx.reply(u ? t('paysupport', { username: u }) : t('paysupport_none'));
+  userCommand(['yordam', 'help'], (ctx) => sendHelp(ctx));
+  userCommand('boglanish', (ctx, user) => showSupportHome(ctx, user));
+  // Telegram Stars talabi: /paysupport bo'lishi shart — «Bog'lanish» oqimi, «To'lov» mavzusi bilan
+  userCommand('paysupport', async (ctx, user) => {
+    const u = supportUsername();
+    await startSupportTopic(ctx, user, 'payment', { intro: u ? t('paysupport', { username: escapeName(u) }) : t('paysupport_none'), awaitsAnswer: await awaitsShortAnswer(user) });
   });
 
+  /**
+   * Matn — ustuvorlik (bot/support.ts ham qarang):
+   *  1) buyruq va pastki menyu tugmasi (yangi emoji'li yoki eski yozuv) — o'z bo'limi, «Bog'lanish» rejimi o'chadi;
+   *  2) bot testi / takrorlash joriy savolga matnli javob kutyapti — matn o'sha javob;
+   *  3) «Bog'lanish» rejimi yoqilgan — matn murojaatga;
+   *  4) test (tugmali savol — «tugmalar orqali»), takrorlash; aks holda «menyudan tanlang».
+   */
   priv.on('message:text', async (ctx) => {
     const text = ctx.message.text;
     if (text.startsWith('/')) return void (await ctx.reply(t('unknown_text'), { reply_markup: menuKeyboard() }));
     const user = await upsertFromChat(ctx.from);
     if (user.isBanned) return void (await banned(ctx));
-    if (text === botText('uz', 'btn_later')) {
+    if (isLabel(text, 'btn_later')) {
       if (settings.bool('bot.requirePhone')) return void (await ctx.reply(t('ask_phone_required'), { parse_mode: 'HTML', reply_markup: phoneKeyboard() }));
       await prisma.user.update({ where: { id: user.id }, data: { botStep: 'later' } });
       await ctx.reply(t('phone_later'), { reply_markup: menuKeyboard() });
@@ -309,11 +326,21 @@ function setupHandlers(b: Bot) {
       return;
     }
     const item = menuItemOf(text);
-    if (item === 'test') return showTestMenu(ctx, user);
-    if (item === 'review') return showReviewStart(ctx, user);
-    if (item === 'plan') return showPlan(ctx, user);
-    if (item === 'results') return showResults(ctx, user);
-    if (item === 'help') return sendHelp(ctx);
+    if (item) {
+      await clearSupportMode(user.telegramId);
+      if (item === 'test') return showTestMenu(ctx, user);
+      if (item === 'review') return showReviewStart(ctx, user);
+      if (item === 'plan') return showPlan(ctx, user);
+      if (item === 'results') return showResults(ctx, user);
+      if (item === 'pro') return sendPro(ctx);
+      if (item === 'support') return showSupportHome(ctx, user);
+      return sendHelp(ctx);
+    }
+    if (await awaitsShortAnswer(user)) {
+      if (await handleQuizText(ctx, user, text)) return;
+      if (await handleReviewText(ctx, user, text)) return;
+    }
+    if (await handleSupportMessage(ctx, user, { text })) return;
     if (await handleQuizText(ctx, user, text)) return;
     if (await handleReviewText(ctx, user, text)) return;
     // telefon majburiy, raqam hali yo'q — menyu emas, raqam so'rash tugmasi
@@ -321,9 +348,21 @@ function setupHandlers(b: Bot) {
     await ctx.reply(t('unknown_text'), { reply_markup: menuKeyboard() });
   });
 
+  // «Bog'lanish» rejimida rasm (izohi bilan) — murojaatga
+  priv.on('message:photo', async (ctx, next) => {
+    const user = await upsertFromChat(ctx.from);
+    if (user.isBanned) return void (await banned(ctx));
+    if (await handleSupportMessage(ctx, user, { text: ctx.message.caption ?? '', photo: ctx.message.photo })) return;
+    return next();
+  });
+
   // Boshqa xabar turlari (rasm, ovoz, stiker…) — javobsiz qolmasin
   priv.on('message', async (ctx, next) => {
     if (ctx.message.successful_payment || ctx.message.refunded_payment) return next();
+    if (ctx.from && !ctx.message.contact) {
+      const user = await prisma.user.findUnique({ where: { telegramId: BigInt(ctx.from.id) }, select: { telegramId: true } });
+      if (user && (await supportModeActive(user.telegramId))) return void (await ctx.reply(t('support_unsupported')));
+    }
     await ctx.reply(t('unknown_text'), { reply_markup: menuKeyboard() });
   });
 
@@ -348,7 +387,7 @@ async function popPayload(tg: number): Promise<string | null> {
   }
 }
 
-const COMMANDS = ['start', 'test', 'takrorlash', 'reja', 'natijalar', 'taklif', 'pro', 'yordam', 'paysupport'] as const;
+const COMMANDS = ['start', 'test', 'takrorlash', 'reja', 'natijalar', 'taklif', 'pro', 'boglanish', 'yordam', 'paysupport'] as const;
 
 /**
  * Webhook, buyruqlar menyusi, Mini App menyu tugmasi va bot profili (scripts/setup-bot.ts; idempotent).
@@ -369,8 +408,10 @@ export async function configureBot(webhookUrlValue: string | null, opts: { force
   const site = siteUrl();
   if (site) {
     const cur = await b.api.getChatMenuButton().catch(() => null);
-    if (opts.force || !cur || cur.type !== 'web_app') {
-      await b.api.setChatMenuButton({ menu_button: { type: 'web_app', text: t('menu_button').slice(0, 20), web_app: { url: site } } });
+    // domen almashganda (PUBLIC_URL yangi) tugma eski manzilda qolmasin — egasining matni saqlanadi
+    const next = menuButtonUpdate(cur as Parameters<typeof menuButtonUpdate>[0], site, t('menu_button'), opts.force);
+    if (next) {
+      await b.api.setChatMenuButton({ menu_button: next });
       done.push('menu_button');
     }
   }

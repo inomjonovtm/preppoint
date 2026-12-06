@@ -31,6 +31,14 @@ describe('callback_data', () => {
     { op: 'rc', id: CUID },
     { op: 'rp', id: CUID },
     { op: 'rr', id: CUID, k: 3 },
+    // menyu va bog'lanish
+    { op: 'mn' },
+    { op: 'sh' },
+    { op: 'sl' },
+    { op: 'sx' },
+    { op: 'st', k: 4 },
+    { op: 'sr', id: CUID },
+    { op: 'sc', id: CUID },
   ];
 
   it('har bir tur kodlanib qaytadi va 64 baytdan oshmaydi', () => {

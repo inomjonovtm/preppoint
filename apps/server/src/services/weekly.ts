@@ -6,18 +6,21 @@ import { log } from '../lib/log';
 import { settings } from './settings';
 import { readSettings } from './users';
 import { track } from './events';
+import { isProUser } from './subscription';
 import { encodeCb } from './botQuiz';
 import { getBot } from '../bot/bot';
 import { isGone } from '../bot/common';
 import { escapeHtml } from '../bot/rich';
 import { reviewDue } from '../bot/reviewState';
-import { addAppButton, t } from '../bot/ui';
+import { addAppButton, addHomeButton, t } from '../bot/ui';
 
 /**
  * Haftalik hisobot: yakshanba, 18:00 dan (Toshkent), `bot.weeklyReport` yoqilgan bo'lsa.
  * Kimga: so'nggi 14 kunda faol (ilova/botga kirgan yoki test yakunlagan), /start bosgan, botni bloklamagan,
  * eslatmalarni o'chirmagan. Har foydalanuvchiga haftada bir marta (Redis kaliti, bir nechta worker bo'lsa ham).
  * Yuborish sekinlashtirilgan (~20 xabar/soniya) — Telegram umumiy limitidan past; 429 — transformer kutadi.
+ * Tekin foydalanuvchida daraja testi (diagnostic) natijasi Pro'da yopiq: u «yechilgan testlar» soniga kiradi, lekin
+ * o'rtacha natija, uning o'zgarishi va eng zaif mavzu undan hisoblanmaydi.
  */
 
 const DAY = 86400_000;
@@ -42,17 +45,21 @@ const mean = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.l
 
 export async function weeklyStats(userId: string, now = new Date()): Promise<WeeklyStats> {
   const weekStart = new Date(now.getTime() - 7 * DAY);
-  const [attempts, reviews, due] = await Promise.all([
-    prisma.attempt.findMany({ where: { userId, status: 'submitted', submittedAt: { gte: new Date(now.getTime() - 14 * DAY), lte: now } }, select: { submittedAt: true, result: true } }),
+  const [attempts, reviews, due, user] = await Promise.all([
+    prisma.attempt.findMany({ where: { userId, status: 'submitted', submittedAt: { gte: new Date(now.getTime() - 14 * DAY), lte: now } }, select: { submittedAt: true, result: true, kind: true } }),
     prisma.reviewCard.findMany({ where: { userId, lastAt: { gte: weekStart, lte: now } }, select: { lastAt: true } }),
     reviewDue(userId),
+    prisma.user.findUnique({ where: { id: userId }, select: { premiumUntil: true, proUntil: true } }),
   ]);
+  const pro = !!user && isProUser(user, now);
   const acc = (r: Stored | null) => (r && r.questionCount ? (100 * (r.correctCount ?? 0)) / r.questionCount : null);
   const thisWeek = attempts.filter((a) => a.submittedAt! >= weekStart);
-  const prevWeek = attempts.filter((a) => a.submittedAt! < weekStart);
+  // tekin: daraja testi natijasi yopiq — aniqlik va mavzular faqat qolgan testlardan
+  const scored = (xs: typeof attempts) => (pro ? xs : xs.filter((a) => a.kind !== 'diagnostic'));
+  const prevWeek = scored(attempts.filter((a) => a.submittedAt! < weekStart));
   const days = new Set([...thisWeek.map((a) => tashkentToday(a.submittedAt!)), ...reviews.map((r) => tashkentToday(r.lastAt!))]);
   const topics = new Map<string, { correct: number; total: number }>();
-  for (const a of thisWeek) {
+  for (const a of scored(thisWeek)) {
     for (const tp of (a.result as Stored | null)?.topics ?? []) {
       const cur = topics.get(tp.title) ?? { correct: 0, total: 0 };
       topics.set(tp.title, { correct: cur.correct + tp.correct, total: cur.total + tp.total });
@@ -66,7 +73,7 @@ export async function weeklyStats(userId: string, now = new Date()): Promise<Wee
   return {
     activeDays: days.size,
     tests: thisWeek.length,
-    avg: mean(thisWeek.map((a) => acc(a.result as Stored)).filter((x): x is number => x !== null)),
+    avg: mean(scored(thisWeek).map((a) => acc(a.result as Stored)).filter((x): x is number => x !== null)),
     prevAvg: mean(prevWeek.map((a) => acc(a.result as Stored)).filter((x): x is number => x !== null)),
     weakest,
     due,
@@ -88,7 +95,8 @@ export function weeklyText(s: WeeklyStats): string {
 
 export function weeklyKeyboard(due: number): InlineKeyboard {
   const kb = addAppButton(new InlineKeyboard(), t('btn_open'), '/stats', 'stats');
-  return kb.text(due > 0 ? t('btn_review_due', { n: due }) : t('btn_menu_review'), encodeCb({ op: 'rv' }));
+  kb.text(due > 0 ? t('btn_review_due', { n: due }) : t('btn_menu_review'), encodeCb({ op: 'rv' })).row();
+  return addHomeButton(kb);
 }
 
 export type WeeklySender = (chatId: string, text: string, kb: InlineKeyboard) => Promise<void>;

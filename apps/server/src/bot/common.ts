@@ -27,6 +27,22 @@ export function siteUrl(): string | null {
   return domain && !/^localhost\b/.test(domain) ? `https://${domain}` : null;
 }
 
+type MenuButtonLike = { type: string; text?: string; web_app?: { url: string } } | null;
+
+/**
+ * Mini App menyu tugmasi qayta o'rnatilishi kerakmi (setup-bot / admin «Sinxronlash»):
+ *  - tugma yo'q yoki web_app emas — standart matn bilan o'rnatiladi;
+ *  - web_app, lekin boshqa manzilga (domen almashgan) — egasining matni saqlanib, manzil yangilanadi;
+ *  - `force` — standart matn bilan majburan.
+ * Qaytaradi: o'rnatiladigan tugma yoki null (o'zgarish kerak emas).
+ */
+export function menuButtonUpdate(cur: MenuButtonLike, site: string, defaultText: string, force = false): { type: 'web_app'; text: string; web_app: { url: string } } | null {
+  const isWebApp = !!cur && cur.type === 'web_app' && !!cur.web_app;
+  if (!force && isWebApp && cur!.web_app!.url === site) return null;
+  const text = !force && isWebApp && cur!.text ? cur!.text : defaultText;
+  return { type: 'web_app', text: text.slice(0, 20) || defaultText.slice(0, 20), web_app: { url: site } };
+}
+
 /** Telefon raqamini +998XXXXXXXXX ko'rinishiga keltiradi; tanilmasa — null. */
 export function normalizePhone(raw: string | null | undefined): string | null {
   if (!raw) return null;

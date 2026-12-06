@@ -3,8 +3,9 @@ import { prisma } from '../db';
 import { botText, fillText } from '../services/botContent';
 import { safeGrantWelcomePro } from '../services/welcome';
 import { track } from '../services/events';
+import { encodeCb } from '../services/botQuiz';
 import { appLink, siteUrl } from './common';
-import type { BotTextKey } from './texts';
+import { botTexts, type BotTextKey } from './texts';
 
 /** Bot UI yordamchilari: matn, ilova tugmalari, asosiy menyu, foydalanuvchini topish. */
 
@@ -23,7 +24,12 @@ export function openAppKeyboard(path = '/', label: BotTextKey = 'btn_open', star
   return addAppButton(new InlineKeyboard(), t(label), path, startParam);
 }
 
-/** Doimiy pastki menyu. */
+/**
+ * Doimiy pastki menyu (tartib barqaror):
+ *   📚 Test ishlash | 🔁 Takrorlash
+ *   📅 Bugungi reja | 📊 Natijalar
+ *   💎 Pro | 📞 Bog'lanish | ❓ Yordam
+ */
 export function menuKeyboard(): Keyboard {
   return new Keyboard()
     .text(t('btn_menu_test'))
@@ -31,21 +37,69 @@ export function menuKeyboard(): Keyboard {
     .row()
     .text(t('btn_menu_plan'))
     .text(t('btn_menu_results'))
+    .row()
+    .text(t('btn_menu_pro'))
+    .text(t('btn_menu_support'))
     .text(t('btn_menu_help'))
     .resized()
     .persistent();
 }
 
-export type MenuItem = 'test' | 'review' | 'plan' | 'results' | 'help';
+export type MenuItem = 'test' | 'review' | 'plan' | 'results' | 'help' | 'pro' | 'support';
+
+const MENU_KEYS: [MenuItem, BotTextKey][] = [
+  ['test', 'btn_menu_test'],
+  ['review', 'btn_menu_review'],
+  ['plan', 'btn_menu_plan'],
+  ['results', 'btn_menu_results'],
+  ['help', 'btn_menu_help'],
+  ['pro', 'btn_menu_pro'],
+  ['support', 'btn_menu_support'],
+];
+
+/**
+ * Foydalanuvchilarning eski klaviaturalaridagi yozuvlar (emoji'siz, 2026-12 gacha). Pastki klaviatura faqat /start
+ * yoki menyu qayta yuborilganda yangilanadi — eski tugmalar ham ishlashda davom etadi.
+ */
+const LEGACY_LABELS: Partial<Record<MenuItem, string[]>> = {
+  test: ['Test ishlash'],
+  review: ['Takrorlash'],
+  plan: ['Bugungi reja'],
+  results: ['Natijalar'],
+  help: ['Yordam'],
+};
+
+/** Boshidagi emoji (va o'zgartiruvchi belgilar) olib tashlanadi: «📚 Test ishlash» → «Test ishlash». */
+const LEAD_EMOJI = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|️|‍|⃣|[\u{1F3FB}-\u{1F3FF}])+\s*/u;
+export const stripEmoji = (s: string): string => s.trim().replace(LEAD_EMOJI, '').trim();
+/** Tugma yozuvini solishtirish uchun: emoji'siz, «Takrorlash (3)» → «Takrorlash», katta-kichik harf farqsiz. */
+const norm = (s: string): string => stripEmoji(s).replace(/\s*\(\d+\)$/, '').toLowerCase();
+
+/** Pastki menyu tugmasi: yangi (emoji'li), admin o'zgartirgan, standart yoki eski emoji'siz yozuv. */
 export function menuItemOf(text: string): MenuItem | null {
-  const s = text.trim();
-  if (s === t('btn_menu_test')) return 'test';
-  // «Takrorlash» yoki eski klaviaturadagi «Takrorlash (3)»
-  if (s === t('btn_menu_review') || s.replace(/\s*\(\d+\)$/, '') === t('btn_menu_review')) return 'review';
-  if (s === t('btn_menu_plan')) return 'plan';
-  if (s === t('btn_menu_results')) return 'results';
-  if (s === t('btn_menu_help')) return 'help';
+  const s = norm(text);
+  if (!s) return null;
+  for (const [item, key] of MENU_KEYS) {
+    if (s === norm(t(key)) || s === norm(botTexts.uz[key])) return item;
+    if (LEGACY_LABELS[item]?.some((l) => norm(l) === s)) return item;
+  }
   return null;
+}
+
+/** Matn shu tugma yozuviga mos keladimi (emoji'li yoki emoji'siz; admin matni yoki standart). */
+export function isLabel(text: string, key: BotTextKey): boolean {
+  const s = norm(text);
+  return !!s && (s === norm(t(key)) || s === norm(botTexts.uz[key]));
+}
+
+/** «🏠 Menyu» inline tugmasi — asosiy menyuga qaytish (har ekranda). */
+export function addHomeButton(kb: InlineKeyboard): InlineKeyboard {
+  return kb.text(t('btn_home'), encodeCb({ op: 'mn' }));
+}
+
+/** Asosiy menyu xabari: pastki klaviatura qayta yuboriladi (yopilgan yoki eski bo'lsa ham tiklanadi). */
+export async function sendMainMenu(ctx: { reply: (text: string, other?: object) => Promise<unknown> }): Promise<void> {
+  await ctx.reply(t('menu_text'), { parse_mode: 'HTML', reply_markup: menuKeyboard() });
 }
 
 type From = { id: number; first_name?: string; last_name?: string; username?: string };

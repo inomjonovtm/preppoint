@@ -26,7 +26,7 @@ import {
 } from './send';
 import { clearReviewState, loadReviewState, saveReviewState, type ReviewState } from './reviewState';
 import { activeQuiz, hintOf, resumePrompt, sendPassage } from './quiz';
-import { addAppButton, t } from './ui';
+import { addAppButton, addHomeButton, t } from './ui';
 
 /**
  * «Takrorlash» — xatolar daftari botda (services/review.ts: nextReview / answerReview).
@@ -48,7 +48,7 @@ const fitsBot = (it: ReviewItem) => isBotType(it.question.type) && (!isChoice(it
 const dayMonth = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}.${d.slice(5, 7)}` : d);
 
 function endKeyboard(): InlineKeyboard {
-  return addAppButton(new InlineKeyboard().text(t('btn_menu_test'), encodeCb({ op: 'tm' })), t('btn_open'), '/');
+  return addHomeButton(addAppButton(new InlineKeyboard().text(t('btn_menu_test'), encodeCb({ op: 'tm' })), t('btn_open'), '/').row());
 }
 
 function answerKeyboard(st: ReviewState): InlineKeyboard {
@@ -79,7 +79,7 @@ async function sendNext(api: Api, chat: Chat, user: User, carry: { right: number
     await clearReviewState(user.telegramId);
     if (res.due > 0 && res.items.length) {
       // qolganlari botda ko'rsatib bo'lmaydigan turlar (matching, writing…) — ilovada
-      const kb = addAppButton(new InlineKeyboard(), t('btn_open_in_app'), '/review').row().text(t('btn_menu_test'), encodeCb({ op: 'tm' }));
+      const kb = addHomeButton(addAppButton(new InlineKeyboard(), t('btn_open_in_app'), '/review').row().text(t('btn_menu_test'), encodeCb({ op: 'tm' })));
       await api.sendMessage(chat, t('review_app_only', { left: res.due }), { ...HTML, reply_markup: kb });
       return;
     }
@@ -152,6 +152,12 @@ async function sendFeedback(api: Api, chat: Chat, st: ReviewState, res: ReviewAn
   }
   const body = expl ? `${head}\n\n${t('quiz_review_expl')}\n${richToHtml(expl)}` : head;
   await api.sendMessage(chat, truncateHtml(body, MAX_TEXT), { ...HTML, reply_markup: kb });
+}
+
+/** Takrorlashdagi joriy savol matnli javob kutyaptimi («Bog'lanish» rejimidan ustun — bot.ts). */
+export async function reviewAwaitsText(user: Pick<User, 'telegramId'>): Promise<boolean> {
+  const st = await loadReviewState(user.telegramId);
+  return !!st && !st.answered && st.type === 'short';
 }
 
 /** Qisqa javob (matn) takrorlashda. Ishlangan bo'lsa true. */

@@ -93,13 +93,14 @@ export async function supportReply(ticketId: string, text: string, adminId: stri
 
   const user = await prisma.user.findUnique({ where: { id: ticket.userId }, select: { id: true, telegramId: true, language: true } });
   // bot/bot.ts → bot/support.ts → shu fayl: aylanma importdan qochish uchun bot chaqiruv paytida yuklanadi
-  const { getBot } = await import('../bot/bot');
+  // xabar ko'rinishi bitta — bot/support.ts formatSupportReply (admin panel va guruhdagi «Reply» javobi bir xil)
+  const [{ getBot }, { formatSupportReply }] = await Promise.all([import('../bot/bot'), import('../bot/support')]);
   const bot = getBot();
   if (!user || !bot) {
     if (!bot) log.warn({ ticketId }, 'support reply saved, but bot is not configured');
     return;
   }
-  const msg = supportReplyMessage(user.language, body);
+  const msg = formatSupportReply(ticketId, body);
   try {
     await bot.api.sendMessage(user.telegramId.toString(), msg.text, { parse_mode: 'HTML', reply_markup: msg.keyboard, link_preview_options: { is_disabled: true } });
   } catch (err) {
