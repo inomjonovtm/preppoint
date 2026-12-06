@@ -5,6 +5,7 @@ import { api } from '../api';
 import { haptic } from '../telegram';
 import { ErrorBox, Rich, Spinner, useBack, usePaywall } from '../components/ui';
 import { useLoad } from '../hooks';
+import { ReportButton, TutorButton } from '../components/learn';
 import { ImageZoom } from './player/Media';
 import { isAnswered } from './player/Question';
 import './result.css';
@@ -16,7 +17,7 @@ const KIND: Record<ResultView['kind'], string> = { diagnostic: 'Daraja testi', m
 const TRI: Record<string, string> = { true: 'True', false: 'False', not_given: 'Not Given', yes: 'Yes', no: 'No' };
 
 /** Javobni qisqa matnga aylantirish (variant harfi, juftliklar, True/False…). */
-function show(v: unknown, q: ResultQuestion): string {
+export function show(v: unknown, q: Pick<ResultQuestion, 'type'>): string {
   if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return '—';
   if (Array.isArray(v)) return v.map((x) => String(x).toUpperCase()).join(', ');
   if (typeof v === 'object') {
@@ -64,7 +65,7 @@ function Ai({ ai }: { ai: AiReviewView }) {
 }
 
 /** Variantli savol: har bir variant — siz tanlagan va (Pro) to'g'risi belgilangan. */
-function Options({ q }: { q: ResultQuestion }) {
+export function Options({ q }: { q: ResultQuestion }) {
   const opts = Array.isArray(q.options) ? (q.options as string[]) : [];
   const given = new Set((Array.isArray(q.given) ? q.given : [q.given]).map((x) => String(x)));
   const right = 'right' in q ? new Set((Array.isArray(q.right) ? q.right : [q.right]).map((x) => String(x))) : null;
@@ -86,7 +87,7 @@ function Options({ q }: { q: ResultQuestion }) {
   );
 }
 
-function Matching({ q }: { q: ResultQuestion }) {
+export function Matching({ q }: { q: ResultQuestion }) {
   const o = (q.options ?? {}) as { left?: string[] };
   const given = (q.given && typeof q.given === 'object' ? q.given : {}) as Record<string, string>;
   const right = 'right' in q && q.right && typeof q.right === 'object' ? (q.right as Record<string, string>) : null;
@@ -110,7 +111,7 @@ function Matching({ q }: { q: ResultQuestion }) {
   );
 }
 
-function ReviewItem({ q, open, onToggle }: { q: ResultQuestion; open: boolean; onToggle: () => void }) {
+function ReviewItem({ q, open, onToggle, attemptId }: { q: ResultQuestion; open: boolean; onToggle: () => void; attemptId: string }) {
   const st = statusOf(q);
   const hasRight = 'right' in q;
   const plain = q.prompt.replace(/!\[[^\]]*\]\([^)]*\)/g, '[rasm]').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/[*|]/g, '').replace(/\s+/g, ' ').trim();
@@ -148,6 +149,10 @@ function ReviewItem({ q, open, onToggle }: { q: ResultQuestion; open: boolean; o
             </div>
           )}
           {q.ai && <Ai ai={q.ai} />}
+          <div className="rs-tools">
+            {st === 'no' && <TutorButton questionId={q.id} attemptId={attemptId} />}
+            <ReportButton questionId={q.id} />
+          </div>
         </div>
       )}
     </div>
@@ -331,7 +336,7 @@ export function Result() {
         </div>
       )}
       <div className="stack8">
-        {list.map((q) => <ReviewItem key={q.id} q={q} open={open.has(q.id)} onToggle={() => toggle(q.id)} />)}
+        {list.map((q) => <ReviewItem key={q.id} q={q} attemptId={r.attemptId} open={open.has(q.id)} onToggle={() => toggle(q.id)} />)}
         {list.length === 0 && <div className="empty-note">Bu bo'limda savol yo'q</div>}
       </div>
 

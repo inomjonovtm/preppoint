@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { AttemptView, ExamCode, SubjectView, TestCard } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
 import { EXAM_SHORT, ErrorBox, SecHead, Spinner, useApiErrorHandler, useBack, usePaywall } from '../components/ui';
 import { KindIcon } from './Home';
-import { Chevron } from '../components/icons';
+import { Chevron, IcCards, IcRepeat } from '../components/icons';
+import { reviewMinutes, useReviewSummary } from '../components/learn';
 import { useLoad } from '../hooks';
 
 const KIND_TITLE: Record<string, string> = { diagnostic: 'Daraja testi', mock: "To'liq mock testlar", practice: "Mavzu bo'yicha mashqlar" };
@@ -32,6 +33,8 @@ export function Tests() {
   const q = `/tests?exam=${exam}${subject ? `&subject=${subject}` : ''}${exam === 'ielts' && variant ? `&variant=${variant}` : ''}`;
   const tests = useLoad(() => api<TestCard[]>(q), [q]);
   const [busy, setBusy] = useState<string | null>(null);
+  const review = useReviewSummary();
+  const reviewDue = review ? review.byExam?.find((b) => b.examCode === exam)?.due ?? 0 : 0;
 
   const start = async (t: TestCard) => {
     haptic('tap');
@@ -66,6 +69,24 @@ export function Tests() {
           ))}
         </div>
       )}
+      <div className="learn-rows" aria-label="Takrorlash va lug'at">
+        <Link to={reviewDue ? `/review?exam=${exam}` : '/review'} className="learn-row" onClick={() => haptic('tap')}>
+          <span className={`ic${reviewDue ? '' : ' plain'}`} aria-hidden><IcRepeat /></span>
+          <span className="tc-body">
+            <span className="tc-t">Xatolar daftari</span>
+            <span className="tc-s">{review === null ? "Xato qilgan savollaringizni qayta yeching" : reviewDue ? `Bugun ${reviewDue} ta savol · ~${reviewMinutes(reviewDue)} daqiqa` : review.total ? `Bugun takrorlash yo'q · ${review.total} ta savol daftarda` : "Testdagi xatolar shu yerga tushadi"}</span>
+          </span>
+          {reviewDue ? <span className="pill accent">{reviewDue}</span> : <span className="go" aria-hidden><Chevron /></span>}
+        </Link>
+        <Link to="/vocab" className="learn-row" onClick={() => haptic('tap')}>
+          <span className="ic plain" aria-hidden><IcCards /></span>
+          <span className="tc-body">
+            <span className="tc-t">Lug'at kartochkalari</span>
+            <span className="tc-s">{EXAM_SHORT[exam]} so'zlari · kuniga 10 daqiqa</span>
+          </span>
+          <span className="go" aria-hidden><Chevron /></span>
+        </Link>
+      </div>
       {tests.error && <ErrorBox error={tests.error} retry={tests.reload} />}
       {!tests.data && !tests.error && <Spinner />}
       {tests.data && tests.data.length === 0 && <div className="card mut">Bu bo'limda testlar tez orada qo'shiladi.</div>}

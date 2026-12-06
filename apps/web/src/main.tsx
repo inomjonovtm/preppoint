@@ -6,14 +6,18 @@ import '@fontsource-variable/dm-sans';
 import 'katex/dist/katex.min.css';
 import './styles.css';
 import { setupTelegram } from './telegram';
+import { ErrorBoundary, installErrorReporting } from './errors';
 import { App } from './App';
 
+installErrorReporting();
 setupTelegram();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </ErrorBoundary>
   </StrictMode>,
 );

@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { DEFAULT_MILLIY_GRADES, addDaysStr, milliyGrade, tashkentToday, type ExamDateView, type GoalSummary, type Me, type UserSettings } from '@marra/shared';
+import { DEFAULT_MILLIY_GRADES, addDaysStr, milliyGrade, tashkentToday, type ExamDateView, type GoalSummary, type Me, type ReferralRes, type UserSettings } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
-import { haptic, openLink } from '../telegram';
+import { haptic, openLink, openTelegramLink } from '../telegram';
 import { EXAM_SHORT, SecHead, fmtDayStr, useApiErrorHandler, useBack, weekdayShort } from '../components/ui';
 import { ConfirmSheet, DateField, Sheet, TimeField, TimePicker } from '../components/controls';
-import { Chevron, IcBell, IcChat, IcClock, IcDoc, IcLock, IcPhone, IcPlus, IcStar } from '../components/icons';
-import { useMedia } from '../hooks';
+import { Chevron, IcBell, IcChat, IcClock, IcCopy, IcDoc, IcLock, IcPhone, IcPlus, IcShare, IcStar } from '../components/icons';
+import { useLoad, useMedia } from '../hooks';
+import { Portal } from '../components/learn';
 
 const VERSION = '2.0';
 
@@ -130,6 +131,65 @@ function ReminderRow({ goal, multi, onSaved }: { goal: GoalSummary; multi: boole
   );
 }
 
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* pastdagi usul */
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.className = 'sr-only';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Do'stni taklif qilish: Telegram ulashish oynasi, havolani nusxalash, hisoblagichlar. */
+function ReferralCard() {
+  const r = useLoad(() => api<ReferralRes>('/referral'), []);
+  const { show, toast } = useApiErrorHandler();
+  const d = r.data;
+  if (!d || !d.enabled || !d.link) return null;
+  const days = d.rewardDays || 0;
+  const text = `Marra'da imtihonga birga tayyorlanaylik — shu havola orqali kirsangiz, ikkalamizga ${days} kun Pro sovg'a.`;
+  const share = () => {
+    haptic('tap');
+    openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(d.link)}&text=${encodeURIComponent(text)}`);
+  };
+  const copy = async () => {
+    const ok = await copyText(d.link);
+    haptic(ok ? 'success' : 'error');
+    show(ok ? 'Havola nusxalandi' : "Nusxalab bo'lmadi — havolani bosib turing");
+  };
+  return (
+    <section className="ref" aria-labelledby="ref-t">
+      <h2 id="ref-t" className="ref-t">Do'stni taklif qiling — ikkalangizga {days} kun Pro</h2>
+      <p>Do'stingiz havolangiz orqali Marra'ga qo'shilsa, sizga ham, unga ham {days} kun Pro beriladi.</p>
+      <div className="ref-link">
+        <span aria-label="Taklif havolasi">{d.link.replace(/^https?:\/\//, '')}</span>
+        <button type="button" className="ref-copy" onClick={copy}><IcCopy size={16} />Nusxalash</button>
+      </div>
+      <button type="button" className="btn btn-ink btn-block" onClick={share}><IcShare size={18} />Telegramda ulashish</button>
+      <div className="ref-kv">
+        <div><b className="tnum">{d.invited}</b><span>do'st qo'shildi</span></div>
+        <div><b className="tnum">{d.rewarded}</b><span>marta Pro olindi</span></div>
+      </div>
+      <Portal>{toast}</Portal>
+    </section>
+  );
+}
+
 const TAB_KEY = 'marra.profileTab';
 const TABS = ['Maqsadlar', 'Sozlamalar', 'Yordam'];
 const readTab = () => {
@@ -223,6 +283,7 @@ export function Profile() {
         </button>
       ))}
       <Link to="/onboarding" className="add-goal"><IcPlus size={18} />Maqsad qo'shish</Link>
+      <ReferralCard />
     </>
   );
 

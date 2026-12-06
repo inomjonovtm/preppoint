@@ -451,3 +451,9 @@ button.rowi:focus-visible, a.rowi:focus-visible { outline: 3px solid var(--sat);
   .spinner { animation-duration: 0.8s !important; animation-iteration-count: infinite !important; }
   .btn:active, .chip:active, .row-card:active, .task:active, .tcard:active, .rowi:active, .hero:active, .goal-c:active, .add-goal:active, .plan:active, .sb-link:active, .sb-exam:hover { transform: none !important; }
 }
+
+/* ───────────── Xato sahifasi (ErrorBoundary) ───────────── */
+.crash { justify-content: center; }
+.crash-card { background: #fff; border-radius: 28px; padding: 28px 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.crash-card p { margin: 0; line-height: 1.5; }
+.crash-mark { width: 52px; height: 52px; border-radius: 50%; background: var(--milliy); color: #111; display: grid; place-items: center; font: 800 26px var(--head); }

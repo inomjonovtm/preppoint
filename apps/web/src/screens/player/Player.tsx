@@ -9,6 +9,7 @@ import { readStore, useMedia, writeStore } from '../../hooks';
 import { QuestionView, isAnswered, keyAnswer } from './Question';
 import { HighlightText } from './Passage';
 import { AudioOnce, ImageZoom } from './Media';
+import { ReportButton } from '../../components/learn';
 import './player.css';
 
 type Flat = { q: QuestionPublic; s: SectionPublic };
@@ -459,6 +460,10 @@ export function Player() {
             {flaggedCur ? `${cur.q.n}-savoldan belgini olish` : `${cur.q.n}-savolni keyinga belgilash`}
           </button>
           <button className="btn btn-ink btn-block" onClick={() => setSheet('submit')}>Testni yakunlash</button>
+          <div className="pl-report">
+            <span className="small mut">{cur.q.n}-savolda xatolik ko'rdingizmi?</span>
+            <ReportButton questionId={cur.q.id} />
+          </div>
         </Sheet>
       )}
 

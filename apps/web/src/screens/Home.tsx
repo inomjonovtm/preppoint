@@ -9,6 +9,7 @@ import { CheckMark, IcGauge, IcPencil, IcRepeat, IcTimer } from '../components/i
 import { CountUp, Fill } from '../components/motion';
 import { useSwitchExam } from '../components/shell';
 import { useLoad, useMedia } from '../hooks';
+import { reviewMinutes, useReviewSummary } from '../components/learn';
 
 const KIND_LABEL: Record<string, string> = { diagnostic: 'Daraja testi', mock: "To'liq mock", practice: 'Mashq', review: 'Takrorlash' };
 const WEEKDAY_FULL = ['', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
@@ -74,6 +75,9 @@ function Hero({ g, stats, plan, wide }: { g: TodayGoal; stats: StatsRes | null; 
   const lo = goal.examCode === 'sat' ? 400 : 0;
   const pct = goal.lastScore === null ? 0 : Math.min(100, Math.max(4, ((goal.lastScore - lo) / (goal.target - lo)) * 100));
   const targetLabel = goal.examCode === 'ielts' ? goal.target.toFixed(1) : String(goal.target);
+  const pred = typeof goal.predicted === 'number' && Number.isFinite(goal.predicted) ? goal.predicted : null;
+  const predLabel = pred === null ? null : goal.predictedDisplay ?? fmtNum(goal.examCode, pred);
+  const predPct = pred === null ? 0 : Math.min(100, Math.max(0, ((pred - lo) / (goal.target - lo)) * 100));
   const label = goal.examCode === 'milliy' ? goal.subjectTitle : EXAM_SHORT[goal.examCode];
   const sc = stats?.scores ?? [];
   const delta = sc.length >= 2 ? sc[sc.length - 1].value - sc[0].value : null;
@@ -86,7 +90,7 @@ function Hero({ g, stats, plan, wide }: { g: TodayGoal; stats: StatsRes | null; 
   const days = Array.from({ length: 14 }, (_, i) => addDaysStr(today, i - 13));
   const doneDays = new Set((plan?.items ?? []).filter((i) => i.status === 'done').map((i) => i.date));
   return (
-    <Link to={`/plan/${goal.id}`} className="hero" aria-label={`${label}: ${goal.lastScoreDisplay ? `oxirgi natija ${goal.lastScoreDisplay}` : "hali natija yo'q"}, maqsad ${targetLabel}. Butun reja`}>
+    <Link to={`/plan/${goal.id}`} className="hero" aria-label={`${label}: ${goal.lastScoreDisplay ? `oxirgi natija ${goal.lastScoreDisplay}` : "hali natija yo'q"}, maqsad ${targetLabel}${predLabel ? `, imtihon kuniga bashorat ${predLabel}` : ''}. Butun reja`}>
       <div className="k">{label} · oxirgi natija</div>
       <div className="score">
         {goal.lastScoreDisplay ? <b><CountUp value={goal.lastScoreDisplay} /></b> : <b className="none">Hali natija yo'q</b>}
@@ -95,7 +99,14 @@ function Hero({ g, stats, plan, wide }: { g: TodayGoal; stats: StatsRes | null; 
       <div className="htrack">
         <Fill pct={pct} delay={0.35} />
         <span className="goal" />
+        {predLabel && <span className="pred" style={{ left: `${predPct}%` }} />}
       </div>
+      {predLabel && (
+        <div className="hpred">
+          <i aria-hidden />
+          {wide ? <>Bashorat: <b>{predLabel}</b> — imtihon kuni</> : <>Bashorat <b>{predLabel}</b> · imtihon kuni</>}
+        </div>
+      )}
       <div className="meta">
         {metas.map((m) => (
           <div key={m.l}><b>{m.v}</b>{m.l}</div>
@@ -166,6 +177,35 @@ function WeakTopics({ stats }: { stats: StatsRes | null }) {
   );
 }
 
+/** Xatolar daftari: bugun nechta savol takrorlanadi (yoki tinch holat). */
+function ReviewCard({ exam, wide }: { exam: ExamCode; wide: boolean }) {
+  const s = useReviewSummary();
+  if (!s) return null;
+  const examDue = s.byExam?.find((b) => b.examCode === exam)?.due ?? 0;
+  const n = examDue || s.due;
+  const to = examDue ? `/review?exam=${exam}` : '/review';
+  if (!n)
+    return (
+      <Link to="/review" className="rv-home calm">
+        <span className="ic plain" aria-hidden><IcRepeat /></span>
+        <span>
+          <span className="t">Bugun takrorlash yo'q</span>
+          <span className="s">{s.total > 0 ? `Xatolar daftarida ${s.total} ta savol · ${s.mastered} tasi o'zlashtirilgan` : "Testdagi xatolaringiz shu yerga tushadi va vaqti kelganda qayta so'raladi"}</span>
+        </span>
+      </Link>
+    );
+  return (
+    <Link to={to} className="rv-home" onClick={() => haptic('tap')}>
+      <span className="ic" aria-hidden><IcRepeat /></span>
+      <span>
+        <span className="t">Takrorlash: {n} ta savol · ~{reviewMinutes(n)} daqiqa</span>
+        <span className="s">Xatolar daftari{wide ? " — eski xatolarni mustahkamlang" : ""}</span>
+      </span>
+      <span className="go-btn">Boshlash</span>
+    </Link>
+  );
+}
+
 function NoGoal({ title, text, cta }: { title: string; text: string; cta: string }) {
   return (
     <div className="no-goal">
@@ -218,6 +258,7 @@ export function Home() {
           )}
         </div>
         <div className="home-col st">
+          <ReviewCard exam={exam} wide={wide} />
           <Week plan={planData} goalId={cur.goal.id} />
           {cur.nextMock && (
             <div className="next-mock">

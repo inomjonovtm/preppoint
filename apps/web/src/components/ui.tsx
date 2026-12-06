@@ -62,7 +62,7 @@ export function Rich({ text, className }: { text: string; className?: string }) 
 
 // ── Qulf oynasi (Pro) ──
 
-export type PaywallReason = 'pro_required' | 'mock_limit' | 'plan_locked' | 'explanations' | 'ai' | 'stats';
+export type PaywallReason = 'pro_required' | 'mock_limit' | 'plan_locked' | 'explanations' | 'ai' | 'stats' | 'tutor';
 const PAYWALL: Record<PaywallReason, { title: string; text: string }> = {
   pro_required: { title: 'Bu test Pro uchun', text: "Pro bilan barcha testlar, to'liq reja, izohlar va AI baholash ochiladi." },
   mock_limit: { title: 'Bu oy uchun tekin mock tugadi', text: "Tekin rejada oyiga bitta to'liq mock. Pro bilan — cheksiz mock, izohlar va AI baholash." },
@@ -70,6 +70,7 @@ const PAYWALL: Record<PaywallReason, { title: string; text: string }> = {
   explanations: { title: "To'g'ri javob va izohlar — Pro'da", text: "Har bir savolning to'g'ri javobi va tushuntirishini ko'rib, xatolaringizdan o'rganing." },
   ai: { title: "AI baholash — Pro'da", text: "IELTS Writing va Speaking javoblaringiz band bo'yicha baholanadi, xatolar va maslahatlar bilan." },
   stats: { title: "To'liq statistika — Pro'da", text: "Mavzular bo'yicha aniqlik va zaif joylaringiz — rejani shular bo'yicha moslaymiz." },
+  tutor: { title: "AI ustoz — Pro'da", text: "Xatoingiz nimada ekanini AI ustoz qadamma-qadam tushuntiradi va mashq uchun o'xshash savol beradi." },
 };
 
 const PaywallCtx = createContext<(r: PaywallReason) => void>(() => undefined);

@@ -134,6 +134,20 @@ export function openLink(url: string): void {
   else window.open(url, '_blank', 'noopener');
 }
 
+/** t.me havolasi (ulashish oynasi va h.k.) — Telegram ichida o'zi ochadi; brauzerda yangi oynada. */
+export function openTelegramLink(url: string): void {
+  const w = tg();
+  if (w && w.isVersionAtLeast('6.1')) {
+    try {
+      w.openTelegramLink(url);
+      return;
+    } catch {
+      /* eski versiya — pastda */
+    }
+  }
+  window.open(url, '_blank', 'noopener');
+}
+
 export function openInvoice(url: string): Promise<'paid' | 'cancelled' | 'failed' | 'pending'> {
   const w = tg();
   if (!w || !w.isVersionAtLeast('6.1')) {

@@ -14,6 +14,8 @@ import { Result } from './screens/Result';
 import { Stats } from './screens/Stats';
 import { Profile } from './screens/Profile';
 import { Pro } from './screens/Pro';
+import { Review } from './screens/Review';
+import { Vocab, VocabSession } from './screens/Vocab';
 import { Shell } from './components/shell';
 
 /** Bot havolasidagi startapp parametri: result_<id>, pro, plan. */
@@ -50,6 +52,9 @@ function Authed() {
           <Route path="/stats" element={<Stats />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/pro" element={<Pro />} />
+          <Route path="/review" element={<Review />} />
+          <Route path="/vocab" element={<Vocab />} />
+          <Route path="/vocab/:deckId" element={<VocabSession />} />
         </Route>
         <Route path="/onboarding/*" element={<Onboarding />} />
         <Route path="/play/:attemptId" element={<Player />} />

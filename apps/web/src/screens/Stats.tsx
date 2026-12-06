@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { StatsRes } from '@marra/shared';
+import { addDaysStr, isoWeekday, tashkentToday, type StatsRes } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
-import { EXAM_SHORT, ErrorBox, Spinner, fmtDayStr, useBack, usePaywall } from '../components/ui';
+import { EXAM_SHORT, ErrorBox, Spinner, fmtDayStr, useBack, usePaywall, weekdayShort } from '../components/ui';
 import { IcCheckDoc, IcFlame, IcTrophy } from '../components/icons';
 import { CountUp, Fill } from '../components/motion';
 import { useLoad } from '../hooks';
@@ -25,6 +25,69 @@ function Chart({ points, target }: { points: { value: number; date: string }[]; 
       <polyline className="chart-line" pathLength={1} fill="none" stroke="var(--ink)" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} />
       {points.map((p, i) => <circle key={i} className="chart-dot" style={{ animationDelay: `${0.2 + (i / points.length) * 1}s` }} cx={x(i)} cy={y(p.value)} r={6} fill="var(--accent)" stroke="var(--ink)" strokeWidth={2.5} />)}
     </svg>
+  );
+}
+
+/** Muzlatilgan kun belgisi: qiya chiziqlar (qor parchasi emas). */
+const Hatch = () => (
+  <svg viewBox="0 0 12 12" width="100%" height="100%" aria-hidden focusable="false" preserveAspectRatio="none">
+    <path d="M-1 4L4 -1M-1 10L10 -1M5 13L13 5M11 13L13 11" stroke="currentColor" strokeWidth={1.6} fill="none" />
+  </svg>
+);
+
+/** So'nggi 4 hafta: faol kunlar (qora), muzlatish bilan qoplangan (chiziqli), bugun — chegarali. */
+function Activity({ d }: { d: StatsRes }) {
+  if (!Array.isArray(d.activeDays)) return null;
+  const today = tashkentToday();
+  const monday = addDaysStr(today, 1 - isoWeekday(today));
+  const start = addDaysStr(monday, -21);
+  const days = Array.from({ length: 28 }, (_, i) => addDaysStr(start, i));
+  const act = new Set(d.activeDays);
+  const fr = new Set(Array.isArray(d.frozenDays) ? d.frozenDays : []);
+  const freezes = typeof d.freezesLeft === 'number' ? d.freezesLeft : null;
+  const activeN = days.filter((x) => act.has(x)).length;
+  return (
+    <div className="card act">
+      <div className="act-h">
+        <div className="act-streak">
+          <span className="ic" aria-hidden><IcFlame /></span>
+          <div>
+            <b className="tnum"><CountUp value={String(d.streak)} ms={700} /></b>
+            <span>kun ketma-ket</span>
+          </div>
+        </div>
+        <span className="small mut tnum">4 haftada {activeN} kun</span>
+      </div>
+      <div className="act-g" role="grid" aria-label="So'nggi 4 hafta faolligi">
+        {[1, 2, 3, 4, 5, 6, 7].map((w) => <span key={w} className="w" aria-hidden>{weekdayShort(w)}</span>)}
+        {days.map((x) => {
+          const fut = x > today;
+          const a = act.has(x);
+          const f = !a && fr.has(x);
+          const cls = [a ? 'a' : f ? 'f' : fut ? 'fut' : '', x === today ? 't' : ''].filter(Boolean).join(' ');
+          const what = a ? 'faol' : f ? 'muzlatilgan' : fut ? '' : "o'tkazib yuborilgan";
+          return (
+            <i key={x} role="gridcell" className={cls} aria-label={`${fmtDayStr(x)}${x === today ? ', bugun' : ''}${what ? `: ${what}` : ''}`}>
+              {f && <Hatch />}
+            </i>
+          );
+        })}
+      </div>
+      <div className="week-legend act-leg" aria-hidden>
+        <span><i />faol kun</span>
+        <span><i className="f"><Hatch /></i>muzlatilgan</span>
+        <span><i className="t" />bugun</span>
+      </div>
+      {freezes !== null && (
+        <div className={`act-freeze${freezes > 0 ? ' on' : ''}`}>
+          <span className="act-fsw" aria-hidden><Hatch /></span>
+          <div>
+            <b>Muzlatish: {freezes > 0 ? `${freezes} ta qoldi` : 'bu hafta ishlatildi'}</b>
+            <span>Bir kun o'tkazib yuborsangiz, ketma-ketlik uzilmaydi — har hafta bittadan beriladi.</span>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -101,6 +164,7 @@ export function Stats() {
             )}
           </div>
           <div className="stats-col st">
+            <Activity d={d} />
             {d.topics ? (
               <div className="card">
                 <div className="between" style={{ marginBottom: 12 }}><h2 className="card-t" style={{ margin: 0 }}>Mavzular</h2><span className="small mut">zaifdan kuchliga</span></div>

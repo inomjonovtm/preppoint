@@ -33,6 +33,10 @@ export const IcFlame = ({ size }: P) => <Svg size={size}><path d="M12 21c-4 0-7-
 export const IcCheckDoc = ({ size }: P) => <Svg size={size}><path d="M5 4h11l3 3v13H5z" /><path d="M9 13l2 2 4-4" /></Svg>;
 export const IcTrophy = ({ size }: P) => <Svg size={size}><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M12 13v4M8 21h8M9 17h6" /></Svg>;
 
+export const IcCards = ({ size }: P) => <Svg size={size}><rect x="7" y="3" width="13" height="16" rx="2.5" /><path d="M4 7v12a2 2 0 0 0 2 2h9" /></Svg>;
+export const IcShare = ({ size }: P) => <Svg size={size}><path d="M21 3L10 14" /><path d="M21 3l-7 18-4-7-7-4z" /></Svg>;
+export const IcCopy = ({ size }: P) => <Svg size={size}><rect x="8" y="8" width="13" height="13" rx="2.5" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></Svg>;
+
 export function Chevron() {
   return (
     <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">

@@ -8,7 +8,8 @@ import type { ExamCode } from '@marra/shared';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
 import { EXAM_SHORT, fmtDayStr } from './ui';
-import { IcHome, IcPlan, IcStats, IcTests, IcUser } from './icons';
+import { IcCards, IcHome, IcPlan, IcRepeat, IcStats, IcTests, IcUser } from './icons';
+import { useReviewSummary } from './learn';
 
 const EXAMS: ExamCode[] = ['sat', 'ielts', 'milliy'];
 const EXAM_LONG: Record<ExamCode, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy sertifikat' };
@@ -38,10 +39,12 @@ function Sidebar() {
   const goal = useActiveGoal();
   const sw = useSwitchExam();
   const loc = useLocation();
-  const item = (to: string, label: string, icon: ReactNode, on: boolean) => (
+  const review = useReviewSummary();
+  const item = (to: string, label: string, icon: ReactNode, on: boolean, badge?: number) => (
     <Link to={to} className={`sb-link${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined} onClick={() => haptic('select')}>
       {icon}
       <span>{label}</span>
+      {badge ? <em className="sb-badge" aria-label={`${badge} ta bugun`}>{badge > 99 ? '99+' : badge}</em> : null}
     </Link>
   );
   const p = loc.pathname;
@@ -53,6 +56,8 @@ function Sidebar() {
         {item('/', 'Bugun', <IcHome />, p === '/')}
         {item(goal ? `/plan/${goal.id}` : '/onboarding', 'Reja', <IcPlan />, p.startsWith('/plan/'))}
         {item('/tests', 'Testlar', <IcTests />, p.startsWith('/tests'))}
+        {item('/review', 'Takrorlash', <IcRepeat />, p.startsWith('/review'), review?.due)}
+        {item('/vocab', "Lug'at", <IcCards />, p.startsWith('/vocab'))}
         {item('/stats', 'Natijalar', <IcStats />, p.startsWith('/stats') || p.startsWith('/result'))}
         {item('/profile', 'Profil', <IcUser />, p.startsWith('/profile'))}
       </nav>
