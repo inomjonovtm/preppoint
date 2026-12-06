@@ -10,7 +10,8 @@ import { saveSpeaking } from '../../services/media';
 import '../../services/ai/review';
 import { isProUser } from '../../services/subscription';
 import { scoreOf } from '../../services/goalSummary';
-import { testScope } from '../../services/plans';
+import { testDifficulties, testScope } from '../../services/plans';
+import { levelOf } from '../../services/testLevel';
 import { resultLocked } from '../../services/access';
 import { settings } from '../../services/settings';
 import { computeStreak } from '../../services/streak';
@@ -36,6 +37,13 @@ export async function testRoutes(app: FastifyInstance) {
       orderBy: [{ kind: 'asc' }, { sort: 'asc' }, { createdAt: 'asc' }],
       include: { sections: { select: { _count: { select: { questions: true } } } } },
     });
+    // mashqlar: mavzu nomi va daraja (Mavzular ekrani guruhlashi uchun)
+    const topicIds = [...new Set(tests.map((t) => t.topicId).filter((x): x is string => !!x))];
+    const [difficulty, topics] = await Promise.all([
+      testDifficulties(tests.filter((t) => t.kind === 'practice').map((t) => t.id)),
+      topicIds.length ? prisma.topic.findMany({ where: { id: { in: topicIds } }, select: { id: true, title: true } }) : Promise.resolve([]),
+    ]);
+    const topicTitle = new Map(topics.map((x) => [x.id, x.title]));
     const attempts = await prisma.attempt.findMany({ where: { userId: req.userId, testId: { in: tests.map((t) => t.id) } }, orderBy: { startedAt: 'desc' }, select: { id: true, testId: true, status: true, result: true } });
     const exam = q.exam;
     const mocksFree = settings.num('free.mocksPerMonth') > 0;
@@ -57,6 +65,9 @@ export async function testRoutes(app: FastifyInstance) {
         best: best === null ? null : t.kind === 'practice' ? `${Math.round(best)}%` : formatScore(exam, best),
         lastAttemptId: mine.find((a) => a.status === 'submitted')?.id ?? null,
         inProgressAttemptId: mine.find((a) => a.status === 'in_progress')?.id ?? null,
+        topicId: t.topicId && topicTitle.has(t.topicId) ? t.topicId : null,
+        topicTitle: (t.topicId && topicTitle.get(t.topicId)) || null,
+        level: t.kind === 'practice' ? levelOf(t.title, difficulty.get(t.id)) : null,
       };
     });
   });

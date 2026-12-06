@@ -1,10 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import katex from 'katex';
 import { richToHtml, type ExamCode } from '@marra/shared';
 import { backButton, haptic } from '../telegram';
 import { ApiError, PaywallError } from '../api';
 import { Sheet } from './controls';
+import { Chevron } from './icons';
 import './paywall.css';
 
 export const Spinner = () => <div className="spinner" role="status" aria-label="Yuklanmoqda" />;
@@ -178,3 +179,66 @@ const WEEK = ['', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 export const fmtDayStr = (d: string) => `${Number(d.slice(8, 10))}-${MONTHS[Number(d.slice(5, 7)) - 1]}`;
 export const weekdayShort = (iso: number) => WEEK[iso];
 export const MONTH_NAMES = MONTHS;
+
+// ── Sodda ro'yxat va bo'limlar (docs/mockups/simple-v3.html) ──
+
+/** Ro'yxat qatori: sarlavha, izoh, o'ngda pill yoki o'q. `to` — havola, aks holda tugma. */
+export function ListRow({ to, onClick, title, sub, end, done, disabled, label }: { to?: string; onClick?: () => void; title: ReactNode; sub?: ReactNode; end?: ReactNode; done?: boolean; disabled?: boolean; label?: string }) {
+  const body = (
+    <>
+      <span className="s-rt">
+        <b>{title}</b>
+        {sub ? <span>{sub}</span> : null}
+      </span>
+      {end === undefined ? <span className="s-chev" aria-hidden><Chevron /></span> : end}
+    </>
+  );
+  const cls = `s-row${done ? ' done' : ''}`;
+  if (to)
+    return (
+      <Link to={to} className={cls} aria-label={label} onClick={() => haptic('tap')}>
+        {body}
+      </Link>
+    );
+  return (
+    <button type="button" className={cls} onClick={onClick} disabled={disabled} aria-label={label}>
+      {body}
+    </button>
+  );
+}
+
+/** Segment tugmalari (2–3 ta bo'lim): tanlangan — oq «tugma» suriladi; ← → bilan almashadi. */
+export function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: { key: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const i = Math.max(0, options.findIndex((o) => o.key === value));
+  const n = options.length;
+  const onKey = (e: RKeyboardEvent) => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const k = (i + d + n) % n;
+    onChange(options[k].key);
+    refs.current[k]?.focus();
+  };
+  return (
+    <div className="s-seg" role="tablist" aria-label={label} onKeyDown={onKey}>
+      <span className="s-knob" style={{ width: `calc((100% - 8px) / ${n})`, transform: `translateX(${i * 100}%)` }} aria-hidden />
+      {options.map((o, k) => (
+        <button
+          key={o.key}
+          ref={(el) => (refs.current[k] = el)}
+          type="button"
+          role="tab"
+          aria-selected={k === i}
+          tabIndex={k === i ? 0 : -1}
+          onClick={() => (haptic('select'), onChange(o.key))}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Mashq darajasi nomi: 1 oson, 2 o'rta, 3 qiyin (CEFR — B1 / B2 / C1). */
+export const levelName = (l: 1 | 2 | 3, exam?: ExamCode) => (exam === 'cefr' ? (['B1', 'B2', 'C1'] as const)[l - 1] : (['Oson', "O'rta", 'Qiyin'] as const)[l - 1]);

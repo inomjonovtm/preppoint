@@ -59,7 +59,7 @@ export interface PracticeScope {
 }
 
 export function practiceHref(deck: string, mode: ModeKey, scope: PracticeScope = {}): string {
-  if (mode === 'cards') return `/vocab/${deck}`;
+  if (mode === 'cards') return `/vocab/${deck}?mode=cards`;
   const p = new URLSearchParams({ mode });
   if (scope.filter && scope.filter !== 'all') p.set('filter', scope.filter);
   if (scope.q && scope.q.trim()) p.set('q', scope.q.trim());

@@ -19,6 +19,8 @@ import { handleReviewText, showReviewStart } from './review';
 import { REF_PAYLOAD, attachFromStart, showReferral } from './referral';
 import { clearSupportMode, handleSupportMessage, setupSupportGroup, showSupportHome, startSupportTopic, supportModeActive } from './support';
 import { addAppButton, addHomeButton, isLabel, menuItemOf, menuKeyboard, openAppKeyboard, t, upsertFromChat, upsertFromChatEx } from './ui';
+import { setupWebLogin, showWebLogin } from './webLogin';
+import { LOGIN_PAYLOAD } from '../services/webLogin';
 
 export { appLink } from './common';
 export { openAppKeyboard } from './ui';
@@ -27,7 +29,8 @@ export { createStarsInvoice, refundStars, setStarSubscriptionCanceled, stopStars
 /**
  * PrepPoint boti (faqat shaxsiy chat):
  *  /start — salom, telefon raqami (faqat o'z kontakti, «Keyinroq» mumkin), pastki menyu;
- *    ?start=test_<id> | result_<id> | dq_<post>_<harf> | ref_<kod> | tests | plan | results | review | pro;
+ *    ?start=test_<id> | result_<id> | dq_<post>_<harf> | ref_<kod> | tests | plan | results | review | pro |
+ *    login_<token> (brauzerda kirish — bot/webLogin.ts);
  *  /test — botda test yechish (bot/quiz.ts); /takrorlash — xatolar daftari (bot/review.ts); /reja — bugungi reja;
  *  /natijalar — so'nggi natijalar; /taklif — taklif havolasi (bot/referral.ts); /pro — obuna; /yordam;
  *  /boglanish — PrepPoint jamoasiga yozish (bot/support.ts); /paysupport — o'sha oqim, «To'lov» mavzusi (Stars talabi).
@@ -225,6 +228,7 @@ function setupHandlers(b: Bot) {
     await prisma.user.updateMany({ where: { telegramId: BigInt(m.from.id) }, data: { botBlocked: blocked } });
   });
 
+  setupWebLogin(b);
   setupQuiz(b);
   setupSupportGroup(b);
 
@@ -238,6 +242,9 @@ function setupHandlers(b: Bot) {
     if (user.isBanned) return void (await banned(ctx));
     await clearSupportMode(user.telegramId);
     let payload = (ctx.match ?? '').trim();
+    // brauzerda kirish (login_<token>): telefon so'ralmaydi — tasdiqlash 5 daqiqa ichida bo'lishi kerak
+    const login = LOGIN_PAYLOAD.exec(payload);
+    if (login) return void (await showWebLogin(ctx, user, login[1]));
     // taklif havolasi: faqat yangi foydalanuvchi bog'lanadi, so'ng oddiy start (telefon so'rash ham)
     const ref = REF_PAYLOAD.exec(payload);
     if (ref) {

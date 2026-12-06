@@ -27,6 +27,17 @@ const uz = {
   next_steps: "🚀 <b>Boshlaymiz</b>\n\n1️⃣ Ilovada yo'nalish va imtihon sanasini belgilang\n2️⃣ Bepul daraja testini topshiring — shu yerda yoki ilovada\n3️⃣ 💎 Pro bilan natija va shaxsiy reja oching",
   menu_text: "🏠 <b>Asosiy menyu</b>\n\nKerakli bo'limni pastdagi tugmalardan tanlang.",
 
+  // ── Brauzerda kirish (parolsiz: sayt → bot → «Tasdiqlash»; bot/webLogin.ts) ──
+  weblogin_prompt:
+    "🔐 <b>Brauzerda kirish</b>\n\nPrepPoint saytiga sizning hisobingiz bilan kirish so'raldi.\n\nQurilma: <b>{device}</b>\nVaqt: {time} (Toshkent)\n\nBu siz bo'lsangiz tasdiqlang.\n\n⚠️ Agar siz hozir saytga kirmayotgan bo'lsangiz — <b>Bekor qiling</b>. Bu havolani hech kimga yubormang.",
+  weblogin_done: '✅ Kirildi — brauzerga qayting.',
+  weblogin_cancelled: '❌ Kirish bekor qilindi. Hisobingizga hech kim kirmadi.',
+  weblogin_expired: "⏱ Kirish havolasining muddati tugagan. Saytda «Kirish» tugmasini qayta bosing.",
+  weblogin_used: "🔒 Bu kirish havolasi allaqachon ishlatilgan. Saytda «Kirish» tugmasini qayta bosing.",
+  weblogin_not_yours: 'Bu tasdiqlash sizga tegishli emas.',
+  btn_weblogin_confirm: '✅ Tasdiqlash',
+  btn_weblogin_cancel: '❌ Bekor qilish',
+
   // ── Tugmalar ──
   btn_open: "📱 PrepPoint'ni ochish",
   btn_premium: '💎 Pro olish',

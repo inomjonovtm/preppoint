@@ -9,8 +9,7 @@ import type { ExamCode } from '@marra/shared';
 import { useSession } from '../session';
 import { canFullscreen, enterFullscreen, exitFullscreen, haptic, isFullscreen } from '../telegram';
 import { EXAM_SHORT, fmtDayStr, usePaywall } from './ui';
-import { IcCards, IcHome, IcPlan, IcRepeat, IcStats, IcTests, IcUser } from './icons';
-import { useReviewSummary } from './learn';
+import { IcCards, IcHome, IcTests, IcUser } from './icons';
 
 const EXAMS: ExamCode[] = ['sat', 'ielts', 'milliy', 'cefr'];
 const EXAM_LONG: Record<ExamCode, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy sertifikat', cefr: 'CEFR Multilevel' };
@@ -39,15 +38,12 @@ export function useSwitchExam() {
 
 function Sidebar() {
   const { me, exam } = useSession();
-  const goal = useActiveGoal();
   const sw = useSwitchExam();
   const loc = useLocation();
-  const review = useReviewSummary();
-  const item = (to: string, label: string, icon: ReactNode, on: boolean, badge?: number) => (
+  const item = (to: string, label: string, icon: ReactNode, on: boolean) => (
     <Link to={to} className={`sb-link${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined} onClick={() => haptic('select')}>
       {icon}
       <span>{label}</span>
-      {badge ? <em className="sb-badge" aria-label={`${badge} ta bugun`}>{badge > 99 ? '99+' : badge}</em> : null}
     </Link>
   );
   const p = loc.pathname;
@@ -56,22 +52,21 @@ function Sidebar() {
     <aside className="sidebar" aria-label="Asosiy menyu">
       <Link to="/" className="sb-logo" aria-label="PrepPoint — bosh sahifa"><Logo size={30} light /></Link>
       <nav className="sb-nav">
-        {item('/', 'Bugun', <IcHome />, p === '/')}
-        {item(goal ? `/plan/${goal.id}` : '/onboarding', 'Reja', <IcPlan />, p.startsWith('/plan/'))}
-        {item('/tests', 'Testlar', <IcTests />, p.startsWith('/tests'))}
-        {item('/review', 'Takrorlash', <IcRepeat />, p.startsWith('/review'), review?.due)}
+        {item('/', 'Bugun', <IcHome />, p === '/' || p.startsWith('/plan/') || p.startsWith('/review'))}
+        {item('/tests', 'Testlar', <IcTests />, p.startsWith('/tests') || p.startsWith('/result') || p.startsWith('/speaking'))}
         {item('/vocab', "Lug'at", <IcCards />, p.startsWith('/vocab'))}
-        {item('/stats', 'Natijalar', <IcStats />, p.startsWith('/stats') || p.startsWith('/result'))}
-        {item('/profile', 'Profil', <IcUser />, p.startsWith('/profile'))}
+        {item('/profile', 'Profil', <IcUser />, p.startsWith('/profile') || p.startsWith('/stats') || p.startsWith('/support'))}
       </nav>
       <div className="grow" />
+      <div className="sb-cap" aria-hidden>Imtihon</div>
       <div className="sb-exams" role="group" aria-label="Imtihon">
         {EXAMS.map((e) => {
           const has = me.goals.some((g) => g.examCode === e);
           return (
             <button key={e} type="button" className={`sb-exam ${e}${exam === e && has ? ' on' : ''}`} aria-pressed={exam === e && has} aria-label={has ? EXAM_LONG[e] : `${EXAM_LONG[e]} — maqsad qo'shish`} onClick={() => sw(e)}>
-              {!has && <span className="sb-plus" aria-hidden>+</span>}
+              <i aria-hidden />
               {EXAM_SHORT[e]}
+              {!has && <span className="sb-plus" aria-hidden>+</span>}
             </button>
           );
         })}
@@ -88,7 +83,7 @@ function Sidebar() {
 const TABS = [
   { to: '/', label: 'Bugun', icon: <IcHome /> },
   { to: '/tests', label: 'Testlar', icon: <IcTests /> },
-  { to: '/stats', label: 'Natijalar', icon: <IcStats /> },
+  { to: '/vocab', label: "Lug'at", icon: <IcCards /> },
   { to: '/profile', label: 'Profil', icon: <IcUser /> },
 ];
 export const TAB_PATHS = TABS.map((t) => t.to);

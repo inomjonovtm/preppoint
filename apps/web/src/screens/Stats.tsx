@@ -4,7 +4,7 @@ import { addDaysStr, isoWeekday, tashkentToday, type StatsRes } from '@marra/sha
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
-import { EXAM_SHORT, ErrorBox, Spinner, fmtDayStr, useBack, usePaywall, weekdayShort } from '../components/ui';
+import { BackLink, EXAM_SHORT, ErrorBox, Spinner, fmtDayStr, useBack, usePaywall, weekdayShort } from '../components/ui';
 import { IcCheckDoc, IcFlame, IcTrophy } from '../components/icons';
 import { CountUp, Fill } from '../components/motion';
 import { useLoad } from '../hooks';
@@ -91,8 +91,10 @@ function Activity({ d }: { d: StatsRes }) {
   );
 }
 
+/** Natijalarim: Profil ichidan ochiladi (/stats). */
 export function Stats() {
-  useBack(null);
+  const back: string | number = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0 ? -1 : '/profile';
+  useBack(back);
   const { me, exam } = useSession();
   const paywall = usePaywall();
   const examGoals = me.goals.filter((g) => g.examCode === exam);
@@ -104,9 +106,10 @@ export function Stats() {
   const last = d && d.scores.length ? d.scores[d.scores.length - 1] : null;
   const targetLabel = goal ? (goal.examCode === 'ielts' ? goal.target.toFixed(1) : String(goal.target)) : null;
   return (
-    <div className="screen st">
+    <div className="screen no-tab st">
+      <BackLink to={back} />
       <div className="page-h">
-        <h1 className="page-t">Natijalar</h1>
+        <h1 className="page-t">Natijalarim</h1>
         {label && <span className="pill accent" style={{ fontSize: 13, padding: '6px 12px' }}>{label}</span>}
       </div>
       {examGoals.length > 1 && (

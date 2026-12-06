@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { DEFAULT_MILLIY_GRADES, addDaysStr, cefrLevel, cefrLevelLabel, milliyGrade, tashkentToday, type ExamDateView, type GoalSummary, type Me, type ReferralRes, type UserSettings } from '@marra/shared';
-import { api } from '../api';
+import { api, authMode, logout } from '../api';
 import { useSession } from '../session';
 import { haptic, openLink, openTelegramLink } from '../telegram';
 import { EXAM_SHORT, SecHead, fmtDayStr, useApiErrorHandler, useBack, usePaywall, weekdayShort } from '../components/ui';
 import { ConfirmSheet, DateField, Sheet, TimeField, TimePicker } from '../components/controls';
-import { Chevron, IcBell, IcChat, IcClock, IcCopy, IcDoc, IcLock, IcPhone, IcPlus, IcShare, IcStar } from '../components/icons';
+import { Chevron, IcBell, IcChat, IcClock, IcCopy, IcDoc, IcLock, IcPhone, IcPlus, IcShare, IcStar, IcStats } from '../components/icons';
 import { useLoad, useMedia } from '../hooks';
 import { Portal } from '../components/learn';
 import { CenterCard } from '../components/center';
@@ -286,6 +286,19 @@ export function Profile() {
     </div>
   );
 
+  const results = (
+    <div className="group">
+      <Link to="/stats" className="rowi" onClick={() => haptic('tap')}>
+        <span className="ii acc" aria-hidden><IcStats /></span>
+        <span>
+          <span className="tt">Natijalarim</span>
+          <span className="ss">Ballar, faollik va zaif mavzular</span>
+        </span>
+        <span className="val"><Chevron /></span>
+      </Link>
+    </div>
+  );
+
   const goals = (
     <>
       {me.goals.map((g) => (
@@ -380,6 +393,12 @@ export function Profile() {
           <span className="tt">Maxfiylik siyosati</span>
           <span className="val"><Chevron /></span>
         </Link>
+        {authMode() === 'web' && (
+          <button type="button" className="rowi" onClick={() => void logout()}>
+            <span className="ii" aria-hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H10" /></svg></span>
+            <span><span className="tt">Chiqish</span><span className="ss">Shu brauzerdagi sessiyani yopish</span></span>
+          </button>
+        )}
       </div>
       <p className="ver">PrepPoint · v{VERSION}</p>
     </>
@@ -392,6 +411,7 @@ export function Profile() {
         <div className="prof-grid no-rise">
           <div className="prof-col st">
             {header}
+            {results}
             <SecHead title="Maqsadlar" />
             {goals}
           </div>
@@ -405,6 +425,7 @@ export function Profile() {
       ) : (
         <>
           {header}
+          {results}
           <div className="seg" role="tablist" aria-label="Profil bo'limlari" onKeyDown={onTabKey}>
             <span className="knob" style={{ transform: `translateX(${tab * 100}%)` }} aria-hidden />
             {TABS.map((t, i) => (

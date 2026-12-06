@@ -1,14 +1,17 @@
+/**
+ * Bugun: salomlashish, bitta katta «keyingi qadam» kartasi (holatga qarab), bugungi vazifalar ro'yxati va 3 ta raqam.
+ * Holatlar: maqsad yo'q → yo'nalish tanlash; tekin, daraja testi yechilmagan → bepul daraja testi; tekin, yechilgan →
+ * natija va reja (Pro); Pro, reja bor → keyingi vazifa; hammasi bajarilgan → tinch karta va «Qo'shimcha mashq».
+ */
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { addDaysStr, cefrLevel, cefrLevelLabel, isoWeekday, tashkentToday, type AttemptView, type ExamCode, type PlanItemView, type PlanRes, type StatsRes, type TodayGoal, type TodayRes } from '@marra/shared';
+import { cefrLevel, cefrLevelLabel, isoWeekday, tashkentToday, type AttemptView, type ExamCode, type GoalSummary, type PlanItemView, type PlanRes, type StatsRes, type TestCard, type TodayGoal, type TodayRes, type VocabSummary } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
-import { EXAM_SHORT, ErrorBox, SecHead, Spinner, fmtDayStr, useApiErrorHandler, usePaywall, useBack, weekdayShort } from '../components/ui';
+import { EXAM_SHORT, ErrorBox, ListRow, Spinner, fmtDayStr, levelName, useApiErrorHandler, usePaywall, useBack } from '../components/ui';
 import { CheckMark, IcGauge, IcPencil, IcRepeat, IcTimer } from '../components/icons';
-import { CountUp, Fill } from '../components/motion';
-import { useSwitchExam } from '../components/shell';
-import { useLoad, useMedia } from '../hooks';
+import { useLoad } from '../hooks';
 import { reviewMinutes, useReviewSummary } from '../components/learn';
 
 const KIND_LABEL: Record<string, string> = { diagnostic: 'Daraja testi', mock: "To'liq mock", practice: 'Mashq', review: 'Takrorlash' };
@@ -22,24 +25,6 @@ export function KindIcon({ kind }: { kind: string }) {
   if (kind === 'diagnostic') return <IcGauge />;
   if (kind === 'review') return <IcRepeat />;
   return <IcPencil />;
-}
-
-/** Bugungi vazifa qatori: bajarilgan — chizilgan, keyingisi — «Boshlash». */
-export function TaskRow({ item, next, onOpen }: { item: PlanItemView; next?: boolean; onOpen: (i: PlanItemView) => void }) {
-  const done = item.status === 'done';
-  const sub = done ? `Bajarildi · ${item.minutes} daqiqa` : item.locked ? `Pro · ${item.minutes} daqiqa` : `${KIND_LABEL[item.kind] ?? 'Mashq'} · ${item.minutes} daqiqa${next ? ' · keyingisi' : ''}`;
-  return (
-    <button type="button" className={`task${done ? ' done' : ''}`} onClick={() => onOpen(item)}>
-      <span className={`ic${item.kind === 'review' ? ' plain' : ''}`} aria-hidden>
-        <KindIcon kind={item.kind} />
-      </span>
-      <span>
-        <span className="t">{item.title}</span>
-        <span className="s">{sub}</span>
-      </span>
-      {done ? <CheckMark on /> : item.locked ? <span className="pill ink">Pro</span> : next ? <span className="go-btn">Boshlash</span> : <CheckMark on={false} />}
-    </button>
-  );
 }
 
 /** Reja elementini ochish: test boshlanadi (yoki natija ko'rsatiladi); qulf bo'lsa — Pro oynasi. */
@@ -64,271 +49,257 @@ export function useOpenItem() {
       setBusy(false);
     }
   };
-  return { open, toast };
+  return { open, toast, busy };
 }
 
-const fmtNum = (exam: ExamCode, v: number) => (exam === 'ielts' ? v.toFixed(1) : exam === 'sat' || exam === 'cefr' ? String(Math.round(v)) : String(Math.round(v * 10) / 10));
+/** Maqsad testlari so'rovi (imtihon + Milliy fani + IELTS turi) — onboarding bilan bir xil. */
+const testsQuery = (g: GoalSummary) => {
+  const q = new URLSearchParams({ exam: g.examCode });
+  if (g.subjectSlug) q.set('subject', g.subjectSlug);
+  if (g.examCode === 'ielts' && (g.variant === 'academic' || g.variant === 'general')) q.set('variant', g.variant);
+  return `/tests?${q.toString()}`;
+};
 
-function Hero({ g, stats, plan, wide }: { g: TodayGoal; stats: StatsRes | null; plan: PlanRes | null; wide: boolean }) {
-  const goal = g.goal;
-  const today = tashkentToday();
-  const lo = goal.examCode === 'sat' ? 400 : 0;
-  const pct = goal.lastScore === null ? 0 : Math.min(100, Math.max(4, ((goal.lastScore - lo) / (goal.target - lo)) * 100));
-  const cefr = goal.examCode === 'cefr';
-  const targetLabel = goal.examCode === 'ielts' ? goal.target.toFixed(1) : cefr ? `${cefrLevelLabel(cefrLevel(goal.target))} · ${goal.target}` : String(goal.target);
-  // CEFR: 0–75 ball yonida daraja (B1 / B2 / C1)
-  const lastLevel = cefr && goal.lastScore !== null ? cefrLevel(goal.lastScore) : null;
-  const pred = typeof goal.predicted === 'number' && Number.isFinite(goal.predicted) ? goal.predicted : null;
-  const predLabel = pred === null ? null : goal.predictedDisplay ?? fmtNum(goal.examCode, pred);
-  const predPct = pred === null ? 0 : Math.min(100, Math.max(0, ((pred - lo) / (goal.target - lo)) * 100));
-  const label = goal.examCode === 'milliy' ? goal.subjectTitle : EXAM_SHORT[goal.examCode];
-  const sc = stats?.scores ?? [];
-  const delta = sc.length >= 2 ? sc[sc.length - 1].value - sc[0].value : null;
-  const metas: { v: string; l: string }[] = [{ v: String(goal.daysLeft), l: wide ? 'kun qoldi' : 'kun' }];
-  if (delta !== null) metas.push({ v: `${delta >= 0 ? '+' : '−'}${fmtNum(goal.examCode, Math.abs(delta))}`, l: wide ? (sc[0].kind === 'diagnostic' ? 'diagnostikadan beri' : 'birinchi natijadan beri') : "o'sish" });
-  else metas.push({ v: fmtDayStr(goal.examDate), l: 'imtihon' });
-  if (!wide && g.nextMock) metas.push({ v: g.nextMock === today ? 'Bugun' : weekdayShort(isoWeekday(g.nextMock)), l: 'mock' });
-  else metas.push({ v: String(goal.minutesPerDay), l: wide ? 'daqiqa / kun' : 'daq / kun' });
-  // so'nggi 14 kun: bajarilgan kunlar (oq) va bugun
-  const days = Array.from({ length: 14 }, (_, i) => addDaysStr(today, i - 13));
-  const doneDays = new Set((plan?.items ?? []).filter((i) => i.status === 'done').map((i) => i.date));
-  return (
-    <Link to={`/plan/${goal.id}`} className="hero" aria-label={`${label}: ${goal.lastScoreDisplay ? `oxirgi natija ${goal.lastScoreDisplay}` : "hali natija yo'q"}, maqsad ${targetLabel}${predLabel ? `, imtihon kuniga bashorat ${predLabel}` : ''}. Butun reja`}>
-      <div className="k">{label} · oxirgi natija</div>
-      <div className="score">
-        {goal.lastScoreDisplay ? <b><CountUp value={goal.lastScoreDisplay} /></b> : <b className="none">Hali natija yo'q</b>}
-        {lastLevel && <em className="lvl-chip">{cefrLevelLabel(lastLevel)}</em>}
-        <span>{cefr && goal.lastScoreDisplay ? '75 dan · ' : ''}maqsad {targetLabel}</span>
-      </div>
-      <div className="htrack">
-        <Fill pct={pct} delay={0.35} />
-        <span className="goal" />
-        {predLabel && <span className="pred" style={{ left: `${predPct}%` }} />}
-      </div>
-      {predLabel && (
-        <div className="hpred">
-          <i aria-hidden />
-          {wide ? <>Bashorat: <b>{predLabel}</b> — imtihon kuni</> : <>Bashorat <b>{predLabel}</b> · imtihon kuni</>}
-        </div>
-      )}
-      <div className="meta">
-        {metas.map((m) => (
-          <div key={m.l}><b>{m.v}</b>{m.l}</div>
-        ))}
-      </div>
-      {plan && (
-        <div className="blocks" aria-hidden>
-          {days.map((d) => <i key={d} className={d === today ? 't' : doneDays.has(d) ? 'd' : ''} />)}
-        </div>
-      )}
-    </Link>
-  );
-}
+const goalLabel = (g: GoalSummary) => (g.examCode === 'milliy' ? g.subjectTitle : EXAM_SHORT[g.examCode]);
+const targetLabel = (g: GoalSummary) => (g.examCode === 'ielts' ? g.target.toFixed(1) : g.examCode === 'cefr' ? cefrLevelLabel(cefrLevel(g.target)) : String(g.target));
 
-function Week({ plan, goalId }: { plan: PlanRes | null; goalId: string }) {
-  const today = tashkentToday();
-  const monday = addDaysStr(today, 1 - isoWeekday(today));
-  const days = Array.from({ length: 7 }, (_, i) => addDaysStr(monday, i));
-  const by = new Map<string, PlanItemView[]>();
-  for (const i of plan?.items ?? []) if (i.date >= monday && i.date <= days[6]) by.set(i.date, [...(by.get(i.date) ?? []), i]);
+function DoneIcon() {
   return (
-    <Link to={`/plan/${goalId}`} className="card week-card" aria-label="Bu hafta — butun reja">
-      <h3 className="card-t">Bu hafta</h3>
-      <div className="week">
-        {days.map((d, n) => {
-          const list = by.get(d) ?? [];
-          const done = list.length > 0 && list.every((i) => i.status === 'done');
-          const mock = list.some((i) => i.kind === 'mock');
-          const cls = [list.length === 0 ? 'off' : done ? 'd' : mock ? 'mock' : '', d === today ? 'today' : ''].filter(Boolean).join(' ');
-          const what = list.length === 0 ? 'dam olish' : done ? 'bajarildi' : mock ? 'mock kuni' : `${list.length} ta vazifa`;
-          return (
-            <div key={d}>
-              {weekdayShort(n + 1)}
-              <b className={cls} aria-label={`${fmtDayStr(d)}${d === today ? ', bugun' : ''}: ${what}`}>{mock && !done ? 'M' : Number(d.slice(8, 10))}</b>
-            </div>
-          );
-        })}
-      </div>
-      <div className="week-legend" aria-hidden><span><i />bajarildi</span><span><i className="m" />mock</span></div>
-    </Link>
-  );
-}
-
-function WeakTopics({ stats }: { stats: StatsRes | null }) {
-  const paywall = usePaywall();
-  if (!stats) return null;
-  if (stats.topics === null)
-    return (
-      <div className="teaser">
-        <b>Zaif mavzular — Pro'da</b>
-        <p>Qaysi mavzularda ko'p xato qilayotganingizni ko'ring — reja shu bo'yicha moslashadi.</p>
-        <button type="button" className="btn btn-lime btn-sm" onClick={() => paywall('stats')}>Pro bilan ochish</button>
-      </div>
-    );
-  const list = [...stats.topics].sort((a, b) => a.accuracy - b.accuracy).slice(0, 4);
-  return (
-    <div className="card">
-      <h3 className="card-t">Zaif mavzular</h3>
-      {list.length === 0 && <div className="small mut">Birinchi mock yoki mashqdan so'ng shu yerda ko'rinadi.</div>}
-      {list.map((t, n) => (
-        <div key={t.title} className="topic">
-          <span>{t.title}</span>
-          <b>{t.accuracy}%</b>
-          <div className="bar"><Fill pct={t.accuracy} delay={0.5 + n * 0.08} style={{ background: t.accuracy < 50 ? 'var(--milliy)' : t.accuracy < 75 ? 'var(--ink)' : 'var(--ielts-d)' }} /></div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Xatolar daftari: bugun nechta savol takrorlanadi (yoki tinch holat). */
-function ReviewCard({ exam, wide }: { exam: ExamCode; wide: boolean }) {
-  const s = useReviewSummary();
-  if (!s) return null;
-  const examDue = s.byExam?.find((b) => b.examCode === exam)?.due ?? 0;
-  const n = examDue || s.due;
-  const to = examDue ? `/review?exam=${exam}` : '/review';
-  if (!n)
-    return (
-      <Link to="/review" className="rv-home calm">
-        <span className="ic plain" aria-hidden><IcRepeat /></span>
-        <span>
-          <span className="t">Bugun takrorlash yo'q</span>
-          <span className="s">{s.total > 0 ? `Xatolar daftarida ${s.total} ta savol · ${s.mastered} tasi o'zlashtirilgan` : "Testdagi xatolaringiz shu yerga tushadi va vaqti kelganda qayta so'raladi"}</span>
-        </span>
-      </Link>
-    );
-  return (
-    <Link to={to} className="rv-home" onClick={() => haptic('tap')}>
-      <span className="ic" aria-hidden><IcRepeat /></span>
-      <span>
-        <span className="t">Takrorlash: {n} ta savol · ~{reviewMinutes(n)} daqiqa</span>
-        <span className="s">Xatolar daftari{wide ? " — eski xatolarni mustahkamlang" : ""}</span>
-      </span>
-      <span className="go-btn">Boshlash</span>
-    </Link>
-  );
-}
-
-/** Tekin foydalanuvchi: shaxsiy reja yopiq (Pro). */
-function PlanTeaser() {
-  const paywall = usePaywall();
-  return (
-    <div className="teaser">
-      <b>Shaxsiy reja — Pro'da</b>
-      <p>Imtihon kunigacha har kunlik vazifalar, haftalik mock va zaif mavzular bo'yicha mashqlar. Hozircha testlarni o'zingiz tanlab yeching.</p>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button type="button" className="btn btn-lime btn-sm" onClick={() => paywall('plan_locked')}>Pro bilan ochish</button>
-        <Link className="btn btn-white btn-sm" to="/tests">Testlar</Link>
-      </div>
-    </div>
-  );
-}
-
-function NoGoal({ title, text, cta }: { title: string; text: string; cta: string }) {
-  return (
-    <div className="no-goal">
-      <h2 className="h">{title}</h2>
-      <p>{text}</p>
-      <Link className="btn btn-primary" to="/onboarding">{cta}</Link>
-    </div>
+    <span className="s-done-ic" aria-hidden>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 12l5 5 9-10" />
+      </svg>
+    </span>
   );
 }
 
 export function Home() {
   useBack(null);
-  const { me, exam } = useSession();
-  const wide = useMedia('(min-width: 1024px)');
+  const nav = useNavigate();
+  const { me, exam, setExam } = useSession();
   const s = useLoad(() => api<TodayRes>('/today'), []);
-  const { open, toast } = useOpenItem();
-  const sw = useSwitchExam();
+  const { open, toast, busy } = useOpenItem();
+  const err = useApiErrorHandler();
+  const review = useReviewSummary();
   const today = tashkentToday();
   const [pick, setPick] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+
   const examGoals = (s.data?.goals ?? []).filter((g) => g.goal.examCode === exam);
-  const cur = examGoals.find((g) => g.goal.id === pick) ?? examGoals[0] ?? null;
-  const goalId = cur?.goal.id ?? null;
-  const plan = useLoad(() => (goalId ? api<PlanRes>(`/plan?goalId=${goalId}`) : Promise.resolve(null)), [goalId]);
+  const cur: TodayGoal | null = examGoals.find((g) => g.goal.id === pick) ?? examGoals[0] ?? null;
+  const goal = cur?.goal ?? null;
+  const goalId = goal?.id ?? null;
+  const tq = goal ? testsQuery(goal) : null;
+  const tests = useLoad(() => (tq ? api<TestCard[]>(tq) : Promise.resolve(null)), [tq]);
   const stats = useLoad(() => (goalId ? api<StatsRes>(`/stats?goalId=${goalId}`) : Promise.resolve(null)), [goalId]);
-  const planData = plan.data && plan.data.goal.id === goalId ? plan.data : null;
-  const hasGoals = me.goals.length > 0;
+  const vocab = useLoad(() => api<VocabSummary>('/vocab/summary').catch(() => null), []);
 
-  const items = cur ? [...cur.items].sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done')) : [];
+  const items = cur && !cur.locked ? cur.items : [];
   const nextTodo = items.find((i) => i.status === 'todo' && !i.locked) ?? null;
+  const testById = new Map((tests.data ?? []).map((t) => [t.id, t]));
+  const diag = (tests.data ?? []).find((t) => t.kind === 'diagnostic' && !t.locked) ?? null;
+  const reviewDue = review ? review.byExam?.find((b) => b.examCode === exam)?.due ?? 0 : 0;
 
-  let body: ReactNode = null;
-  if (s.error) body = <ErrorBox error={s.error} retry={s.reload} />;
-  else if (!s.data) body = <Spinner />;
-  else if (!s.data.goals.length) body = <NoGoal title="Reja yo'q" text="Imtihon va sanani tanlang — 2 daqiqada reja tuzamiz." cta="Reja tuzish" />;
-  else if (!cur) body = <NoGoal title={`${EXAM_LONG[exam]} uchun maqsad yo'q`} text="Maqsad va imtihon sanasini kiriting — shu imtihon bo'yicha kunlik reja tuziladi." cta="Maqsad qo'shish" />;
-  else
-    body = (
-      <div className="home-grid no-rise" key={cur.goal.id}>
-        <div className="home-col st">
-          <Hero g={cur} stats={stats.data} plan={planData} wide={wide} />
-          <SecHead title={wide ? 'Bugungi vazifalar' : 'Bugun'}>
-            <Link to={`/plan/${cur.goal.id}`}>Butun reja</Link>
-          </SecHead>
-          {cur.locked ? (
-            <PlanTeaser />
-          ) : items.length === 0 ? (
-            <div className="card mut">Bugun reja bo'yicha vazifa yo'q. Dam oling yoki <Link to="/tests">mashq qiling</Link>.</div>
-          ) : (
-            <div className="tasks">
-              {items.map((i) => <TaskRow key={i.id} item={i} next={i === nextTodo} onOpen={open} />)}
-            </div>
-          )}
-        </div>
-        <div className="home-col st">
-          <ReviewCard exam={exam} wide={wide} />
-          <Week plan={planData} goalId={cur.goal.id} />
-          {cur.nextMock && (
-            <div className="next-mock">
-              <div>
-                <span>Keyingi mock</span>
-                <b>{cur.nextMock === today ? 'Bugun' : <>{fullDay(cur.nextMock).split(', ')[0]}, <span style={{ whiteSpace: 'nowrap' }}>{fmtDayStr(cur.nextMock)}</span></>}</b>
-              </div>
-              <Link to={`/plan/${cur.goal.id}`} className="btn btn-ink btn-sm">Ko'rish</Link>
-            </div>
-          )}
-          <WeakTopics stats={stats.data} />
-        </div>
+  /** Daraja testi: Pro — reja elementidan, aks holda imtihon testlari ichidan (onboarding mantiqi). */
+  const startDiagnostic = async () => {
+    if (!goal || starting) return;
+    haptic('tap');
+    setStarting(true);
+    try {
+      let planItemId: string | undefined;
+      let testId: string | null = null;
+      if (me.isPro) {
+        const plan = await api<PlanRes>(`/plan?goalId=${goal.id}`).catch(() => null);
+        const item = plan && !plan.locked ? plan.items.find((i) => i.kind === 'diagnostic' && i.status === 'todo' && i.testId) : null;
+        if (item?.testId) {
+          planItemId = item.id;
+          testId = item.testId;
+        }
+      }
+      if (!testId) {
+        const list = tests.data ?? (await api<TestCard[]>(testsQuery(goal)));
+        const t = list.find((x) => x.kind === 'diagnostic' && !x.locked);
+        if (!t) return nav('/tests');
+        if (t.inProgressAttemptId) return nav(`/play/${t.inProgressAttemptId}`);
+        testId = t.id;
+      }
+      const a = await api<AttemptView>(`/tests/${testId}/start`, { body: planItemId ? { planItemId } : {} });
+      nav(`/play/${a.id}`);
+    } catch (e) {
+      err.handle(e);
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  // ── Asosiy karta: har holatda bitta asosiy harakat ──
+  let card: ReactNode = null;
+  if (s.data && !s.data.goals.length) {
+    card = (
+      <div className="s-next">
+        <small>Boshlash uchun</small>
+        <h2>Yo'nalish tanlang</h2>
+        <p>SAT, IELTS, Milliy sertifikat yoki CEFR — maqsad ball va imtihon sanasini kiriting. 2 daqiqa.</p>
+        <Link className="btn" to="/onboarding" onClick={() => haptic('tap')}>Yo'nalish tanlash</Link>
       </div>
     );
+  } else if (s.data && !cur) {
+    card = (
+      <div className="s-next calm">
+        <small>{EXAM_LONG[exam]}</small>
+        <h2>Bu imtihon uchun maqsad yo'q</h2>
+        <p>Maqsad va imtihon sanasini kiriting — shu imtihon bo'yicha kunlik reja tuziladi.</p>
+        <Link className="btn" to="/onboarding" onClick={() => haptic('tap')}>Maqsad qo'shish</Link>
+      </div>
+    );
+  } else if (cur && goal && cur.locked) {
+    // tekin foydalanuvchi: daraja testi → natija va reja (Pro)
+    if (!tests.data && !tests.error) card = <div className="s-next calm" aria-busy><Spinner /></div>;
+    else if (diag && diag.lastAttemptId)
+      card = (
+        <div className="s-next dark">
+          <small>Daraja testi yechildi</small>
+          <h2>Natijangiz va shaxsiy reja — Pro</h2>
+          <p>Ballingiz, bo'limlar bo'yicha darajangiz va imtihon kunigacha kunma-kun reja ochiladi.</p>
+          <Link className="btn" to="/pro" onClick={() => haptic('tap')}>Pro bilan ochish</Link>
+        </div>
+      );
+    else if (diag)
+      card = (
+        <div className="s-next">
+          <small>Bepul · {diag.minutes} daqiqa{diag.questionCount ? ` · ${diag.questionCount} savol` : ''}</small>
+          <h2>Bepul daraja testi</h2>
+          <p>Qaysi mavzular kuchli, qaysilari zaif — bilib olamiz va reja shunga moslashadi.</p>
+          <button type="button" className="btn" disabled={starting} onClick={startDiagnostic}>{diag.inProgressAttemptId ? 'Davom etish' : 'Boshlash'}</button>
+        </div>
+      );
+    else
+      card = (
+        <div className="s-next">
+          <small>{goalLabel(goal)}</small>
+          <h2>Bugun mavzular bo'yicha mashq qiling</h2>
+          <p>O'zingizga mos darajadagi mashqni tanlang.</p>
+          <Link className="btn" to="/tests" onClick={() => haptic('tap')}>Testlarni ochish</Link>
+        </div>
+      );
+  } else if (cur && goal && nextTodo) {
+    const left = items.filter((i) => i.status !== 'done');
+    const mins = left.reduce((a, i) => a + i.minutes, 0);
+    const t = nextTodo.testId ? testById.get(nextTodo.testId) : undefined;
+    const isDiag = nextTodo.kind === 'diagnostic';
+    const detail = isDiag
+      ? `${nextTodo.minutes} daqiqa · bepul`
+      : [t?.questionCount ? `${t.questionCount} savol` : `${nextTodo.minutes} daqiqa`, t?.level ? `${levelName(t.level, goal.examCode).toLowerCase()} daraja` : KIND_LABEL[nextTodo.kind]].filter(Boolean).join(' · ');
+    card = (
+      <div className="s-next">
+        <small>Bugungi reja · {left.length} vazifa · {mins} daq</small>
+        <h2>{nextTodo.title}</h2>
+        <p>{detail}</p>
+        <button type="button" className="btn" disabled={busy || starting} onClick={() => (isDiag ? startDiagnostic() : open(nextTodo))}>
+          {t?.inProgressAttemptId ? 'Davom etish' : 'Boshlash'}
+        </button>
+      </div>
+    );
+  } else if (cur && goal) {
+    const rest = items.length === 0;
+    card = (
+      <div className="s-next calm">
+        <DoneIcon />
+        <h2>{rest ? 'Bugun dam olish kuni' : 'Bugungi reja bajarildi'}</h2>
+        <p>{rest ? 'Rejada bugun vazifa yo\'q. Xohlasangiz, qisqa mashq qiling.' : "Zo'r! Ertangi vazifalar ertalab tayyor bo'ladi."}</p>
+        <Link className="btn" to="/tests" onClick={() => haptic('tap')}>Qo'shimcha mashq</Link>
+        <Link className="s-sub-btn" to={`/plan/${goal.id}`}>Butun reja</Link>
+      </div>
+    );
+  }
 
+  // ── Bugungi vazifalar: ixcham qatorlar, bajarilgani chizilgan ──
+  const rows: ReactNode[] = [];
+  if (cur && goal) {
+    for (const i of items) {
+      const done = i.status === 'done';
+      const t = i.testId ? testById.get(i.testId) : undefined;
+      const sub = done ? 'bajarildi' : i.locked ? `Pro · ${i.minutes} daqiqa` : `${i.minutes} daqiqa${i.kind === 'practice' && t?.questionCount ? ` · ${t.questionCount} savol` : ''}`;
+      rows.push(
+        <ListRow
+          key={i.id}
+          title={i.title}
+          sub={sub}
+          done={done}
+          end={done ? <CheckMark on /> : i.locked ? <span className="pill ink">Pro</span> : undefined}
+          onClick={() => (i.kind === 'diagnostic' && !done ? startDiagnostic() : open(i))}
+        />,
+      );
+    }
+    const planHasReview = items.some((i) => i.kind === 'review' && i.status === 'todo');
+    if (reviewDue > 0 && !planHasReview) rows.push(<ListRow key="rv" to={`/review?exam=${exam}`} title={`Takrorlash · ${reviewDue} ta xato`} sub={`~${reviewMinutes(reviewDue)} daqiqa`} />);
+    if (exam !== 'milliy' && vocab.data) {
+      const v = vocab.data;
+      const vDone = v.today >= v.goal;
+      rows.push(<ListRow key="vc" to="/vocab" title={`Lug'at · ${v.goal} so'z`} sub={vDone ? 'bajarildi' : v.today ? `${v.goal - v.today} ta so'z qoldi` : '~10 daqiqa'} done={vDone} end={vDone ? <CheckMark on /> : undefined} />);
+    }
+    if (cur.locked) rows.push(<ListRow key="pr" to="/tests" title="Mavzular bo'yicha mashq" sub="Kuniga bir nechta mashq — bepul" />);
+  }
+
+  // ── Uchta raqam ──
+  const mini = goal ? (
+    <div className="s-mini" aria-label="Qisqa ko'rsatkichlar">
+      <div>
+        <b className="tnum">{goal.lastScoreDisplay ?? '—'}</b>
+        <span>maqsad {targetLabel(goal)}</span>
+      </div>
+      <div>
+        <b className="tnum">{goal.daysLeft}</b>
+        <span>kun qoldi</span>
+      </div>
+      <div>
+        <b className="tnum">{stats.data ? stats.data.streak : '—'}</b>
+        <span>kun ketma-ket</span>
+      </div>
+    </div>
+  ) : null;
+
+  const goals = s.data?.goals ?? [];
   return (
-    <div className="screen home st">
+    <div className="screen st s-wide">
       <div className="page-h">
         <h1 className="page-t">
           <small>{fullDay(today)}</small>
           Salom, {me.firstName ?? "do'stim"}
         </h1>
-        {cur && (
-          <div className="home-actions">
-            <Link className="btn btn-white btn-sm" to="/tests">Test tanlash</Link>
-            {nextTodo && <button type="button" className="btn btn-accent btn-sm" onClick={() => open(nextTodo)}>Bugungi rejani boshlash</button>}
-          </div>
-        )}
       </div>
-      {hasGoals && (
-        <div className="chips exam-chips" role="group" aria-label="Imtihon">
-          {(['sat', 'ielts', 'milliy', 'cefr'] as ExamCode[]).map((e) => (
-            <button key={e} type="button" aria-pressed={exam === e} className={`chip ${e}${exam === e ? ' on' : ''}`} onClick={() => sw(e)}>
-              {EXAM_SHORT[e]}
-            </button>
-          ))}
+      {goals.length > 1 && (
+        <div className="s-switch" role="group" aria-label="Maqsad">
+          {goals.map((g) => {
+            const on = cur?.goal.id === g.goal.id;
+            return (
+              <button key={g.goal.id} type="button" aria-pressed={on} onClick={() => (haptic('select'), setExam(g.goal.examCode), setPick(g.goal.id))}>
+                <i className={g.goal.examCode} aria-hidden />
+                {goalLabel(g.goal)}
+              </button>
+            );
+          })}
         </div>
       )}
-      {examGoals.length > 1 && (
-        <div className="chips" role="group" aria-label="Fan">
-          {examGoals.map((g) => (
-            <button key={g.goal.id} type="button" aria-pressed={g === cur} className={`chip${g === cur ? ' on' : ''}`} onClick={() => (haptic('select'), setPick(g.goal.id))}>
-              {g.goal.subjectTitle}
-            </button>
-          ))}
+      {s.error && <ErrorBox error={s.error} retry={s.reload} />}
+      {!s.data && !s.error && <Spinner />}
+      {s.data && (
+        <div className="s-home no-rise" key={goalId ?? 'none'}>
+          <div className="s-col st">
+            {card}
+            {rows.length > 0 && (
+              <div className="s-lh">
+                <h2>Bugungi vazifalar</h2>
+                {goal && !cur?.locked && nextTodo && <Link to={`/plan/${goal.id}`}>Butun reja</Link>}
+              </div>
+            )}
+            {rows.length > 0 && <div className="s-list">{rows}</div>}
+          </div>
+          {mini && <div className="s-col st">{mini}</div>}
         </div>
       )}
-      {body}
       {toast}
+      {err.toast}
     </div>
   );
 }

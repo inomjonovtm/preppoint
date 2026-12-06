@@ -100,6 +100,23 @@ export interface AuthTelegramRes {
   maintenanceBypass?: boolean;
 }
 
+/**
+ * Brauzerda kirish (parolsiz, Telegram bot orqali): POST /auth/web/start → bot havolasi;
+ * foydalanuvchi botda «Tasdiqlash»ni bosadi; sayt GET /auth/web/poll?token= bilan kutadi.
+ */
+export interface WebLoginStartRes {
+  /** Bir martalik kirish tokeni (5 daqiqa). Faqat shu brauzerda saqlanadi, hech qayerga yozilmaydi. */
+  token: string;
+  /** https://t.me/<bot>?start=login_<token> */
+  botUrl: string;
+  expiresAt: string;
+}
+export type WebLoginPollRes =
+  | { status: 'pending' }
+  | { status: 'expired' }
+  | { status: 'cancelled' }
+  | { status: 'ok'; token: string; expiresIn: number; user: Me };
+
 export interface UpdateMeReq {
   settings?: { notifications?: Partial<UserSettings['notifications']> };
 }
@@ -298,6 +315,11 @@ export interface TestCard {
   best: string | null;
   lastAttemptId: string | null;
   inProgressAttemptId: string | null;
+  /** Mashq bog'langan mavzu (mock / daraja testi — null). */
+  topicId: string | null;
+  topicTitle: string | null;
+  /** Mashq darajasi: 1 oson, 2 o'rta, 3 qiyin (sarlavhadan yoki savollar o'rtacha qiyinligidan); boshqa turlar — null. */
+  level: 1 | 2 | 3 | null;
 }
 /**
  * Test yechilayotganda savol — to'g'ri javob va izohsiz.

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { CheckoutRes, CreateInvoiceRes, OrderStatusRes, PayProvider, PlanId, PremiumPlansRes, SubscriptionInfo } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
-import { haptic, openInvoice, openLink } from '../telegram';
+import { haptic, inTelegram, openInvoice, openLink } from '../telegram';
 import { BackLink, ErrorBox, SecHead, Spinner, fmtDayStr, fmtUzs, useApiErrorHandler, useBack } from '../components/ui';
 import { useLoad } from '../hooks';
 
@@ -38,7 +38,8 @@ export function Pro() {
   useBack(-1);
   const { me, refresh } = useSession();
   const { handle, toast, show } = useApiErrorHandler();
-  const s = useLoad(() => api<PremiumPlansRes>('/premium/plans'), []);
+  // Telegram Stars faqat Telegram ichida ishlaydi — brauzerda usullar ro'yxatidan olinadi
+  const s = useLoad(() => api<PremiumPlansRes>('/premium/plans').then((r) => (inTelegram() ? r : { ...r, providers: r.providers.filter((p) => p !== 'stars') })), []);
   const [plan, setPlan] = useState<PlanId>('yearly');
   const [provider, setProvider] = useState<PayProvider | null>(null);
   const [busy, setBusy] = useState(false);

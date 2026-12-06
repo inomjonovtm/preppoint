@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrepPoint — sodda ilova va landing (maket)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+  /* VOICE: tinch, aniq, ishonchli — o'quvchi bir qarashda nima qilishini biladi.
+     IDEA: «bitta keyingi qadam» — har ekranda bitta asosiy harakat, qolgani ikkinchi darajali.
+     PICTURE: landingda imtihon kartalari dastasi va jonli reja kartasi; ilovada bitta katta «Boshlash».
+     COLOUR/TYPE: krem #F4F1EA, oq, qora #111; SAT ko'k, IELTS laym, Milliy marjon, CEFR qora. Bricolage + DM Sans.
+     LAYOUT: landing — markazlashgan hero, keyin 3 qadam, imkoniyatlar, narx; ilova — 3 ta telefon ekrani yonma-yon. */
+  :root { --bg:#F4F1EA; --card:#fff; --ink:#111; --mut:#67635b; --line:rgba(17,17,17,.08); --sat:#2B4BFF; --ielts:#C8F03C; --milliy:#FF6A4D; --head:'Bricolage Grotesque',sans-serif; --body:'DM Sans',sans-serif; --ease:cubic-bezier(.2,.8,.2,1); }
+  *{box-sizing:border-box;min-width:0} body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+  .tag{display:inline-block;font:700 13px var(--body);padding:6px 12px;border-radius:99px;background:#fff}
+  h1,h2,h3{font-family:var(--head);margin:0;letter-spacing:-.02em}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:99px;padding:15px 24px;font:700 15px var(--body);cursor:pointer;text-decoration:none;transition:transform .15s var(--ease)}
+  .btn:active{transform:scale(.97)} .btn.ink{background:var(--ink);color:#fff} .btn.ghost{background:#fff;color:var(--ink)} .btn.sat{background:var(--sat);color:#fff}
+  .sec-title{font:800 13px var(--body);color:var(--mut);margin:56px 0 8px}
+  .doc-h{padding:28px 0 6px} .doc-h h2{font-size:clamp(28px,4vw,40px)} .doc-h p{color:#3d3a34;max-width:720px;margin:6px 0 0}
+
+  /* ===== LANDING ===== */
+  .land{background:var(--bg);border:1px solid var(--line);border-radius:28px;overflow:hidden;margin-top:18px}
+  .lnav{display:flex;justify-content:space-between;align-items:center;padding:18px 28px}
+  .logo{display:flex;align-items:center;gap:10px;font:800 22px var(--head);letter-spacing:-.03em}
+  .lnav nav{display:flex;gap:22px;font-weight:500;color:#3d3a34} .lnav nav a{color:inherit;text-decoration:none}
+  .hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:40px;align-items:center;padding:36px 28px 64px}
+  .hero h1{font-size:clamp(40px,5.6vw,70px);line-height:1.02;letter-spacing:-.035em}
+  .hero p{font-size:19px;color:#3d3a34;max-width:500px;margin:18px 0 26px}
+  .hero .cta{display:flex;gap:10px;flex-wrap:wrap}
+  .hero .small{margin-top:16px;font-size:14px;color:var(--mut)}
+  .stack{position:relative;height:420px}
+  .ex{position:absolute;width:250px;height:150px;border-radius:24px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;font:800 30px var(--head);letter-spacing:-.02em;animation:float 6s var(--ease) infinite}
+  .ex small{font:600 13px var(--body);opacity:.8;letter-spacing:0}
+  .ex.s{background:var(--sat);color:#fff;left:0;top:30px;animation-delay:0s}
+  .ex.i{background:var(--ielts);left:150px;top:0;animation-delay:-1.5s}
+  .ex.m{background:var(--milliy);left:40px;top:205px;animation-delay:-3s}
+  .ex.c{background:var(--ink);color:#fff;left:230px;top:230px;animation-delay:-4.5s}
+  @keyframes float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-10px) rotate(1deg)}}
+  .plan-card{position:absolute;right:0;top:130px;width:250px;background:#fff;border-radius:22px;padding:16px;box-shadow:none;border:1px solid var(--line);z-index:2}
+  .plan-card b{font:800 15px var(--head)} .pc-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+  .pc-row:first-of-type{border-top:0} .dot{width:22px;height:22px;border-radius:50%;border:2px solid rgba(17,17,17,.2);flex:none}
+  .pc-row.done .dot{background:var(--ink);border-color:var(--ink)} .pc-row.done span{text-decoration:line-through;color:var(--mut)}
+  .pc-row.done .dot{animation:pop .5s var(--ease) both}
+  @keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+  .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0 28px}
+  .step{background:#fff;border-radius:24px;padding:24px}
+  .step .n{width:38px;height:38px;border-radius:12px;background:var(--bg);display:grid;place-items:center;font:800 16px var(--head)}
+  .step h3{font-size:22px;margin:16px 0 6px} .step p{margin:0;color:#3d3a34}
+  .feats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:14px 28px 0}
+  .feat{border-radius:24px;padding:22px;min-height:190px;display:flex;flex-direction:column;justify-content:space-between}
+  .feat h3{font-size:21px} .feat p{margin:6px 0 0;font-size:14px;opacity:.85}
+  .price{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:14px 28px 0}
+  .plan{background:#fff;border-radius:24px;padding:26px} .plan.pro{background:var(--ink);color:#fff}
+  .plan .p{font:800 40px var(--head);letter-spacing:-.03em;margin:8px 0} .plan ul{margin:12px 0 0;padding:0;list-style:none} .plan li{padding:6px 0;border-top:1px solid rgba(127,127,127,.18);font-size:15px}
+  .lfoot{display:flex;justify-content:space-between;align-items:center;padding:36px 28px;margin-top:40px;border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .7s var(--ease)} .reveal.in{opacity:1;transform:none}
+
+  /* ===== ILOVA (telefon) ===== */
+  .phones{display:flex;gap:22px;flex-wrap:wrap;margin-top:18px}
+  .ph{width:360px;height:740px;background:var(--bg);border:1px solid var(--line);border-radius:34px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+  .ph-top{padding:18px 18px 8px} .ph-top small{color:var(--mut);font-size:13px} .ph-top h3{font-size:26px;letter-spacing:-.03em}
+  .ph-body{flex:1;overflow:auto;padding:4px 16px 100px;scrollbar-width:none}
+  .tabbar{position:absolute;left:12px;right:12px;bottom:14px;height:60px;background:var(--ink);border-radius:99px;display:grid;grid-template-columns:repeat(4,1fr);padding:6px}
+  .tabbar a{display:grid;place-items:center;color:rgba(255,255,255,.6);font:600 12px var(--body);border-radius:99px}
+  .tabbar a.on{background:var(--ielts);color:var(--ink)}
+  .next{background:var(--sat);color:#fff;border-radius:26px;padding:20px;margin-top:6px}
+  .next small{opacity:.8;font-weight:600} .next h4{font:800 24px var(--head);letter-spacing:-.02em;margin:6px 0 2px} .next p{margin:0;opacity:.85;font-size:14px}
+  .next .btn{width:100%;margin-top:16px;background:#fff;color:var(--ink)}
+  .list{background:#fff;border-radius:22px;margin-top:12px;overflow:hidden}
+  .row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--line);font-size:15px}
+  .row:first-child{border-top:0} .row .t{flex:1} .row .t b{display:block;font-weight:700} .row .t span{font-size:13px;color:var(--mut)}
+  .row .chev{color:var(--mut)} .row.done .t b{text-decoration:line-through;color:var(--mut)}
+  .mini{display:flex;gap:10px;margin-top:12px} .mini div{flex:1;background:#fff;border-radius:18px;padding:12px 14px} .mini b{display:block;font:800 22px var(--head)} .mini span{font-size:12px;color:var(--mut)}
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:#E7E3D9;border-radius:99px;padding:4px;margin:4px 0 12px} .seg b{text-align:center;padding:9px 0;border-radius:99px;font-size:14px;color:var(--mut)} .seg b.on{background:#fff;color:var(--ink)}
+  .gh{font:700 13px var(--body);color:var(--mut);margin:14px 4px 6px}
+  .pill{font:700 12px var(--body);padding:5px 9px;border-radius:99px;background:var(--bg)} .pill.ok{background:var(--ielts)}
+  .big{background:var(--ink);color:#fff;border-radius:26px;padding:20px;margin-top:6px;text-align:center}
+  .ring{width:110px;height:110px;margin:6px auto 10px;border-radius:50%;background:conic-gradient(var(--ielts) 0 62%,rgba(255,255,255,.14) 62% 100%);display:grid;place-items:center}
+  .ring i{width:86px;height:86px;border-radius:50%;background:var(--ink);display:grid;place-items:center;font:800 24px var(--head);font-style:normal}
+  .big .btn{width:100%;margin-top:12px;background:var(--ielts);color:var(--ink)}
+  .note{background:#fff;border-radius:18px;padding:14px 16px;margin-top:22px;font-size:14px;color:#3d3a34;max-width:1100px}
+  @media (prefers-reduced-motion:reduce){.ex,.pc-row.done .dot{animation:none}.reveal{opacity:1;transform:none;transition:none}}
+  @media (max-width:860px){.hero{grid-template-columns:1fr}.stack{height:380px}.steps,.feats,.price{grid-template-columns:1fr}.lnav nav{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="doc-h"><h2>PrepPoint — sodda ilova va landing</h2><p>Ikki qism: (1) brauzerda ochiladigan animatsiyali landing sahifa, (2) soddalashtirilgan ilova: har ekranda bitta asosiy harakat.</p></div>
+
+  <div class="sec-title">1. Landing — preppoint.uz (kompyuter va telefon brauzerida)</div>
+  <div class="land">
+    <div class="lnav">
+      <div class="logo"><svg width="32" height="32" viewBox="0 0 120 120"><rect width="120" height="120" rx="30" fill="#111"/><path d="M38 92V28h26a20 20 0 0 1 0 40H52" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="66" cy="48" r="7.5" fill="#C8F03C"/></svg>PrepPoint</div>
+      <nav><a href="#">Qanday ishlaydi</a><a href="#">Imtihonlar</a><a href="#">Narxlar</a></nav>
+      <a class="btn ghost" style="padding:10px 18px" href="#">Kirish</a>
+    </div>
+    <div class="hero">
+      <div>
+        <span class="tag">SAT · IELTS · Milliy sertifikat · CEFR</span>
+        <h1 style="margin-top:16px">Imtihonga aniq reja bilan tayyorlan.</h1>
+        <p>Darajangizni bepul aniqlaymiz, imtihon sanangizgacha kunlik reja tuzamiz va har kuni nima qilishni aytamiz.</p>
+        <div class="cta"><a class="btn ink" href="#">Telegram'da boshlash</a><a class="btn ghost" href="#">Brauzerda kirish</a></div>
+        <div class="small">Daraja testi bepul · 6 000+ savol · AI Speaking imtihonchi</div>
+      </div>
+      <div class="stack">
+        <div class="ex s">SAT<small>400–1600</small></div>
+        <div class="ex i">IELTS<small>Band 0–9</small></div>
+        <div class="ex m">Milliy<small>A+ … C</small></div>
+        <div class="ex c">CEFR<small>B1 · B2 · C1</small></div>
+        <div class="plan-card"><b>Bugungi reja · 45 daq</b>
+          <div class="pc-row done"><i class="dot"></i><span>Algebra · 10 savol</span></div>
+          <div class="pc-row"><i class="dot"></i><span>Reading · 1 matn</span></div>
+          <div class="pc-row"><i class="dot"></i><span>Takrorlash · 6 xato</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="steps reveal">
+      <div class="step"><div class="n">1</div><h3>Yo'nalishni tanlang</h3><p>SAT, IELTS, Milliy sertifikat yoki CEFR — maqsad ball va imtihon sanasi.</p></div>
+      <div class="step"><div class="n">2</div><h3>Bepul daraja testi</h3><p>25–30 daqiqada qaysi mavzular kuchli, qaysilari zaif ekanini bilib olamiz.</p></div>
+      <div class="step"><div class="n">3</div><h3>Har kuni bitta reja</h3><p>Oson boshlab, imtihonga qadar asta-sekin qiyinlashadi. Siz faqat «Boshlash»ni bosasiz.</p></div>
+    </div>
+    <div class="feats reveal">
+      <div class="feat" style="background:var(--sat);color:#fff"><h3>Haqiqiy formatdagi mocklar</h3><p>SAT modullari, IELTS va CEFR bo'limlari, Milliy 45 vazifa — 1:1.</p></div>
+      <div class="feat" style="background:var(--ielts)"><h3>AI Speaking</h3><p>Imtihonchi ovoz bilan so'raydi, rasmiy mezonlar bo'yicha baholaydi.</p></div>
+      <div class="feat" style="background:#fff"><h3>Xatolar daftari</h3><p>Xato qilgan savollar o'z vaqtida qayta so'raladi.</p></div>
+      <div class="feat" style="background:var(--milliy)"><h3>Lug'at</h3><p>1 890 so'z: kuniga 20 tadan, o'yin kabi mashqlar.</p></div>
+    </div>
+    <div class="price reveal">
+      <div class="plan"><b>Bepul</b><div class="p">0 so'm</div><ul><li>Daraja testi</li><li>Kuniga 3 ta mashq</li><li>Lug'at kartochkalari</li></ul></div>
+      <div class="plan pro"><b>PrepPoint Pro</b><div class="p">34 900 so'm<small style="font-size:16px;opacity:.7"> / oy</small></div><ul><li>Natija va shaxsiy reja</li><li>Cheksiz mocklar va izohlar</li><li>AI Speaking va Writing bahosi</li></ul></div>
+    </div>
+    <div class="lfoot"><span>© PrepPoint</span><span>Ommaviy oferta · Maxfiylik siyosati</span></div>
+  </div>
+  <p class="note">Harakat: kartalar sekin «suzadi», reja kartasidagi vazifa belgilanadi, bo'limlar aylantirganda bir marta ko'tariladi. «Brauzerda kirish» → Telegram bot ochiladi → «Kirishni tasdiqlash» → sayt avtomatik kiradi (parolsiz).</p>
+
+  <div class="sec-title">2. Ilova — soddalashtirilgan (telefon; kompyuterda chap menyu bilan xuddi shu)</div>
+  <div class="phones">
+    <div class="ph">
+      <div class="ph-top"><small>Shanba, 6-dekabr</small><h3>Salom, Umid</h3></div>
+      <div class="ph-body">
+        <div class="next"><small>Bugungi reja · 3 vazifa · 45 daq</small><h4>Algebra: chiziqli tenglamalar</h4><p>10 savol · o'rta daraja</p><a class="btn">Boshlash</a></div>
+        <div class="list">
+          <div class="row done"><div class="t"><b>Lug'at · 20 so'z</b><span>bajarildi</span></div></div>
+          <div class="row"><div class="t"><b>Algebra · 10 savol</b><span>15 daqiqa</span></div><span class="chev">›</span></div>
+          <div class="row"><div class="t"><b>Takrorlash · 6 xato</b><span>8 daqiqa</span></div><span class="chev">›</span></div>
+        </div>
+        <div class="mini"><div><b>1180</b><span>maqsad 1450</span></div><div><b>38</b><span>kun qoldi</span></div><div><b>5</b><span>kun ketma-ket</span></div></div>
+      </div>
+      <nav class="tabbar"><a class="on">Bugun</a><a>Testlar</a><a>Lug'at</a><a>Profil</a></nav>
+    </div>
+    <div class="ph">
+      <div class="ph-top"><small>SAT</small><h3>Testlar</h3></div>
+      <div class="ph-body">
+        <div class="seg"><b class="on">Mavzular</b><b>Mock testlar</b></div>
+        <div class="gh">Math</div>
+        <div class="list">
+          <div class="row"><div class="t"><b>Algebra</b><span>6 mashq · 2 tasi bajarilgan</span></div><span class="pill ok">O'rta</span></div>
+          <div class="row"><div class="t"><b>Murakkab matematika</b><span>6 mashq</span></div><span class="pill">Oson</span></div>
+          <div class="row"><div class="t"><b>Ma'lumotlar tahlili</b><span>6 mashq</span></div><span class="pill">Oson</span></div>
+        </div>
+        <div class="gh">Reading &amp; Writing</div>
+        <div class="list">
+          <div class="row"><div class="t"><b>So'z ma'nosi va matn tuzilishi</b><span>6 mashq · 1 tasi bajarilgan</span></div><span class="chev">›</span></div>
+          <div class="row"><div class="t"><b>Grammatika</b><span>6 mashq</span></div><span class="chev">›</span></div>
+        </div>
+      </div>
+      <nav class="tabbar"><a>Bugun</a><a class="on">Testlar</a><a>Lug'at</a><a>Profil</a></nav>
+    </div>
+    <div class="ph">
+      <div class="ph-top"><small>IELTS</small><h3>Lug'at</h3></div>
+      <div class="ph-body">
+        <div class="big"><div class="ring"><i>12/20</i></div><b style="font:800 20px var(--head)">Bugungi so'zlar</b><div style="opacity:.7;font-size:14px;margin-top:2px">8 ta so'z qoldi · ~5 daqiqa</div><a class="btn">Davom etish</a></div>
+        <div class="gh">To'plamlar</div>
+        <div class="list">
+          <div class="row"><div class="t"><b>IELTS AWL 1</b><span>34 / 100 o'rganildi</span></div><span class="chev">›</span></div>
+          <div class="row"><div class="t"><b>IELTS: Atrof-muhit</b><span>0 / 60</span></div><span class="chev">›</span></div>
+          <div class="row"><div class="t"><b>Mening so'zlarim</b><span>126 so'z · 9 tasi qiyin</span></div><span class="chev">›</span></div>
+        </div>
+      </div>
+      <nav class="tabbar"><a>Bugun</a><a>Testlar</a><a class="on">Lug'at</a><a>Profil</a></nav>
+    </div>
+  </div>
+  <p class="note">Qoidalar: har ekranda bitta asosiy tugma (ko'k «Boshlash», qora «Davom etish»). Bugun — faqat bugungi reja va 3 ta raqam. Testlar — mavzular bo'yicha (darajangiz ko'rsatilgan) yoki mock testlar; boshqa hamma narsa ichkarida. Lug'at — bitta «Bugungi so'zlar» (mashq turini ilova o'zi aralashtiradi), to'plamlar ro'yxati. Natijalar va statistika — Profil ichida. Tekin foydalanuvchi uchun «Bugun» kartasi: «Bepul daraja testi — Boshlash».</p>
+  <div style="height:60px"></div>
+</div>
+<script>
+{ const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('in')), { threshold: .2 });
+  document.querySelectorAll('.reveal').forEach((el) => io.observe(el)); }
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { authInitData } from './api';
+import { AUTH_EVENT, authMode } from './api';
 import { SessionProvider, useBoot, useSession } from './session';
 import { ErrorBox, PaywallProvider, Spinner, fmtUzs } from './components/ui';
 import { Landing } from './screens/Landing';
@@ -84,12 +84,37 @@ function MiniApp() {
   );
 }
 
-export function App() {
+/**
+ * Kirmagan brauzer: `/` — landing, `/legal/*` — hujjatlar; boshqa ilova manzillari (chuqur havolalar) —
+ * landing'ga, «Kirish» oynasi ochiq holda; kirgandan so'ng o'sha manzilga qaytadi.
+ */
+function Public() {
   const loc = useLocation();
-  // Brauzerda (Telegram'siz): ochiq sahifa va huquqiy hujjatlar
-  if (!authInitData()) {
-    if (loc.pathname.startsWith('/legal/')) return <Legal />;
-    return <Landing />;
-  }
-  return <MiniApp />;
+  // Route ichida — Legal useParams() bilan hujjat nomini oladi (Route'siz `doc` bo'sh qolib, «topilmadi» chiqardi)
+  if (loc.pathname.startsWith('/legal/'))
+    return (
+      <Routes>
+        <Route path="/legal/:doc" element={<Legal />} />
+      </Routes>
+    );
+  if (loc.pathname !== '/') return <Navigate to="/" replace state={{ next: loc.pathname + loc.search, login: true }} />;
+  return <Landing />;
+}
+
+export function App() {
+  // Telegram (initData) → Mini App; brauzer: saqlangan sessiya → ilova, aks holda — ochiq sahifa.
+  // Kirish/chiqish (`pp:auth`) va boshqa oynadagi o'zgarish (storage) qayta tanlaydi.
+  const [mode, setMode] = useState(authMode);
+  useEffect(() => {
+    const f = () => setMode(authMode());
+    window.addEventListener(AUTH_EVENT, f);
+    window.addEventListener('storage', f);
+    return () => {
+      window.removeEventListener(AUTH_EVENT, f);
+      window.removeEventListener('storage', f);
+    };
+  }, []);
+  if (mode === 'anon') return <Public />;
+  // kalit: chiqib qayta kirganda sessiya noldan yuklanadi
+  return <MiniApp key={mode} />;
 }

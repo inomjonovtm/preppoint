@@ -1,21 +1,22 @@
 /**
- * Lug'at: to'plamlar (kunlik maqsad halqasi, mashq turini tanlash), kartochkalar, mashqlar va «Mening so'zlarim».
+ * Lug'at: bitta «Bugungi so'zlar» kartasi (mashq turini ilova o'zi tanlaydi), to'plamlar ro'yxati, «Mening so'zlarim».
  * Marshrutlar (App.tsx): /vocab va /vocab/:deckId. Shu ikkisi ichida:
- *   /vocab/my — Mening so'zlarim; /vocab/:deck?mode=match|en_uz|uz_en|spell|gap|mixed[&filter=&q=&ids=] — mashq
- *   (deck=all — barcha so'zlarim); /vocab/:deck — kartochkalar.
+ *   /vocab/my — Mening so'zlarim; /vocab/:deck — to'plam ekrani («Boshlash», «Boshqa mashq turlari»);
+ *   /vocab/:deck?mode=cards — kartochkalar; /vocab/:deck?mode=match|en_uz|uz_en|spell|gap|mixed[&filter=&q=&ids=] — mashq
+ *   (deck=all — barcha so'zlarim).
  * Kartochka: «Bilardim» / «Bilmasdim»: telefonda chapga-o'ngga surish, kompyuterda 1 va 2 tugmalari.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { ExamCode, VocabCard, VocabDeckView, VocabGradeRes, VocabNextRes, VocabSummary, VocabWordFilter } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
-import { ErrorBox, Spinner, useApiErrorHandler, useBack } from '../components/ui';
+import { ErrorBox, ListRow, Spinner, useApiErrorHandler, useBack } from '../components/ui';
 import { IcCards } from '../components/icons';
 import { Fill, reducedMotion } from '../components/motion';
 import { useLoad, useMedia } from '../hooks';
-import { GoalRing, ModeSheet, backTarget, examLabel, isPracticeMode, practiceHref } from './vocab/kit';
+import { ModeSheet, backTarget, examLabel, isPracticeMode, practiceHref } from './vocab/kit';
 import { VocabPractice } from './vocab/Practice';
 import { MyWords } from './vocab/MyWords';
 
@@ -23,75 +24,91 @@ const LIMIT = 20;
 const SWIPE = 90;
 const EXAM_ORDER: ExamCode[] = ['sat', 'ielts', 'cefr', 'milliy'];
 
-// ── To'plamlar ──
+/**
+ * «Aqlli» sessiya — mashq turini ilova tanlaydi: takrorlash kutayotgan so'zlar bo'lsa — aralash mashq (juftlash,
+ * tarjima, yozish, gap); bugungi maqsad bajarilgan bo'lsa — aralash mashq; yangi so'zlar qolgan bo'lsa — kartochkalar.
+ */
+function smartHref(d: VocabDeckView, s: VocabSummary | null): string {
+  const seen = (d.learned || 0) + (d.learning || 0);
+  if (d.due > 0 && seen >= 2) return practiceHref(d.id, 'mixed');
+  if (s && s.today >= s.goal && seen >= 2) return practiceHref(d.id, 'mixed');
+  if (seen < d.total) return practiceHref(d.id, 'cards');
+  return practiceHref(d.id, 'mixed');
+}
+
+/** Bugungi to'plam: takrorlash kutayotgani, bo'lmasa tugallanmagani, bo'lmasa birinchisi. */
+const pickDeck = (list: VocabDeckView[]) => list.find((d) => d.due > 0) ?? list.find((d) => d.learned < d.total) ?? list[0] ?? null;
+
+function Ring({ value, goal }: { value: number; goal: number }) {
+  const size = 140;
+  const r = 60;
+  const c = 2 * Math.PI * r;
+  const pct = goal > 0 ? Math.min(1, value / goal) : 0;
+  const [shown, setShown] = useState(reducedMotion() ? pct : 0);
+  useEffect(() => {
+    const t = setTimeout(() => setShown(pct), 60);
+    return () => clearTimeout(t);
+  }, [pct]);
+  return (
+    <span className="s-ring" role="img" aria-label={`Bugun ${value} / ${goal} so'z`}>
+      <svg width="100%" height="100%" viewBox={`0 0 ${size} ${size}`} aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={12} className="tr" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={12} strokeLinecap="round" className="fl" strokeDasharray={c} strokeDashoffset={c * (1 - shown)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      </svg>
+      <b>
+        {Math.min(value, 999)}
+        <small>/{goal}</small>
+      </b>
+    </span>
+  );
+}
+
+// ── Lug'at: bugungi so'zlar va to'plamlar ──
 
 export function Vocab() {
-  const back = backTarget('/tests');
-  useBack(back);
+  useBack(null);
   const nav = useNavigate();
-  const { exam, setExam } = useSession();
+  const { me, exam, setExam } = useSession();
   const decks = useLoad(() => api<VocabDeckView[]>('/vocab/decks'), []);
   const sum = useLoad(() => api<VocabSummary>('/vocab/summary'), []);
-  const [pick, setPick] = useState<VocabDeckView | null>(null);
   const all = Array.isArray(decks.data) ? decks.data : [];
   const exams = EXAM_ORDER.filter((e) => e === exam || all.some((d) => d.examCode === e));
   const list = all.filter((d) => d.examCode === exam);
-  const due = list.reduce((s, d) => s + (d.due || 0), 0);
-  const learned = list.reduce((s, d) => s + (d.learned || 0), 0);
-  const learning = list.reduce((s, d) => s + (d.learning || 0), 0);
   const s = sum.data;
+  const deck = pickDeck(list);
+  const goalExams = me.goals.map((g) => g.examCode).filter((e, i, a) => a.indexOf(e) === i && exams.indexOf(e) >= 0);
+  const showSwitch = exams.length > 1 && (list.length === 0 || goalExams.length !== 1);
+  const goal = s?.goal ?? 20;
+  const today = s?.today ?? 0;
+  const left = Math.max(0, goal - today);
+  const done = !!s && today >= goal;
+
+  const go = () => {
+    if (!deck) return;
+    haptic('tap');
+    nav(smartHref(deck, s ?? null));
+  };
+
   return (
-    <div className="screen no-tab st vc vc-list">
-      <button type="button" className="back" onClick={() => (typeof back === 'number' ? nav(back) : nav(back))}>
-        <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 1L1 7l6 6" /></svg>
-        Orqaga
-      </button>
+    <div className="screen st s-wide">
       <div className="page-h">
         <h1 className="page-t">
-          <small>Kuniga 10 daqiqa</small>
+          <small>{examLabel(exam)}</small>
           Lug'at
         </h1>
-        <div className="chips" role="group" aria-label="Imtihon">
+      </div>
+      {showSwitch && (
+        <div className="s-switch" role="group" aria-label="Imtihon">
           {exams.map((e) => (
-            <button key={e} type="button" aria-pressed={exam === e} className={`chip ${e}${exam === e ? ' on' : ''}`} onClick={() => (haptic('select'), setExam(e))}>
+            <button key={e} type="button" aria-pressed={exam === e} onClick={() => (haptic('select'), setExam(e))}>
+              <i className={e} aria-hidden />
               {examLabel(e)}
             </button>
           ))}
         </div>
-      </div>
-
-      <div className="vg-head">
-        <div className="vg-panel">
-          <GoalRing value={s?.today ?? 0} goal={s?.goal ?? 20} />
-          <div className="vg-tx">
-            <b>{!s ? 'Kunlik maqsad' : s.today >= s.goal ? 'Bugungi maqsad bajarildi' : `Bugun ${s.today} / ${s.goal} so'z`}</b>
-            <span>{s && s.streak > 0 ? `${s.streak} kun ketma-ket lug'at bilan` : "Kuniga 20 so'z — ketma-ketlikni boshlang"}</span>
-          </div>
-        </div>
-        <button type="button" className="vg-my" onClick={() => (haptic('tap'), nav('/vocab/my'))}>
-          <span className="vg-my-t">
-            <b>Mening so'zlarim</b>
-            <span>{s && s.seen ? `${s.learned} o'rganilgan · ${s.learning} jarayonda${s.difficult ? ` · ${s.difficult} qiyin` : ''}` : "Ko'rgan so'zlaringiz shu yerda saqlanadi"}</span>
-          </span>
-          <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M1 1l6 6-6 6" /></svg>
-        </button>
-        {s && s.seen >= 4 && (
-          <button type="button" className="vg-mix" onClick={() => (haptic('tap'), nav(practiceHref('all', 'mixed')))}>
-            <b>Aralash mashq</b>
-            <span>{s.due > 0 ? `${s.due} ta so'z takrorlashni kutyapti` : "Barcha so'zlaringizdan 10 ta savol"}</span>
-          </button>
-        )}
-      </div>
-
+      )}
       {decks.error && <ErrorBox error={decks.error} retry={decks.reload} />}
       {!decks.data && !decks.error && <Spinner />}
-      {decks.data && list.length > 0 && (
-        <div className="vc-sum three">
-          <div><b className="tnum">{due}</b><span>bugun takrorlash</span></div>
-          <div><b className="tnum">{learning}</b><span>o'rganilmoqda</span></div>
-          <div><b className="tnum">{learned}</b><span>o'rganildi</span></div>
-        </div>
-      )}
       {decks.data && list.length === 0 && (
         <div className="rv-empty">
           <span className="rv-empty-mark" aria-hidden><IcCards size={26} /></span>
@@ -99,42 +116,102 @@ export function Vocab() {
           <p>{all.length ? "Hozircha boshqa imtihon to'plamlarini ko'rishingiz mumkin." : "So'z to'plamlari tayyorlanmoqda — tez orada shu yerda paydo bo'ladi."}</p>
         </div>
       )}
-      {list.length > 0 && (
-        <div className="vc-grid">
-          {list.map((d, n) => {
-            const pct = d.total ? Math.round((d.learned / d.total) * 100) : 0;
-            const lpct = d.total ? Math.round(((d.learning || 0) / d.total) * 100) : 0;
-            return (
-              <button key={d.id} type="button" className="vc-deck" onClick={() => (haptic('tap'), setPick(d))} aria-haspopup="dialog">
-                <span className="vc-top">
-                  <span className="pill">{d.level}</span>
-                  {d.due > 0 ? <span className="pill accent">{d.due} ta takrorlash</span> : d.learned < d.total ? <span className="pill">Yangi so'zlar</span> : <span className="pill lime">O'rganildi</span>}
-                </span>
-                <span className="vc-t">{d.title}</span>
-                <span className="vc-bar vc-bar2">
-                  <i className="lrn" style={{ width: `${Math.min(100, pct + lpct)}%` }} />
-                  <Fill pct={pct} delay={0.2 + Math.min(n, 6) * 0.05} />
-                </span>
-                <span className="vc-nums">
-                  <span><b className="tnum">{d.learned}</b> o'rganildi</span>
-                  <span><b className="tnum">{d.learning || 0}</b> jarayonda</span>
-                  <span><b className="tnum">{d.total}</b> so'z</span>
-                </span>
-                <span className="vc-go">
-                  Mashq turini tanlang
-                  <svg width="7" height="12" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M1 1l6 6-6 6" /></svg>
-                </span>
-              </button>
-            );
-          })}
+      {decks.data && list.length > 0 && (
+        <div className="s-vocab no-rise">
+          <div className="s-big">
+            <Ring value={today} goal={goal} />
+            <h2>{done ? 'Bugungi maqsad bajarildi' : "Bugungi so'zlar"}</h2>
+            <p>{!s ? '' : done ? (s.streak > 1 ? `${s.streak} kun ketma-ket — zo'r` : 'Yana mashq qilsangiz, yaxshi mustahkamlanadi') : `${left} ta so'z qoldi · ~${Math.max(2, Math.round(left * 0.6))} daqiqa`}</p>
+            <button type="button" className="btn" onClick={go} disabled={!deck}>
+              {done ? 'Yana mashq qilish' : today > 0 ? 'Davom etish' : 'Boshlash'}
+            </button>
+          </div>
+          <div className="s-col st">
+            <div className="s-gh">To'plamlar</div>
+            <div className="s-list">
+              {list.map((d) => (
+                <ListRow
+                  key={d.id}
+                  to={`/vocab/${d.id}`}
+                  title={d.title}
+                  sub={`${d.learned} / ${d.total} o'rganildi${d.due ? ` · ${d.due} ta takrorlash` : ''}`}
+                />
+              ))}
+              <ListRow
+                to="/vocab/my"
+                title="Mening so'zlarim"
+                sub={s && s.seen ? `${s.seen} so'z${s.difficult ? ` · ${s.difficult} tasi qiyin` : ''}` : "Ko'rgan so'zlaringiz shu yerda saqlanadi"}
+              />
+            </div>
+          </div>
         </div>
       )}
-      {pick && (
+    </div>
+  );
+}
+
+// ── To'plam ekrani: bitta «Boshlash», boshqa mashq turlari — ichkarida ──
+
+function DeckScreen({ deckId }: { deckId: string }) {
+  const back = backTarget('/vocab');
+  useBack(back);
+  const nav = useNavigate();
+  const decks = useLoad(() => api<VocabDeckView[]>('/vocab/decks'), []);
+  const sum = useLoad(() => api<VocabSummary>('/vocab/summary'), []);
+  const [sheet, setSheet] = useState(false);
+  const d = (Array.isArray(decks.data) ? decks.data : []).find((x) => x.id === deckId) ?? null;
+
+  // Urg'u rangi — to'plam imtihoni
+  const deckExam = d?.examCode;
+  useEffect(() => {
+    if (!deckExam) return;
+    const root = document.documentElement;
+    const prev = root.dataset.exam;
+    root.dataset.exam = deckExam;
+    return () => {
+      if (prev) root.dataset.exam = prev;
+    };
+  }, [deckExam]);
+
+  const backBtn = (
+    <button type="button" className="back" onClick={() => (typeof back === 'number' ? nav(back) : nav(back))}>
+      <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 1L1 7l6 6" /></svg>
+      Lug'at
+    </button>
+  );
+  if (decks.error) return <div className="screen no-tab s-narrow">{backBtn}<ErrorBox error={decks.error} retry={decks.reload} /></div>;
+  if (!decks.data) return <div className="screen no-tab s-narrow">{backBtn}<Spinner /></div>;
+  if (!d) return <Navigate to="/vocab" replace />;
+  const pct = d.total ? Math.round((d.learned / d.total) * 100) : 0;
+  const lpct = d.total ? Math.round(((d.learning || 0) / d.total) * 100) : 0;
+  const fresh = Math.max(0, d.total - d.learned - (d.learning || 0));
+  const seen = d.learned + (d.learning || 0);
+  return (
+    <div className="screen no-tab st s-narrow">
+      {backBtn}
+      <div className="s-deck">
+        <span className="k">{examLabel(d.examCode)} · {d.level}</span>
+        <h1>{d.title}</h1>
+        <span className="vc-bar vc-bar2" aria-hidden>
+          <i className="lrn" style={{ width: `${Math.min(100, pct + lpct)}%` }} />
+          <Fill pct={pct} delay={0.2} />
+        </span>
+        <div className="s-kv">
+          <div><b>{d.learned}</b><span>o'rganildi</span></div>
+          <div><b>{d.due}</b><span>takrorlash</span></div>
+          <div><b>{fresh}</b><span>yangi so'z</span></div>
+        </div>
+        <button type="button" className={`btn ${seen > 0 ? 'btn-ink' : 'btn-accent'}`} onClick={() => (haptic('tap'), nav(smartHref(d, sum.data ?? null)))}>
+          {seen > 0 ? 'Davom etish' : 'Boshlash'}
+        </button>
+      </div>
+      <button type="button" className="s-quiet" onClick={() => (haptic('select'), setSheet(true))}>Boshqa mashq turlari</button>
+      {sheet && (
         <ModeSheet
-          deck={pick.id}
-          title={pick.title}
-          sub={`${examLabel(pick.examCode)} · ${pick.level} · ${pick.learned}/${pick.total} o'rganildi${pick.due ? ` · ${pick.due} ta takrorlash` : ''}`}
-          onClose={() => setPick(null)}
+          deck={d.id}
+          title={d.title}
+          sub={`${examLabel(d.examCode)} · ${d.level} · ${d.learned}/${d.total} o'rganildi`}
+          onClose={() => setSheet(false)}
         />
       )}
     </div>
@@ -156,7 +233,9 @@ export function VocabSession() {
   const scope = useMemo(() => ({ filter, q, ids: idsStr ? idsStr.split(',').filter(Boolean).slice(0, 50) : undefined }), [filter, q, idsStr]);
   if (deckId === 'my') return <MyWords />;
   if (isPracticeMode(mode)) return <VocabPractice key={`${deckId}?${sp.toString()}`} deckId={deckId} mode={mode} scope={scope} />;
-  return <VocabCards key={deckId} deckId={deckId} />;
+  if (mode === 'cards') return <VocabCards key={deckId} deckId={deckId} />;
+  if (deckId === 'all') return <Navigate to="/vocab/my" replace />;
+  return <DeckScreen key={deckId} deckId={deckId} />;
 }
 
 // ── Kartochka ──
@@ -257,7 +336,8 @@ function Flashcard({ card, flipped, onFlip, onGrade, leaving }: { card: VocabCar
 type Graded = { card: VocabCard; knew: boolean };
 
 function VocabCards({ deckId }: { deckId: string }) {
-  useBack('/vocab');
+  const backTo = backTarget(`/vocab/${deckId}`);
+  useBack(backTo);
   const nav = useNavigate();
   const wide = useMedia('(min-width: 1024px)');
   const { show, toast } = useApiErrorHandler();
@@ -337,9 +417,9 @@ function VocabCards({ deckId }: { deckId: string }) {
   }, []);
 
   const back = (
-    <Link to="/vocab" className="back">
+    <Link to={typeof backTo === 'number' ? `/vocab/${deckId}` : backTo} className="back" onClick={(e) => (typeof backTo === 'number' ? (e.preventDefault(), nav(-1)) : undefined)}>
       <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 1L1 7l6 6" /></svg>
-      Lug'at
+      Orqaga
     </Link>
   );
 

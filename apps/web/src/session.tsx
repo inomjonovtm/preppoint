@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { AppConfig, ExamCode, Me } from '@marra/shared';
-import { api, getConfig, login } from './api';
+import { api, authInitData, getConfig, login, webSession } from './api';
 import { startParam } from './telegram';
 
 interface Session {
@@ -21,8 +21,11 @@ export function useBoot(): [Boot, () => void] {
   const [boot, setBoot] = useState<Boot>({ state: 'loading' });
   const run = useCallback(() => {
     setBoot({ state: 'loading' });
-    Promise.all([login(), getConfig()])
-      .then(([auth, config]) => setBoot({ state: 'ready', me: auth.user, config }))
+    // Telegram ichida — initData bilan kirish; brauzerda — saqlangan sessiya tokeni (401 bo'lsa api.ts uni o'chiradi
+    // va App landing sahifaga qaytadi)
+    const me = authInitData() ? login().then((a) => a.user) : webSession();
+    Promise.all([me, getConfig()])
+      .then(([user, config]) => setBoot({ state: 'ready', me: user, config }))
       .catch((e: Error & { code?: string }) => setBoot({ state: 'error', message: e.message, code: e.code ?? 'error' }));
   }, []);
   useEffect(run, [run]);

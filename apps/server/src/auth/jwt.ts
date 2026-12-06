@@ -20,9 +20,16 @@ export interface AdminToken {
   gen?: number;
 }
 
-export function signUserToken(userId: string, telegramId: bigint | string): string {
+/** Brauzer sessiyasi (parolsiz kirish, Telegram bot orqali) — 30 kun; Mini App tokeni — JWT_TTL_SEC (har ochilishda yangilanadi). */
+export const WEB_JWT_TTL_SEC = 30 * 86400;
+
+/**
+ * `ttlSec` — boshqa muddat (brauzer uchun WEB_JWT_TTL_SEC). Token holatsiz: «Chiqish» klientdagi tokenni o'chiradi,
+ * server tomonda bekor qilish ro'yxati yo'q (muddati tugaguncha nusxasi amal qiladi).
+ */
+export function signUserToken(userId: string, telegramId: bigint | string, opts: { ttlSec?: number } = {}): string {
   return jwt.sign({ sub: userId, tg: String(telegramId), typ: 'user' } satisfies UserToken, config.JWT_SECRET, {
-    expiresIn: config.JWT_TTL_SEC,
+    expiresIn: opts.ttlSec ?? config.JWT_TTL_SEC,
     algorithm: 'HS256',
   });
 }

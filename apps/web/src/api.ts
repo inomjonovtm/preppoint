@@ -1,9 +1,13 @@
-import type { AppConfig, AuthTelegramRes } from '@marra/shared';
+import type { AppConfig, AuthTelegramRes, Me, WebLoginPollRes, WebLoginStartRes } from '@marra/shared';
 import { initData } from './telegram';
 
 /**
- * API mijozi. Token sessionStorage'da (Telegram WebView qayta ochilganda yangidan kiriladi).
- * 401 — bir marta qayta kirib so'rov takrorlanadi; 402 — Pro kerak (PaywallError).
+ * API mijozi. Ikki rejim:
+ *  - Telegram (initData bor): token sessionStorage'da, WebView qayta ochilganda yangidan kiriladi;
+ *    401 — bir marta qayta kirib so'rov takrorlanadi.
+ *  - Brauzer: bot orqali kirishdan olingan 30 kunlik token localStorage'da (`pp.webToken`); 401 — token o'chiriladi
+ *    va `pp:auth` hodisasi (ilova landing sahifaga qaytadi).
+ * 402 — Pro kerak (PaywallError).
  */
 
 export class ApiError extends Error {
@@ -14,6 +18,7 @@ export class ApiError extends Error {
 export class PaywallError extends ApiError {}
 
 const KEY = 'marra.token';
+const WEB_KEY = 'pp.webToken';
 let token: string | null = (() => {
   try {
     return sessionStorage.getItem(KEY);
@@ -30,6 +35,45 @@ const saveToken = (t: string | null) => {
     /* noop */
   }
 };
+
+/** Brauzer sessiyasi tokeni (bot orqali kirish). Telegram ichida ishlatilmaydi. */
+export function webToken(): string | null {
+  try {
+    const t = localStorage.getItem(WEB_KEY);
+    // muddati o'tgan tokenni so'rovsiz tashlab yuborish (JWT `exp`)
+    if (t && jwtExpired(t)) {
+      localStorage.removeItem(WEB_KEY);
+      return null;
+    }
+    return t;
+  } catch {
+    return null;
+  }
+}
+function jwtExpired(t: string): boolean {
+  try {
+    const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number };
+    return typeof p.exp === 'number' && p.exp * 1000 < Date.now();
+  } catch {
+    return true;
+  }
+}
+/** Kirish holati o'zgardi (brauzerda kirildi / chiqildi) — App qayta tanlaydi: landing yoki ilova. */
+export const AUTH_EVENT = 'pp:auth';
+export function setWebToken(t: string | null): void {
+  try {
+    if (t) localStorage.setItem(WEB_KEY, t);
+    else localStorage.removeItem(WEB_KEY);
+  } catch {
+    /* noop */
+  }
+  window.dispatchEvent(new Event(AUTH_EVENT));
+}
+/** Hozirgi rejim: Telegram (initData yoki dev), brauzer sessiyasi yoki mehmon. */
+export function authMode(): 'telegram' | 'web' | 'anon' {
+  if (authInitData()) return 'telegram';
+  return webToken() ? 'web' : 'anon';
+}
 
 /** Dev rejim: brauzerda ?dev=<telegramId> (serverda DEV_AUTH=true bo'lsagina ishlaydi). */
 export function devId(): string | null {
@@ -56,6 +100,30 @@ export function authInitData(): string | null {
   return d ? `dev:${d}:Umid` : null;
 }
 
+/** Brauzerda: saqlangan token bilan joriy foydalanuvchi. */
+export async function webSession(): Promise<Me> {
+  const t = webToken();
+  if (!t) throw new ApiError(401, 'unauthorized', 'Kirish kerak');
+  return api<Me>('/me');
+}
+
+export const webLoginStart = () => raw<WebLoginStartRes>('/auth/web/start', { method: 'POST', body: {} }, false);
+export const webLoginPoll = (t: string, signal?: AbortSignal) => raw<WebLoginPollRes>(`/auth/web/poll?token=${encodeURIComponent(t)}`, { signal }, false);
+
+/**
+ * Chiqish (brauzer): server holatsiz JWT — so'rov faqat hodisa uchun; token klientda o'chiriladi va sahifa
+ * landing'ga qayta yuklanadi (xotiradagi barcha ma'lumot tozalanadi).
+ */
+export async function logout(): Promise<void> {
+  await raw('/auth/logout', { method: 'POST', body: {} }).catch(() => undefined);
+  try {
+    localStorage.removeItem(WEB_KEY);
+  } catch {
+    /* noop */
+  }
+  window.location.replace('/');
+}
+
 export async function login(): Promise<AuthTelegramRes> {
   const data = authInitData();
   if (!data) throw new ApiError(401, 'no_telegram', 'Telegram orqali oching');
@@ -64,10 +132,13 @@ export async function login(): Promise<AuthTelegramRes> {
   return r;
 }
 
+/** So'rov tokeni: Telegram ichida — initData bilan olingan; brauzerda — bot orqali kirish tokeni. */
+const bearer = (): string | null => (authInitData() ? token : webToken());
+
 async function raw<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}, auth = true): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method: init.method ?? (init.body !== undefined ? 'POST' : 'GET'),
-    headers: { ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(auth && token ? { authorization: `Bearer ${token}` } : {}) },
+    headers: { ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(auth && bearer() ? { authorization: `Bearer ${bearer()}` } : {}) },
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
     signal: init.signal,
   });
@@ -93,6 +164,8 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       await login();
       return raw<T>(path, init);
     }
+    // brauzer sessiyasi tugagan / bekor — landing sahifaga
+    if (e instanceof ApiError && e.status === 401 && !authInitData() && webToken()) setWebToken(null);
     throw e;
   }
 }

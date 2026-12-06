@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { publicRoutes } from './public';
+import { webAuthRoutes } from './webAuth';
 import { payRoutes } from './pay';
 import { meRoutes } from './me';
 import { premiumRoutes } from './premium';
@@ -13,8 +14,8 @@ import { speakingRoutes } from './speaking';
 
 type RouteModule = (app: FastifyInstance) => Promise<void>;
 
-/** Kirishsiz yo'llar: sozlamalar, Telegram orqali kirish, to'lov tizimlari webhook'lari. */
-export const openRoutes: RouteModule[] = [publicRoutes, payRoutes, mediaRoutes];
+/** Kirishsiz yo'llar: sozlamalar, Telegram orqali kirish, brauzerda kirish (bot orqali), to'lov tizimlari webhook'lari. */
+export const openRoutes: RouteModule[] = [publicRoutes, webAuthRoutes, payRoutes, mediaRoutes];
 /** Foydalanuvchi tokeni talab qilinadigan yo'llar. */
 export const userRoutes: RouteModule[] = [meRoutes, premiumRoutes, goalRoutes, testRoutes, learnRoutes, supportRoutes, centerRoutes, speakingRoutes];
 /** `/api/admin` — admin panel. */

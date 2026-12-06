@@ -72,4 +72,12 @@ export const RATE_LIMITS = {
   support: [30, 3600],
   /** O'quv markaziga a'zolik so'rovi. */
   centerJoin: [10, 3600],
+  /** Brauzerda kirish: yangi kirish so'rovi (IP bo'yicha; NAT ortida bir nechta odam bo'lishi mumkin). */
+  webLoginStart: [20, 600],
+  /** Brauzerda kirish: holatni so'rash — bitta token bo'yicha (sayt har 2 soniyada so'raydi = daqiqasiga 30). */
+  webLoginPoll: [90, 60],
+  /** Brauzerda kirish: holatni so'rash — IP bo'yicha yuqori chegara. */
+  webLoginPollIp: [1200, 60],
+  /** Brauzerda kirish: botda havola ochish va tasdiqlash — Telegram foydalanuvchisi bo'yicha. */
+  webLoginBot: [20, 600],
 } as const satisfies Record<string, readonly [number, number]>;

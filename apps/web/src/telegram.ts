@@ -48,7 +48,16 @@ declare global {
   }
 }
 
-export const tg = (): TgWebApp | null => window.Telegram?.WebApp ?? null;
+/**
+ * Telegram ichidami. telegram-web-app.js oddiy brauzerda ham `Telegram.WebApp` obyektini yaratadi (initData bo'sh,
+ * platform 'unknown') — shunda null: BackButton, tebranish, Stars, to'liq ekran chaqirilmaydi, sahifadagi
+ * o'rinbosarlar ishlatiladi.
+ */
+export const tg = (): TgWebApp | null => {
+  const w = window.Telegram?.WebApp;
+  if (!w) return null;
+  return w.initData || (w.platform && w.platform !== 'unknown') ? w : null;
+};
 export const initData = (): string => tg()?.initData ?? '';
 export const inTelegram = (): boolean => !!initData();
 export const startParam = (): string | null => tg()?.initDataUnsafe.start_param ?? null;
