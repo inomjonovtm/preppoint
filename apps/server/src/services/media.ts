@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { prisma } from '../db';
-import { badRequest, notFound } from '../lib/errors';
+import { HttpError, badRequest, notFound } from '../lib/errors';
 import { saveAnswers } from './attempts';
 
 /** Rasm va audio: turi baytlar bo'yicha tekshiriladi (nom va e'lon qilingan turga ishonilmaydi). Davra zakovat/media.ts dan. */
@@ -45,8 +45,10 @@ export async function storeMedia(mime: string, bytes: Buffer, ownerId: string | 
 }
 
 export async function saveSpeaking(userId: string, attemptId: string, questionId: string, b: { mime: string; data: string; seconds: number }): Promise<{ mediaId: string }> {
-  const a = await prisma.attempt.findFirst({ where: { id: attemptId, userId }, select: { testId: true } });
+  const a = await prisma.attempt.findFirst({ where: { id: attemptId, userId }, select: { id: true, testId: true, status: true } });
   if (!a) throw notFound('Urinish topilmadi');
+  // yakunlangan urinishga audio saqlanmaydi: aks holda javobga bog'lanmagan (yetim) 3 MB lik yozuvlar bazani to'ldirardi
+  if (a.status !== 'in_progress') throw new HttpError(409, 'finished', 'Test yakunlangan', { attemptId: a.id });
   const q = await prisma.question.findFirst({ where: { id: questionId, type: 'speaking', section: { testId: a.testId } }, select: { id: true } });
   if (!q) throw notFound('Savol topilmadi');
   const m = await storeMedia(b.mime, decodeBase64(b.data), userId, 3 * 1024 * 1024);

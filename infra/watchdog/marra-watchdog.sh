@@ -5,19 +5,27 @@
 #
 # Sozlamalar: /etc/marra-watchdog.env (root, 600):
 #   ALERT_CHAT_ID=<egasining Telegram id>
-#   ENV_FILE=/home/ubuntu/marra/.env   (BOT_TOKEN shu yerdan o'qiladi)
-#   SITE=https://davragame.uz
+#   ENV_FILE=/home/ubuntu/marra/.env   (BOT_TOKEN va DOMAIN shu yerdan o'qiladi)
+#   SITE=https://<domen>               (ixtiyoriy; bo'lmasa ENV_FILE dagi DOMAIN — domen almashsa o'zi ergashadi)
 set -u
 
 CONF=/etc/marra-watchdog.env
 [ -r "$CONF" ] && . "$CONF"
-SITE=${SITE:-https://davragame.uz}
 ENV_FILE=${ENV_FILE:-/home/ubuntu/marra/.env}
 STATE_DIR=/var/lib/marra-watchdog
 LOG=/var/log/marra-watchdog.log
 mkdir -p "$STATE_DIR"
 
-BOT_TOKEN=$(grep -E '^BOT_TOKEN=' "$ENV_FILE" 2>/dev/null | head -1 | cut -d= -f2- | tr -d "\"'\r")
+env_get() { grep -E "^$1=" "$ENV_FILE" 2>/dev/null | head -1 | cut -d= -f2- | tr -d "\"'\r"; }
+BOT_TOKEN=$(env_get BOT_TOKEN)
+if [ -z "${SITE:-}" ]; then
+  d=$(env_get DOMAIN)
+  SITE=${d:+https://$d}
+fi
+if [ -z "${SITE:-}" ]; then
+  echo "$(date '+%Y-%m-%d %H:%M:%S') CONFIG SITE ham, $ENV_FILE dagi DOMAIN ham yo'q" >> "$LOG"
+  exit 1
+fi
 
 now() { date '+%Y-%m-%d %H:%M:%S'; }
 

@@ -40,10 +40,52 @@ Testlar: `npm test -ws`. Payme uchtan-uchga sinov (API ishlab turganda): `npm ru
 3. `docker compose up -d --build` — migratsiyalar avtomatik.
 4. `docker compose run --rm api node dist/seed.js` — katalog, boshlang'ich testlar, owner admin.
 5. `docker compose run --rm api node dist/setup-bot.js` — webhook, buyruqlar, menyu tugmasi, bot tavsifi.
-6. Har `api` qayta yaratilgandan keyin: `docker compose restart nginx`.
+6. nginx `api` ni Docker DNS orqali har so'rovda topadi (`resolver`), `api` qayta yaratilganda nginx'ni qayta
+   ishga tushirish shart emas.
 
 Tekshiruv: `curl https://<DOMAIN>/health`; Payme manzili kalitsiz so'rovga `-32504` qaytaradi:
 `curl -s -X POST https://<DOMAIN>/api/pay/payme -H 'Content-Type: application/json' -d '{"id":1,"method":"CheckPerformTransaction","params":{}}'`.
+
+Kodda domen yo'q: Mini App va admin `/api` ga nisbiy so'rov yuboradi, bot havolalari `t.me/<bot>`, Payme/Click
+qaytish manzili ham `t.me/<bot>/<qisqa nom>` (domenga bog'liq emas). Domen faqat `.env` da: `DOMAIN`, `DOMAINS`,
+`PUBLIC_URL`, `CORS_ORIGINS`, `OLD_DOMAINS` (va ixtiyoriy `PUBLIC_API_URL`).
+
+### Domenni almashtirish
+
+Bitta buyruq; qayta ishga tushirish xavfsiz (idempotent), sirlarni chiqarmaydi, hech narsa o'chirmaydi.
+
+1. Yangi domenning DNS A (va bo'lsa AAAA) yozuvini shu server IP'siga qarating; eski domen DNS'ini **o'zgartirmang**.
+2. Avval joriy kodni deploy qiling (skript va yangi nginx shabloni image ichida bo'lishi kerak):
+   `git pull && docker compose up -d --build`.
+3. Serverda, repo papkasida:
+
+   ```sh
+   sudo bash infra/change-domain.sh yangi-domen.uz --dry-run            # reja va DNS tekshiruvi, hech narsa o'zgarmaydi
+   sudo bash infra/change-domain.sh yangi-domen.uz --alias www.yangi-domen.uz
+   ```
+
+   Skript: DNS/HTTP orqali yangi nom shu serverga qarashini tekshiradi → certbot webroot bilan bitta sertifikat
+   oladi (yangi domen + `--alias` lar + eski domen, SAN) → `.env` ni `.env.bak-<vaqt>` nusxasini olib yangilaydi
+   (`DOMAIN`, `DOMAINS`, `PUBLIC_URL`, `CORS_ORIGINS`, `OLD_DOMAINS`) → `nginx -t` bilan sinaydi (xato bo'lsa `.env`
+   qaytariladi, hech narsa qayta ishga tushmaydi) → nginx, api, worker ni yangilaydi → `setup-bot` (webhook va
+   menyu tugmasi yangi manzilga) → qo'lda qolgan ishlarni chiqaradi.
+   Parametrlar: `--no-redirect` (eski domendan yo'naltirmaslik), `--email <manzil>` (certbot hisobi hali yo'q bo'lsa),
+   `--skip-dns-check` (server o'z tashqi IP'siga ulana olmasa), `-y` (tasdiqsiz).
+4. Eski domen (`OLD_DOMAINS`): har qanday sahifa yo'li bilan `https://<yangi>` ga 301 (API so'rovlari 308);
+   **istisno** — `/api/pay/*` va `/bot/webhook` eski domenda ham to'g'ridan-to'g'ri qabul qilinadi, chunki Payme,
+   Click, Uzum va Telegram POST'ni yo'naltirishga ergashmaydi. Shu tufayli to'lovlar kabinetlar yangilanguncha uzilmaydi.
+5. Qo'lda (skript oxirida ham chiqadi):
+   - Payme kabinet → kassa → Endpoint URL: `https://<yangi>/api/pay/payme`;
+   - Click kabinet → Prepare / Complete URL: `https://<yangi>/api/pay/click/prepare`, `.../complete`;
+   - Uzum Bank: `https://<yangi>/api/pay/uzum/{check,create,confirm,reverse,status}` (menejer orqali);
+   - BotFather → `/myapps` → Mini App → Edit Web App URL: `https://<yangi>`;
+   - watchdog: `/etc/marra-watchdog.env` da `SITE=` bo'lsa yangilang yoki olib tashlang (bo'lmasa `.env` dagi `DOMAIN`
+     ishlatiladi), so'ng `sudo install -m 755 infra/watchdog/marra-watchdog.sh /usr/local/bin/`.
+6. Bir necha oydan keyin (kabinetlar yangilangan, eski havolalar eskirgan): `.env` dan `OLD_DOMAINS` ni olib
+   `docker compose up -d nginx`. Eski sertifikat certbot'da qoladi (o'chirish — qo'lda, ixtiyoriy).
+
+Orqaga qaytish: `.env.bak-<vaqt>` ni `.env` ga ko'chirib `docker compose up -d nginx api worker` va
+`docker compose run --rm api node dist/setup-bot.js`.
 
 ### Davra'dan ko'chish (bir marta)
 

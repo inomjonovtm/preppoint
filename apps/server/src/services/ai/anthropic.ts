@@ -105,6 +105,23 @@ export async function askJson<T>(
   throw new AiFormatError('AI javobi formatga mos kelmadi');
 }
 
+/**
+ * O'quvchi matnini promptdagi XML teg ichiga qo'yishdan oldin: shu teglarning ochuvchi/yopuvchi ko'rinishlari
+ * (`</student_text>` va h.k.) olib tashlanadi — matn tegdan «chiqib» o'zini ko'rsatma qilib ko'rsata olmasin.
+ */
+export function fenceText(text: string, ...tags: string[]): string {
+  if (!tags.length) return text;
+  const re = new RegExp(`<\\s*/?\\s*(${tags.map((t) => t.replace(/[^A-Za-z0-9_-]/g, '')).join('|')})\\b[^>]*>`, 'gi');
+  let prev: string;
+  let out = text;
+  // «</stu</student_text>dent_text>» kabi ichma-ich urinishlar ham tozalansin
+  do {
+    prev = out;
+    out = out.replace(re, '');
+  } while (out !== prev);
+  return out;
+}
+
 function ask<T>(client: AiClient, model: string, schema: object, parser: z.ZodType<T>, prompt: string) {
   return askJson(client, model, { system: SYSTEM, schema, parser, prompt });
 }
@@ -120,7 +137,7 @@ ${input.prompt}
 </task>
 
 <student_text>
-${input.text}
+${fenceText(input.text, 'student_text', 'task')}
 </student_text>`;
   return ask(client, model, WRITING_SCHEMA, writingZ, prompt);
 }
@@ -135,7 +152,7 @@ ${input.prompts.join('\n')}
 </questions>
 
 <transcript>
-${input.transcript}
+${fenceText(input.transcript, 'transcript', 'questions')}
 </transcript>`;
   return ask(client, model, SPEAKING_SCHEMA, speakingZ, prompt);
 }

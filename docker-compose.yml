@@ -28,6 +28,8 @@ x-server: &server
   image: marra-server
   env_file: .env
   environment: *app-env
+  # setuid binarlar orqali imtiyoz oshirib bo'lmaydi (konteyner baribir `node` foydalanuvchisi bilan ishlaydi)
+  security_opt: ["no-new-privileges:true"]
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }
@@ -81,11 +83,16 @@ services:
     depends_on: *app-depends
 
   # TLS sertifikati /etc/letsencrypt/live/<DOMAIN>/ da bo'lmasa nginx ishga tushmaydi. Har 6 soatda `nginx -s reload`.
+  # DOMAINS — qo'shimcha nomlar (vergul bilan), OLD_DOMAINS — asosiy domenga yo'naltiriladigan eski domenlar
+  # (infra/nginx-domains.sh; domenni almashtirish — infra/change-domain.sh).
   nginx:
     logging: *logging
     build: { context: ., dockerfile: infra/Dockerfile, target: web }
     image: marra-web
-    environment: { DOMAIN: "${DOMAIN:-localhost}" }
+    environment:
+      DOMAIN: "${DOMAIN:-localhost}"
+      DOMAINS: "${DOMAINS:-}"
+      OLD_DOMAINS: "${OLD_DOMAINS:-}"
     ports: ["80:80", "443:443"]
     volumes:
       - ./infra/certbot/conf:/etc/letsencrypt

@@ -7,7 +7,8 @@ import { HttpError, badRequest, notFound } from '../lib/errors';
 import { settings } from './settings';
 import { isProUser } from './subscription';
 import { track } from './events';
-import { anthropicClient, askJson, claudeCost, type AiClient } from './ai/anthropic';
+import { log } from '../lib/log';
+import { anthropicClient, askJson, claudeCost, fenceText, type AiClient } from './ai/anthropic';
 import { monthSpend } from './ai/budget';
 import { EXAM_NAMES, TYPE_NAMES, clip, formatAnswer, formatOptions } from './ai/prompts';
 
@@ -143,12 +144,14 @@ Official correct answer: ${formatAnswer(q.type, q.options, q.correct)}
 Official explanation: ${q.explanation.trim() ? clip(q.explanation, 4000) : '(none provided — derive it yourself and make sure it leads to the official answer)'}
 
 <student_answer>
-${clip(formatAnswer(q.type, q.options, answer), 2000)}
+${fenceText(clip(formatAnswer(q.type, q.options, answer), 2000), 'student_answer', 'question', 'passage')}
 </student_answer>`;
 
   const model = settings.str('ai.model') || 'claude-opus-5-5';
   const out = await askJson(client ?? anthropicClient(apiKey), model, { system: SYSTEM, schema: SCHEMA, parser: outZ, prompt }).catch((err) => {
-    throw new HttpError(502, 'ai_failed', "AI javob bera olmadi. Keyinroq urinib ko'ring", { reason: (err as Error).message });
+    // provayder xato matni (hisob, kalit, limitlar haqida) foydalanuvchiga qaytarilmaydi — faqat logga
+    log.warn({ err, questionId: q.id }, 'tutor ai call failed');
+    throw new HttpError(502, 'ai_failed', "AI javob bera olmadi. Keyinroq urinib ko'ring");
   });
   const content: Omit<TutorRes, 'cached'> = { explanation: out.result.explanation, similar: validSimilar(q.type, out.result.similar as z.infer<typeof similarZ> | null) };
   const cost = claudeCost(out.model, out.usage);

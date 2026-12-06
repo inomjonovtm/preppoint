@@ -33,3 +33,6 @@ FROM nginx:1.27-alpine AS web
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
 COPY --from=build /app/apps/admin/dist /usr/share/nginx/html/admin
 COPY infra/nginx.conf /etc/nginx/templates/default.conf.template
+# DOMAIN/DOMAINS/OLD_DOMAINS → server_name va eski domen yo'naltirishlari (har ishga tushishda, nginx'dan oldin)
+COPY infra/nginx-domains.sh /docker-entrypoint.d/40-marra-domains.sh
+RUN sed -i 's/\r$//' /docker-entrypoint.d/40-marra-domains.sh && chmod 755 /docker-entrypoint.d/40-marra-domains.sh

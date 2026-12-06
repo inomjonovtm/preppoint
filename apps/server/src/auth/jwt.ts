@@ -12,6 +12,12 @@ export interface AdminToken {
   sub: string; // admin id
   role: AdminRole;
   typ: 'admin';
+  /**
+   * Token avlodi (Redis'dagi `admin:tokgen:<id>` bilan solishtiriladi). Parol almashtirilganda yoki admin
+   * o'chirilganda avlod oshiriladi — o'g'irlangan eski tokenlar 12 soat kutmasdan yaroqsiz bo'ladi.
+   * Eski tokenlarda yo'q — 0 deb olinadi.
+   */
+  gen?: number;
 }
 
 export function signUserToken(userId: string, telegramId: bigint | string): string {
@@ -30,8 +36,8 @@ export function verifyUserToken(token: string): UserToken | null {
   }
 }
 
-export function signAdminToken(adminId: string, role: AdminRole): string {
-  return jwt.sign({ sub: adminId, role, typ: 'admin' } satisfies AdminToken, config.ADMIN_JWT_SECRET, {
+export function signAdminToken(adminId: string, role: AdminRole, gen = 0): string {
+  return jwt.sign({ sub: adminId, role, typ: 'admin', gen } satisfies AdminToken, config.ADMIN_JWT_SECRET, {
     expiresIn: 12 * 3600,
     algorithm: 'HS256',
   });
@@ -40,7 +46,7 @@ export function signAdminToken(adminId: string, role: AdminRole): string {
 export function verifyAdminToken(token: string): AdminToken | null {
   try {
     const p = jwt.verify(token, config.ADMIN_JWT_SECRET, { algorithms: ['HS256'] }) as AdminToken;
-    return p.typ === 'admin' ? p : null;
+    return p.typ === 'admin' && typeof p.sub === 'string' ? p : null;
   } catch {
     return null;
   }
