@@ -279,7 +279,7 @@ const Check = () => (
 const TODAY: [string, string, string][] = [
   ['vocab', "Lug'at", "20 so'z"],
   ['listening', 'Listening', '1 qism'],
-  ['test', 'Test · Algebra', '10 savol'],
+  ['test', 'Test · Reading', '1 matn'],
   ['speaking', 'Speaking', 'Part 2'],
 ];
 
@@ -335,7 +335,7 @@ function Hero({ tgStart, onLogin, reduced }: { tgStart: string; onLogin: () => v
           ))}
         </h1>
         <p className="lp-lead ld" style={{ '--d': '0.5s' } as V}>
-          Bepul daraja testidan so'ng AI imtihon sanangizgacha yo'l tuzadi, har kecha natijangizga qarab yangilaydi va har kuni aniq topshiriq beradi.
+          Darajangizni bepul aniqlaymiz. Pro bilan AI imtihon sanangizgacha yo'l tuzadi, har kecha natijangizga qarab yangilaydi va har kuni aniq topshiriq beradi.
         </p>
         <div className="lp-cta ld" style={{ '--d': '0.6s' } as V}>
           <a className="lp-btn ink" href={tgStart} target="_blank" rel="noopener noreferrer"><TgIcon />Telegram'da boshlash</a>
@@ -426,8 +426,8 @@ function SecHead({ id, kicker, title, children, light }: { id: string; kicker: s
 function Steps() {
   const steps = [
     ['Bepul daraja testi', "25–30 daqiqa. Qaysi mavzu kuchli, qaysi biri eng ko'p ball beradi — bilib olamiz."],
-    ["AI imtihongacha yo'l tuzadi", "Asos → Kuchaytirish → Qiyin bosqich → Imtihon. Har kecha natijangizga qarab qayta tuziladi."],
-    ['Har kuni aniq topshiriq', "Lug'at, listening, test va speaking — kuniga 20–60 daqiqa. Qoldirsangiz, bot eslatadi."],
+    ["Pro bilan AI yo'l tuzadi", "Asos → Kuchaytirish → Qiyin bosqich → Imtihon. Har kecha natijangizga qarab qayta tuziladi."],
+    ['Har kuni aniq topshiriq', "Lug'at, listening, test va speaking — kuniga 20–90 daqiqa, o'zingiz tanlaysiz. Qoldirsangiz, bot eslatadi."],
   ];
   return (
     <section id="qanday" className="lp-sec lp-wrap" aria-labelledby="lp-steps-t">
@@ -550,16 +550,19 @@ function Tutor({ reduced }: { reduced: boolean }) {
           </span>
         </div>
         <div className="lp-chat-body">
-          {CHAT.slice(0, shown).map((m) => (
-            <p key={m.text} className={`lp-msg ${m.who}`}>{m.text}</p>
+          {/* hamma xabar joyi oldindan band — sikl qaytganda bo'lim balandligi o'zgarmaydi (pastdagilar sakramaydi) */}
+          {CHAT.map((m, i) => (
+            <div key={m.text} className="lp-slot">
+              <p className={`lp-msg ${m.who}${i < shown ? '' : ' wait'}`}>{m.text}</p>
+              {typing && i === shown && (
+                <p className="lp-msg nur lp-typing">
+                  <i />
+                  <i />
+                  <i />
+                </p>
+              )}
+            </div>
           ))}
-          {typing && (
-            <p className="lp-msg nur lp-typing">
-              <i />
-              <i />
-              <i />
-            </p>
-          )}
         </div>
         <div className="lp-chat-sug">
           <i>Bugungi rejamni tushuntir</i>
@@ -736,9 +739,9 @@ function Memory({ reduced }: { reduced: boolean }) {
           <h3>Xatolar daftari</h3>
           <p>Xato qilgan savolingiz 1, 3, 7, 14 va 30 kundan keyin kunlik topshiriqqa qaytadi — to'liq o'zlashtirmaguningizcha.</p>
           <ul className="lp-mist">
-            <li className="lp-lp-rv" data-rv="up" style={{ '--i': 1 } as V}><span className="lp-pill sat">Algebra</span><b>3x − 7 = 11 bo'lsa, x = ?</b><small>ertaga</small></li>
-            <li className="lp-lp-rv" data-rv="up" style={{ '--i': 2 } as V}><span className="lp-pill ielts">Reading</span><b>True / False / Not given</b><small>3 kundan keyin</small></li>
-            <li className="lp-lp-rv" data-rv="up" style={{ '--i': 3 } as V}><span className="lp-pill milliy">Writing</span><b>Task 2: kirish qismi</b><small>7 kundan keyin</small></li>
+            <li className="lp-rv" data-rv="up" style={{ '--i': 1 } as V}><span className="lp-pill sat">Algebra</span><b>3x − 7 = 11 bo'lsa, x = ?</b><small>ertaga</small></li>
+            <li className="lp-rv" data-rv="up" style={{ '--i': 2 } as V}><span className="lp-pill ielts">Reading</span><b>True / False / Not given</b><small>3 kundan keyin</small></li>
+            <li className="lp-rv" data-rv="up" style={{ '--i': 3 } as V}><span className="lp-pill milliy">Writing</span><b>Task 2: kirish qismi</b><small>7 kundan keyin</small></li>
           </ul>
           <div className="lp-srs" aria-hidden="true">
             {[1, 3, 7, 14, 30].map((d) => (
@@ -777,10 +780,10 @@ function Numbers() {
   return (
     <section className="lp-sec lp-wrap" aria-label="PrepPoint raqamlarda">
       <div className="lp-nums">
-        <div className="lp-lp-rv" data-rv="up" style={{ '--i': 0 } as V}><CountUp to={2200} suffix="+" /><span>savol</span></div>
-        <div className="lp-lp-rv" data-rv="up" style={{ '--i': 1 } as V}><CountUp to={170} suffix="+" /><span>test va mock</span></div>
-        <div className="lp-lp-rv" data-rv="up" style={{ '--i': 2 } as V}><CountUp to={1890} /><span>lug'at so'zi</span></div>
-        <div className="lp-lp-rv" data-rv="up" style={{ '--i': 3 } as V}><CountUp to={3} dur={900} /><span>imtihon yo'nalishi</span></div>
+        <div className="lp-rv" data-rv="up" style={{ '--i': 0 } as V}><CountUp to={2200} suffix="+" /><span>savol</span></div>
+        <div className="lp-rv" data-rv="up" style={{ '--i': 1 } as V}><CountUp to={170} suffix="+" /><span>test va mock</span></div>
+        <div className="lp-rv" data-rv="up" style={{ '--i': 2 } as V}><CountUp to={1890} /><span>lug'at so'zi</span></div>
+        <div className="lp-rv" data-rv="up" style={{ '--i': 3 } as V}><CountUp to={3} dur={900} /><span>imtihon yo'nalishi</span></div>
       </div>
     </section>
   );
@@ -803,7 +806,7 @@ function Centers({ href }: { href: string }) {
             O'quvchilar ilovada markazingizga qo'shiladi. Panelda kim reja bo'yicha ketayotgani, kim orqada qolgani va kim 3+ kun dars qilmagani ko'rinadi.
           </SecHead>
           <ul className="lp-ticks lp-rv" data-rv="left">
-            <li>Har kuni 07:00 da Telegram'da qisqa hisobot</li>
+            <li>3+ kun dars qilmaganlar — har kuni 07:00 da Telegram'da</li>
             <li>Bir bosishda eslatma — bot orqali o'quvchiga</li>
             <li>Pro'ni o'quvchilarga markaz nomidan berish</li>
           </ul>
@@ -844,7 +847,7 @@ function Pricing({ cfg, onLogin }: { cfg: AppConfig | null; onLogin: () => void 
   return (
     <section id="narxlar" className="lp-sec lp-wrap" aria-labelledby="lp-price-t">
       <SecHead id="lp-price-t" kicker="Narxlar" title="Daraja testi bepul — yo'l Pro bilan">
-        Narx bitta imtihon uchun, so'mda. Qo'shimcha imtihonga chegirma bor.
+        Narx bitta imtihon uchun, so'mda. Daraja testidan so'ng natijangizni ko'rib, keyin qaror qilasiz.
       </SecHead>
       <div className="lp-price">
         <article className="lp-plan-c lp-rv" data-rv="left">
@@ -902,7 +905,7 @@ function Faq({ cfg, bot }: { cfg: AppConfig | null; bot: string }) {
     ['Saytga qanday kiraman? Parol kerakmi?', `Parol yo'q. «Kirish»ni bosing — Telegram'da @${bot} ochiladi, qurilmangizni tekshirib «Tasdiqlash»ni bosasiz va sayt o'zi kiradi. Kompyuterda QR kodni telefon bilan skanerlash ham mumkin. Xuddi shu hisob Telegram ichida ham ishlaydi.`],
     ["Qanday to'lash mumkin? Pul qaytariladimi?", `${methods.length ? `${methods.join(', ')} orqali so'mda` : "Mahalliy to'lov tizimlari orqali so'mda"}${stars ? ', Telegram ichida esa Telegram Stars bilan ham' : ''}. Pro bir necha soniyada yoqiladi. Obuna yoqilmasa yoki texnik xato bo'lsa, 14 kun ichida botdagi /paysupport orqali pul qaytariladi.`],
     ['Imtihon sanasini qayerdan bilaman?', "Yo'nalishni tanlaganingizda rasmiy imtihon sanalari taqvimda belgilangan bo'ladi. Sanani tanlaysiz — reja aynan shu kungacha tuziladi."],
-    ["O'quv markazlari uchun ham bormi?", "Ha. O'quvchilar ilovada markazga qo'shiladi; markaz panelida har birining rejasi, orqada qolganlar va 3+ kun dars qilmaganlar ko'rinadi, har kuni ertalab Telegram'da hisobot keladi. Hamkorlik uchun «Hamkor bo'lish» orqali yozing."],
+    ["O'quv markazlari uchun ham bormi?", "Ha. O'quvchilar ilovada markazga qo'shiladi; markaz panelida har birining rejasi va orqada qolganlar ko'rinadi; 3+ kun dars qilmaganlar bo'lsa, har kuni ertalab Telegram'da xabar keladi. Hamkorlik uchun «Hamkor bo'lish» orqali yozing."],
   ];
   return (
     <section id="savollar" className="lp-sec lp-wrap lp-faq-sec" aria-labelledby="lp-faq-t">
@@ -944,7 +947,7 @@ function FinalCta({ tgStart, onLogin }: { tgStart: string; onLogin: () => void }
         </div>
         <LogoMark size={56} light />
         <h2 id="lp-final-t">Bugun boshlang — daraja testi bepul.</h2>
-        <p>25–30 daqiqada darajangizni bilib olasiz, AI esa imtihoningizgacha yo'l tuzadi.</p>
+        <p>25–30 daqiqada darajangizni bilib olasiz. Pro bilan AI imtihoningizgacha yo'l tuzadi.</p>
         <div className="lp-cta">
           <a className="lp-btn lime" href={tgStart} target="_blank" rel="noopener noreferrer"><TgIcon />Telegram'da boshlash</a>
           <button type="button" className="lp-btn ghost" onClick={onLogin}>Brauzerda kirish</button>

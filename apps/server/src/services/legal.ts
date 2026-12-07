@@ -10,6 +10,8 @@ import { config } from '../config';
  * .env: LEGAL_OPERATOR (YaTT/MChJ nomi, STIR), LEGAL_CONTACT (telefon, e-pochta yoki @username).
  */
 const UPDATED = '2026-12-07';
+/** Maxfiylik siyosati o'zgarmagan — o'z sanasi. */
+const PRIVACY_UPDATED = '2026-12-05';
 const PAY_NAMES: Record<string, string> = { click: 'Click', payme: 'Payme', uzum: 'Uzum Bank', stars: 'Telegram Stars' };
 const sum = (n: number) => `${n.toLocaleString('ru-RU').replace(/ /g, ' ')} so'm`;
 
@@ -59,7 +61,7 @@ function offer(): string {
 }
 
 function privacy(): string {
-  return `Oxirgi tahrir: ${UPDATED}.
+  return `Oxirgi tahrir: ${PRIVACY_UPDATED}.
 
 1. Qanday ma'lumot olamiz. Telegram ID, username, Telegram'dagi ism, telefon raqami (faqat botdagi «Raqamni yuborish» tugmasi orqali va faqat o'zingizniki; majburiy emas), tanlagan imtihon, maqsad va imtihon sanasi, test javoblari va natijalari, IELTS Speaking uchun yozgan ovozingiz, xaridlar haqidagi ma'lumot (tarif, summa, sana, to'lov identifikatori). Parolingiz va bank kartangiz ma'lumotlarini olmaymiz.
 
@@ -76,6 +78,6 @@ function privacy(): string {
 
 export function legalDoc(doc: string): { title: string; body: string; updated: string } | null {
   if (doc === 'offer' || doc === 'terms') return { title: 'Ommaviy oferta', body: offer(), updated: UPDATED };
-  if (doc === 'privacy') return { title: 'Maxfiylik siyosati', body: privacy(), updated: UPDATED };
+  if (doc === 'privacy') return { title: 'Maxfiylik siyosati', body: privacy(), updated: PRIVACY_UPDATED };
   return null;
 }

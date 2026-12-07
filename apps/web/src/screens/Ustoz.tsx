@@ -25,7 +25,6 @@ interface ChatState {
 
 const SUGGEST = ['Bugungi rejamni tushuntir', 'Zaif joyim qayer?', '3 ta mashq ber'];
 
-export { Nur };
 
 const TOOLS = [
   { to: '/speaking', title: 'Speaking imtihon', sub: "Part 1–3, ball 4 mezon bo'yicha", cls: 'ink', d: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3' },

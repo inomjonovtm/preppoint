@@ -1,5 +1,8 @@
 User-agent: *
 Allow: /
+# SPA ma'lumoti: landing narxlari va huquqiy hujjatlar matni shu so'rovlardan keladi
+Allow: /api/config
+Allow: /api/legal/
 Disallow: /api/
 Disallow: /admin/
 

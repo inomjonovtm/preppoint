@@ -71,12 +71,12 @@
 .lp-plan-h + .lp-pc { border-top: 0; }
 .lp-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(17, 17, 17, 0.2); flex: none; display: grid; place-items: center; transition: background-color 0.3s, border-color 0.3s; }
 .lp-dot svg { transform: scale(0); transition: transform 0.35s var(--ease); }
-.lp-pc span, .lp-ph-row b { position: relative; transition: color 0.3s; }
-.lp-pc span::after, .lp-ph-row b::after { content: ''; position: absolute; left: 0; right: 0; top: 55%; height: 1.5px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 0.4s var(--ease) 0.1s; }
+.lp-pc span { position: relative; transition: color 0.3s; }
+.lp-pc span::after { content: ''; position: absolute; left: 0; right: 0; top: 55%; height: 1.5px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 0.4s var(--ease) 0.1s; }
 .done > .lp-dot { background: var(--ink); border-color: var(--ink); }
 .done > .lp-dot svg { transform: scale(1); }
-.lp-pc.done span, .lp-ph-row.done b { color: var(--mut2); }
-.lp-pc.done span::after, .lp-ph-row.done b::after { transform: scaleX(1); }
+.lp-pc.done span { color: var(--mut2); }
+.lp-pc.done span::after { transform: scaleX(1); }
 .lp-plan-bar { height: 6px; border-radius: 99px; background: var(--neu); margin: 8px 0 6px; overflow: hidden; }
 .lp-plan-bar i { display: block; height: 100%; border-radius: inherit; background: var(--sat); transform-origin: left; transition: transform 0.5s var(--ease); }
 .lp-plan small { font-size: 12px; color: var(--mut2); font-weight: 700; }
@@ -175,7 +175,7 @@
 .lp-ph-stage .lime { color: var(--ielts); }
 .lp-ph-stage > i { height: 5px; border-radius: 99px; background: #333; overflow: hidden; }
 .lp-ph-stage > i u { display: block; width: 36%; height: 100%; border-radius: inherit; background: #fff; }
-.lp-trail { position: relative; height: 300px; }
+.lp-trail { position: relative; width: 252px; height: 300px; margin: 0 auto; }
 .lp-trail svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lp-trail path { fill: none; stroke: rgba(17, 17, 17, 0.22); stroke-width: 4; stroke-dasharray: 2 11; stroke-linecap: round; }
 .lp-node { position: absolute; width: 64px; height: 64px; border-radius: 22px; background: #fff; color: var(--ink); display: flex; flex-direction: column; justify-content: flex-end; padding: 8px 9px; box-sizing: border-box; overflow: hidden; isolation: isolate; }
@@ -193,11 +193,13 @@
 .lp-chat-h > span { display: flex; flex-direction: column; }
 .lp-chat-h b { font: 800 18px var(--head); letter-spacing: -0.02em; }
 .lp-chat-h small { font-size: 13px; color: var(--mut2); }
-.lp-chat-body { display: flex; flex-direction: column; gap: 8px; min-height: 330px; justify-content: flex-start; padding-top: 4px; }
+.lp-chat-body { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.lp-slot { position: relative; display: flex; flex-direction: column; }
+.lp-msg.wait { visibility: hidden; animation: none; }
 .lp-msg { margin: 0; max-width: 86%; padding: 11px 14px; border-radius: 20px; font-size: 14.5px; line-height: 1.45; animation: lpPop 0.45s var(--ease) both; }
 .lp-msg.me { align-self: flex-end; background: var(--ink); color: #fff; border-bottom-right-radius: 6px; }
 .lp-msg.nur { align-self: flex-start; background: var(--bg); color: var(--ink); border-bottom-left-radius: 6px; }
-.lp-typing { display: flex; gap: 5px; padding: 15px 16px; }
+.lp-typing { position: absolute; left: 0; top: 0; display: flex; gap: 5px; padding: 15px 16px; }
 .lp-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--mut2); animation: lpBlink 1s ease-in-out infinite; }
 .lp-typing i:nth-child(2) { animation-delay: 0.15s; }
 .lp-typing i:nth-child(3) { animation-delay: 0.3s; }
@@ -490,11 +492,10 @@
   .lp-chip-a { left: -4px; top: 12%; }
   .lp-chip-b { right: -4px; bottom: 10%; }
   .lp-phone { width: 286px; }
-  .lp-trail { transform: scale(0.94); transform-origin: top center; }
+  .lp-phone { padding-left: 7px; padding-right: 7px; }
   .lp-tools { grid-template-columns: minmax(0, 1fr); }
   .lp-tool { min-height: 0; }
   .lp-stages li { font-size: 11.5px; }
-  .lp-chat-body { min-height: 360px; }
   .lp-panel { padding: 16px; }
   .lp-panel-h { flex-direction: column; align-items: flex-start; gap: 2px; }
   .lp-panel-r { grid-template-columns: minmax(0, 1fr) auto 40px; }

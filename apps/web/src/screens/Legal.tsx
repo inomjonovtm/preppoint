@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { BackLink, ErrorBox, Spinner, useBack } from '../components/ui';
 import { useLoad } from '../hooks';
@@ -10,6 +11,19 @@ export function Legal() {
     if (!r.ok) throw new Error('Hujjat topilmadi');
     return (await r.json()) as { title: string; body: string };
   }, [doc]);
+  // Qidiruv tizimlari uchun: har hujjatning o'z kanonik manzili va sarlavhasi (index.html'dagi `/` emas)
+  const title = s.data?.title;
+  useEffect(() => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    const prevHref = link?.href;
+    const prevTitle = document.title;
+    if (link && doc) link.href = `${location.origin}/legal/${doc}`;
+    if (title) document.title = `${title} — PrepPoint`;
+    return () => {
+      if (link && prevHref) link.href = prevHref;
+      document.title = prevTitle;
+    };
+  }, [doc, title]);
   return (
     <div className="screen no-tab">
       <BackLink />
@@ -17,7 +31,7 @@ export function Legal() {
       {!s.data && !s.error && <Spinner />}
       {s.data && (
         <>
-          <div className="title">{s.data.title}</div>
+          <div className="title" role="heading" aria-level={1}>{s.data.title}</div>
           <div className="card" style={{ whiteSpace: 'pre-wrap', fontSize: 15, lineHeight: 1.6 }}>{s.data.body}</div>
         </>
       )}
