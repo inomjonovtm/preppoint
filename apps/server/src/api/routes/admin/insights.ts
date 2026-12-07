@@ -1,10 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { addDaysStr, tashkentDayStartOf, tashkentMonth, tashkentToday, type AdminAiUsage, type AdminBroadcast, type AdminDashboard } from '@marra/shared';
+import { addDaysStr, tashkentDayStartOf, tashkentMonth, tashkentToday, type AdminAiUsage, type AdminBroadcast, type AdminDashboard, type AdminPlanHealth } from '@marra/shared';
 import { prisma } from '../../../db';
 import { badRequest, notFound } from '../../../lib/errors';
 import { settings } from '../../../services/settings';
 import { monthSpend } from '../../../services/ai/budget';
+import { planHealth } from '../../../services/planHealth';
 import { audienceSize, type Segment } from '../../../services/broadcasts';
 import { saveBotText, textDefs } from '../../../services/botContent';
 import { configureBot, webhookUrl } from '../../../bot/bot';
@@ -44,6 +45,9 @@ export async function adminInsightRoutes(app: FastifyInstance) {
     const signups = Array.from({ length: 14 }, (_, i) => addDaysStr(today, i - 13)).map((d) => ({ date: d, count: signupsRaw.filter((u) => tashkentToday(u.createdAt) === d).length }));
     return { users, newToday, active7d, activePro, revenueToday, revenueMonth, activeGoals, attemptsToday, aiCostMonth: Math.round(aiCostMonth * 100) / 100, aiBudget: settings.num('ai.monthlyBudgetUsd'), contentGaps, signups };
   });
+
+  /** «AI reja»: kechki hisobotlar holati, orqada qolganlar (ism bilan — shuning uchun users.read), voronka, AI xarajati. */
+  app.get('/plan-health', { preHandler: perm('users.read') }, async (): Promise<AdminPlanHealth> => planHealth());
 
   app.get('/ai/usage', { preHandler: perm('analytics.read') }, async (req): Promise<AdminAiUsage> => {
     const { month } = z.object({ month: z.string().regex(/^\d{4}-\d{2}$/).optional() }).parse(req.query);

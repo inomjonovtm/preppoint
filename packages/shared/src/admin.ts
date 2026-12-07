@@ -538,6 +538,50 @@ export interface AdminCenterProgress {
 }
 
 
+/** Owner paneli «AI reja»: barcha Pro maqsadlar bo'yicha kechki hisobot (GoalDay) holati, voronka va AI xarajati. */
+export interface AdminPlanHealthRow {
+  goalId: string;
+  userId: string;
+  name: string;
+  username: string | null;
+  /** O'quv markazi (tasdiqlangan a'zo bo'lsa). */
+  center: string | null;
+  group: string | null;
+  exam: string;
+  donePct: number;
+  missedStreak: number;
+  status: 'ahead' | 'on_track' | 'behind';
+  predicted: string | null;
+  target: string;
+  examDate: string;
+  /** Shu qator olingan kechki hisobot sanasi. */
+  asOf: string;
+}
+export interface AdminPlanHealth {
+  today: string;
+  stats: {
+    /** Faol Pro maqsadlar (imtihon hali o'tmagan). */
+    activePro: number;
+    /** Kamida bitta kechki hisoboti bor maqsadlar. */
+    reported: number;
+    onTrack: number;
+    behind: number;
+    missed3: number;
+    /** Bugun kechasi hisobot yozilgan maqsadlar. */
+    nightlyDone: number;
+    /** Bugungi oxirgi hisobot vaqti (ISO). */
+    nightlyAt: string | null;
+  };
+  /** Bugungi murabbiy matnlari manbasi. */
+  coach: { ai: number; template: number };
+  funnel: { days: number; signups: number; diagnostics: number; paid: number };
+  ai: {
+    month: { chat: number; coach: number; speaking: number; tutor: number; generator: number; grading: number; total: number };
+    budget: { total: number; chat: number; coach: number };
+  };
+  rows: AdminPlanHealthRow[];
+}
+
 /** Markaz paneli «Orqada qolganlar»: rejadan orqada yoki 2+ kun dars qilmagan o'quvchilar. */
 export interface CenterBehindRes {
   stats: { active: number; onTrack: number; behind: number; missed3: number };
