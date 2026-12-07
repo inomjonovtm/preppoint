@@ -49,7 +49,9 @@ export function Ustoz() {
     setMsgs(s.data.messages);
     setLeft(s.data.left);
   }, [s.data]);
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [msgs.length]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' });
+  }, [msgs.length]);
 
   const send = async (t: string) => {
     const body = t.trim();

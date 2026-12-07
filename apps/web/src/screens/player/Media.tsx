@@ -133,7 +133,9 @@ export function AudioOnce({ url, keyId, plays = 1, hidden, locked, onPlaying }: 
   const ref = useRef<HTMLAudioElement>(null);
   const cb = useRef(onPlaying);
   cb.current = onPlaying;
-  useEffect(() => cb.current?.(state === 'play' || state === 'gap'), [state]);
+  useEffect(() => {
+    cb.current?.(state === 'play' || state === 'gap');
+  }, [state]);
   useEffect(() => () => cb.current?.(false), []);
   const play = (tap = true) => {
     if (tap) haptic('tap');

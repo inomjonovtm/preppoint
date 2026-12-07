@@ -302,7 +302,9 @@ export function Player() {
   useEffect(() => {
     if (a) writeStore(a.flow && a.format !== 'standard' ? K.pos(a.id, a.flow.step) : K.pos(a.id), idx);
   }, [a, idx]);
-  useEffect(() => writeStore(K.split, split), [split]);
+  useEffect(() => {
+    writeStore(K.split, split);
+  }, [split]);
 
   const toggleFlag = useCallback(
     (qid: string) => {
