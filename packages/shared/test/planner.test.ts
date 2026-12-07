@@ -285,3 +285,37 @@ describe('buildPlan — qiyinlik zinapoyasi oynada ham davom etadi', () => {
     expect(avg(ramped)).toBeGreaterThan(avg(fresh));
   });
 });
+
+describe('buildPlan — lug\'at va speaking (yangi tuzilma)', () => {
+  const noDiag = { ...base, needsDiagnostic: false };
+  const days = (p: ReturnType<typeof buildPlan>) => [...new Set(p.map((i) => i.date))];
+
+  it("har o'qish kunida bitta lug'at elementi (mock kunida ham, 5 daqiqa)", () => {
+    const p = buildPlan({ ...noDiag, vocab: { minutes: 10 } });
+    for (const d of days(p)) expect(p.filter((i) => i.date === d && i.kind === 'vocab')).toHaveLength(1);
+    const mockDay = p.find((i) => i.kind === 'mock')!.date;
+    expect(p.find((i) => i.date === mockDay && i.kind === 'vocab')).toMatchObject({ minutes: 5, reason: { code: 'vocab' } });
+  });
+
+  it("speaking 7 kunda 2 ta, mock kuni va arafada yo'q; berilmasa umuman yo'q", () => {
+    const p = buildPlan({ ...noDiag, speaking: { perWeek: 2, minutes: 15 } });
+    for (let s = base.today; s < addDaysStr(base.examDate, -7); s = addDaysStr(s, 7)) {
+      expect(p.filter((i) => i.kind === 'speaking' && i.date >= s && i.date < addDaysStr(s, 7))).toHaveLength(2);
+    }
+    const mockDays = new Set(p.filter((i) => i.kind === 'mock').map((i) => i.date));
+    const eve = addDaysStr(base.examDate, -1);
+    expect(p.some((i) => i.kind === 'speaking' && (mockDays.has(i.date) || i.date === eve))).toBe(false);
+    expect(buildPlan(noDiag).some((i) => i.kind === 'speaking' || i.kind === 'vocab')).toBe(false);
+  });
+
+  it("lug'at va speaking daqiqasi mashqlardan ayiriladi: 40 − 10 − 15 → 1 mashq", () => {
+    const p = buildPlan({ ...noDiag, windowDays: 7, vocab: { minutes: 10 }, speaking: { perWeek: 7, minutes: 15 } });
+    const d = p.find((i) => i.kind === 'speaking')!.date;
+    expect(p.filter((i) => i.date === d && i.kind === 'practice')).toHaveLength(1);
+  });
+
+  it('oyna rejimida ham lug\'at bor', () => {
+    const p = buildPlan({ ...noDiag, windowDays: 7, vocab: { minutes: 10 } });
+    expect(p.filter((i) => i.kind === 'vocab').length).toBeGreaterThan(0);
+  });
+});

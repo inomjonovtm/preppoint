@@ -14,7 +14,7 @@
  */
 import { addDaysStr, diffDays, isoWeekday } from './time';
 
-export type PlanItemKind = 'diagnostic' | 'mock' | 'practice' | 'review';
+export type PlanItemKind = 'diagnostic' | 'mock' | 'practice' | 'review' | 'vocab' | 'speaking';
 
 export interface PlanInput {
   today: string;
@@ -48,13 +48,17 @@ export interface PlanInput {
   dueReview?: { date: string; minutes: number } | null;
   /** Bahosi yo'q (Writing / Speaking) mavzular: vaznli tanlovdan tashqari, har 7 kunda bir marta («quota»). */
   quotaTopics?: string[];
+  /** Lug'at: har o'qish kuni bitta element (mock / daraja testi / arafa kunida — 5 daqiqa). */
+  vocab?: { minutes: number };
+  /** AI Speaking: har 7 kunda `perWeek` ta (mock kuni va arafada yo'q). Faqat AI Speaking ishlay olsa beriladi. */
+  speaking?: { perWeek: number; minutes: number };
   /** Qiyinlik zinapoyasi boshlanadigan kun (reja boshlangan / Pro ochilgan kun); berilmasa — `today`. */
   rampFrom?: string;
 }
 
 /** Nega shu vazifa (o'quvchiga ko'rsatiladi). `pct` — mavzu o'zlashtirishi foizda. */
 export interface PlanReason {
-  code: 'weak' | 'due' | 'stretch' | 'keep' | 'mock' | 'diag' | 'eve' | 'quota';
+  code: 'weak' | 'due' | 'stretch' | 'keep' | 'mock' | 'diag' | 'eve' | 'quota' | 'vocab' | 'speaking';
   pct?: number;
 }
 
@@ -143,6 +147,7 @@ const MOCK_MINUTES = 120;
 /** Kunlik daqiqa va mashqlar chegarasi (yuklama oshganda ham). */
 const MINUTES_CAP_DAY = 120;
 const PERDAY_MAX = 4;
+const VOCAB_SHORT_MINUTES = 5;
 const DIAG_MINUTES = 30;
 const REVIEW_MINUTES = 20;
 
@@ -229,6 +234,27 @@ export function buildPlan(input: PlanInput): PlanItemDraft[] {
   const rampFrom = input.rampFrom && input.rampFrom < today ? input.rampFrom : today;
   const hardFrom = hardPhaseStart(rampFrom, examDate);
   const used = new Map<string, number>();
+  const addBusy = (d: string, minutes: number) => reserved.set(d, (reserved.get(d) ?? 0) + minutes);
+
+  // speaking (AI imtihonchi): har 7 kunlik bo'lakda `perWeek` ta, bo'sh kunlarga teng tarqatiladi; mock va arafada yo'q
+  const speakingOn = new Set<string>();
+  if (input.speaking && input.speaking.perWeek > 0) {
+    const chunks = new Map<number, string[]>();
+    for (const d of days) {
+      if (fixed.has(d) || d === eve || perDayOn(d) === 0) continue;
+      const c = Math.floor(diffDays(today, d) / 7);
+      chunks.set(c, [...(chunks.get(c) ?? []), d]);
+    }
+    for (const free of chunks.values()) {
+      const n = Math.min(input.speaking.perWeek, free.length);
+      for (let k = 0; k < n; k++) speakingOn.add(free[Math.floor(((k + 0.5) * free.length) / n)]);
+    }
+    for (const d of speakingOn) addBusy(d, input.speaking.minutes);
+  }
+  // lug'at: har o'qish kuni (mock / daraja testi / arafa kunida qisqa — 5 daqiqa)
+  const vocabMinutes = (d: string) => (fixed.has(d) ? VOCAB_SHORT_MINUTES : input.vocab!.minutes);
+  if (input.vocab) for (const d of days) if (!fixed.has(d)) addBusy(d, input.vocab.minutes);
+
   // kvota: har 7 kunlik bo'lakda j-chi kvota mavzusi bo'lakning (j+1)-chi bo'sh o'qish kunida
   const quotaOn = new Map<string, string[]>();
   const chunkFree = new Map<number, string[]>();
@@ -261,10 +287,12 @@ export function buildPlan(input: PlanInput): PlanItemDraft[] {
   for (const d of days) {
     if (windowEnd && d >= windowEnd) break;
     const f = fixed.get(d);
+    if (input.vocab) out.push({ date: d, kind: 'vocab', testId: null, topicId: null, minutes: vocabMinutes(d), reason: { code: 'vocab' } });
     if (f) {
       out.push(f);
       continue;
     }
+    if (speakingOn.has(d)) out.push({ date: d, kind: 'speaking', testId: null, topicId: null, minutes: input.speaking!.minutes, reason: { code: 'speaking' } });
     if (input.dueReview?.date === d) out.push({ date: d, kind: 'review', testId: null, topicId: null, minutes: input.dueReview.minutes, reason: { code: 'due' } });
     const n = perDayOn(d);
     const q = (quotaOn.get(d) ?? []).slice(0, n);
