@@ -80,6 +80,12 @@ async function planContext(goal: Goal, today: string) {
   };
 }
 
+/** Kunda allaqachon (bajarilgan / surilgan) lug'at yoki speaking bo'lsa — yangisi qo'shilmaydi. */
+function withoutDailyDuplicates(drafts: PlanItemDraft[], kept: Pick<PlanItem, 'date' | 'kind'>[]): PlanItemDraft[] {
+  const has = new Set(kept.filter((i) => i.kind === 'vocab' || i.kind === 'speaking').map((i) => `${i.date}:${i.kind}`));
+  return drafts.filter((d) => !((d.kind === 'vocab' || d.kind === 'speaking') && has.has(`${d.date}:${d.kind}`)));
+}
+
 const toRow = (goalId: string, d: PlanItemDraft) => ({ goalId, date: d.date, kind: d.kind, testId: d.testId, topicId: d.topicId, minutes: d.minutes, reason: d.reason ? (d.reason as unknown as Prisma.InputJsonValue) : Prisma.JsonNull });
 
 /**
@@ -99,9 +105,9 @@ export async function regeneratePlan(goalId: string, today = tashkentToday()): P
   const start = doneToday ? addDaysStr(today, 1) : today;
   const [ctx, kept] = await Promise.all([
     planContext(goal, start),
-    prisma.planItem.findMany({ where: { goalId, date: { gte: start }, status: 'todo', source: { not: 'plan' } }, select: { date: true, minutes: true } }),
+    prisma.planItem.findMany({ where: { goalId, date: { gte: start }, status: 'todo', source: { not: 'plan' } }, select: { date: true, minutes: true, kind: true } }),
   ]);
-  const drafts = buildPlan({ ...ctx.input, today: start, rampFrom: goal.proSince ?? start, reserved: kept });
+  const drafts = withoutDailyDuplicates(buildPlan({ ...ctx.input, today: start, rampFrom: goal.proSince ?? start, reserved: kept }), kept);
   // boshlangan (davom etayotgan urinishli) vazifa o'chirilmaydi — topshirilganda shu elementga yoziladi
   const started = (await prisma.attempt.findMany({ where: { planItemId: { not: null }, status: 'in_progress', goalId }, select: { planItemId: true } })).map((a) => a.planItemId!);
   await prisma.$transaction([prisma.planItem.deleteMany({ where: { ...replaceable, id: { notIn: started } } }), prisma.planItem.createMany({ data: drafts.map((d) => toRow(goalId, d)) })]);
@@ -122,11 +128,16 @@ export async function rebuildWindow(goal: Goal, today = tashkentToday()): Promis
   ]);
   // boshlangan (davom etayotgan urinishli) vazifa ham himoyalangan — topshirilganda shu elementga yoziladi
   const started = new Set((await prisma.attempt.findMany({ where: { planItemId: { in: existing.map((i) => i.id) }, status: 'in_progress' }, select: { planItemId: true } })).map((a) => a.planItemId));
-  const before = existing.filter((i) => !isProtected(i) && !started.has(i.id) && (i.kind === 'practice' || (i.kind === 'review' && i.date !== eve)));
+  // qayta tuziladigan: himoyalanmagan mashq, lug'at, speaking va (arafadan boshqa) takrorlash
+  const REBUILT = new Set(['practice', 'vocab', 'speaking']);
+  const before = existing.filter((i) => !isProtected(i) && !started.has(i.id) && (REBUILT.has(i.kind) || (i.kind === 'review' && i.date !== eve)));
   const replace = new Set(before.map((i) => i.id));
-  const reserved = existing.filter((i) => !replace.has(i.id) && i.status !== 'missed').map((i) => ({ date: i.date, minutes: i.minutes }));
+  const kept = existing.filter((i) => !replace.has(i.id) && i.status !== 'missed');
+  const reserved = kept.map((i) => ({ date: i.date, minutes: i.minutes }));
+  // mock / daraja testi / arafa kunlari — faqat qisqa lug'at (yangi mashq va speaking yo'q)
+  const shortDays = [...new Set(kept.filter((i) => i.kind === 'mock' || i.kind === 'diagnostic' || (i.kind === 'review' && i.date === eve)).map((i) => i.date))];
   const dueReview = due > 0 && goal.studyDays.includes(isoWeekday(today)) && today < goal.examDate ? { date: today, minutes: Math.min(15, Math.max(5, due)) } : null;
-  const after = buildPlan({ ...ctx.input, today, windowDays: DAY_WINDOW, needsDiagnostic: false, rampFrom: goal.proSince ?? today, reserved, dueReview });
+  const after = withoutDailyDuplicates(buildPlan({ ...ctx.input, today, windowDays: DAY_WINDOW, needsDiagnostic: false, rampFrom: goal.proSince ?? today, reserved, dueReview, shortDays }), kept);
   await prisma.$transaction([prisma.planItem.deleteMany({ where: { id: { in: [...replace] } } }), prisma.planItem.createMany({ data: after.map((d) => toRow(goal.id, d)) })]);
   return { before, after, mastery: ctx.mastery };
 }

@@ -78,8 +78,11 @@ export async function goalMastery(goal: Goal, today: string): Promise<{ mastery:
     const sessions = await prisma.speakingSession.findMany({ where: { userId: goal.userId, examCode: goal.examCode, status: 'done' }, orderBy: { createdAt: 'desc' }, take: 20, select: { result: true, updatedAt: true } });
     const speakingTopics = topics.filter((t) => t.skill === 'speaking').map((t) => t.id);
     for (const ss of sessions) {
-      const r = (ss.result ?? {}) as { band?: number; scaled?: number | null };
-      const value = goal.examCode === 'cefr' ? Number(r.scaled ?? r.band ?? NaN) / 75 : Number(r.band ?? NaN) / 9;
+      // saqlanadigan shakl (speakingSessions.buildResult): score — IELTS band (0–9) yoki CEFR ball (0–75)
+      const r = (ss.result ?? {}) as { score?: number; band?: number; scaled?: number | null };
+      const raw = r.score ?? (goal.examCode === 'cefr' ? r.scaled ?? r.band : r.band);
+      if (!raw) continue;
+      const value = Number(raw) / (goal.examCode === 'cefr' ? 75 : 9);
       if (!Number.isFinite(value)) continue;
       for (const tid of speakingTopics) bands.push({ topicId: tid, date: ss.updatedAt.toISOString().slice(0, 10), value });
     }

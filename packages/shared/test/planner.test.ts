@@ -319,3 +319,23 @@ describe('buildPlan — lug\'at va speaking (yangi tuzilma)', () => {
     expect(p.filter((i) => i.kind === 'vocab').length).toBeGreaterThan(0);
   });
 });
+
+describe("shiftMissed — lug'at va speaking ko'chirilmaydi", () => {
+  it("o'tkazilgan lug'at/speaking — missed, nusxasiz; mashq — nusxa bilan", () => {
+    const items: PlanItemState[] = [
+      { id: 'v', date: '2026-12-04', kind: 'vocab', testId: null, topicId: null, minutes: 10, status: 'todo' },
+      { id: 's', date: '2026-12-04', kind: 'speaking', testId: null, topicId: null, minutes: 15, status: 'todo' },
+      { id: 'p', date: '2026-12-04', kind: 'practice', testId: 't', topicId: 'alg', minutes: 15, status: 'todo' },
+    ];
+    const out = shiftMissed(items, '2026-12-05', [1, 2, 3, 4, 5, 6, 7], '2027-01-23');
+    expect(out.filter((o) => !o.id).map((o) => o.kind)).toEqual(['practice']);
+    expect(out.filter((o) => o.id).every((o) => o.status === 'missed')).toBe(true);
+  });
+});
+
+describe("buildPlan — oyna rejimida qisqa kunlar", () => {
+  it("shortDays: mock/arafa kunida lug'at 5 daqiqa, speaking yo'q", () => {
+    const p = buildPlan({ ...base, needsDiagnostic: false, windowDays: 7, vocab: { minutes: 10 }, speaking: { perWeek: 7, minutes: 15 }, shortDays: ['2026-12-07'] });
+    expect(p.filter((i) => i.date === '2026-12-07').map((i) => [i.kind, i.minutes])).toEqual([['vocab', 5]]);
+  });
+});

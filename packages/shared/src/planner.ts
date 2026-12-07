@@ -52,6 +52,8 @@ export interface PlanInput {
   vocab?: { minutes: number };
   /** AI Speaking: har 7 kunda `perWeek` ta (mock kuni va arafada yo'q). Faqat AI Speaking ishlay olsa beriladi. */
   speaking?: { perWeek: number; minutes: number };
+  /** Oyna rejimi: bazada mock / daraja testi / arafa bor kunlar — yangi mashq va speaking qo'yilmaydi, lug'at qisqa. */
+  shortDays?: string[];
   /** Qiyinlik zinapoyasi boshlanadigan kun (reja boshlangan / Pro ochilgan kun); berilmasa — `today`. */
   rampFrom?: string;
 }
@@ -217,7 +219,11 @@ export function buildPlan(input: PlanInput): PlanItemDraft[] {
   const reserved = new Map<string, number>();
   for (const r of input.reserved ?? []) reserved.set(r.date, (reserved.get(r.date) ?? 0) + r.minutes);
   if (input.dueReview) reserved.set(input.dueReview.date, (reserved.get(input.dueReview.date) ?? 0) + input.dueReview.minutes);
+  // oyna rejimida mock / daraja testi / arafa kunlari (bazada himoyalangan): faqat qisqa lug'at
+  const shortSet = new Set(input.shortDays ?? []);
+  const isShort = (d: string) => fixed.has(d) || shortSet.has(d);
   const perDayOn = (d: string) => {
+    if (shortSet.has(d)) return 0;
     const busy = reserved.get(d) ?? 0;
     const free = dayMinutes - busy;
     if (busy > 0 && free < 15) return 0;
@@ -241,7 +247,7 @@ export function buildPlan(input: PlanInput): PlanItemDraft[] {
   if (input.speaking && input.speaking.perWeek > 0) {
     const chunks = new Map<number, string[]>();
     for (const d of days) {
-      if (fixed.has(d) || d === eve || perDayOn(d) === 0) continue;
+      if (isShort(d) || d === eve || perDayOn(d) === 0) continue;
       const c = Math.floor(diffDays(today, d) / 7);
       chunks.set(c, [...(chunks.get(c) ?? []), d]);
     }
@@ -252,8 +258,8 @@ export function buildPlan(input: PlanInput): PlanItemDraft[] {
     for (const d of speakingOn) addBusy(d, input.speaking.minutes);
   }
   // lug'at: har o'qish kuni (mock / daraja testi / arafa kunida qisqa — 5 daqiqa)
-  const vocabMinutes = (d: string) => (fixed.has(d) ? VOCAB_SHORT_MINUTES : input.vocab!.minutes);
-  if (input.vocab) for (const d of days) if (!fixed.has(d)) addBusy(d, input.vocab.minutes);
+  const vocabMinutes = (d: string) => (isShort(d) ? VOCAB_SHORT_MINUTES : input.vocab!.minutes);
+  if (input.vocab) for (const d of days) if (!isShort(d)) addBusy(d, input.vocab.minutes);
 
   // kvota: har 7 kunlik bo'lakda j-chi kvota mavzusi bo'lakning (j+1)-chi bo'sh o'qish kunida
   const quotaOn = new Map<string, string[]>();
@@ -332,7 +338,8 @@ export function shiftMissed(items: PlanItemState[], today: string, studyDays: nu
   const days = studyDates(today, examDate, studyDays);
   const used = new Set<string>();
   const mockOn = new Set(out.filter((i) => i.kind === 'mock' && i.status !== 'missed').map((i) => i.date));
-  const newly = out.filter((i, idx) => i.status === 'missed' && items[idx].status === 'todo' && i.kind !== 'review');
+  // takrorlash, lug'at va speaking ko'chirilmaydi (kunlik; ertaga o'zi yangisi bor)
+  const newly = out.filter((i, idx) => i.status === 'missed' && items[idx].status === 'todo' && i.kind !== 'review' && i.kind !== 'vocab' && i.kind !== 'speaking');
   for (const m of newly) {
     const day = days.find((d) => !used.has(d) && !(m.kind !== 'practice' && mockOn.has(d)));
     if (!day) continue;

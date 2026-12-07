@@ -3,7 +3,7 @@
  * vazifalar va Ustoz Nur izohi.
  */
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import { isoWeekday, tashkentToday, type DayRes, type PlanReason } from '@marra/shared';
 import { api } from '../api';
 import { useLoad } from '../hooks';
@@ -31,6 +31,8 @@ export function Day() {
   const d = useLoad(() => (goal ? api<DayRes>(`/day?goalId=${encodeURIComponent(goal.id)}&date=${encodeURIComponent(date)}`) : Promise.resolve(null)), [goal?.id, date]);
   const { open, toast } = useOpenItem();
   const [pick, setPick] = useState<number | null>(null);
+  if (!goal) return <Navigate to="/" replace />;
+  if (d.paywall) return <Navigate to={`/unlock/${goal.id}`} replace />;
   if (d.error) return <div className="screen"><ErrorBox error={d.error} retry={d.reload} /></div>;
   if (!d.data) return <div className="screen"><Spinner /></div>;
   const day = d.data;

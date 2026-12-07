@@ -10,7 +10,7 @@ import { useLoad } from '../hooks';
 import { fullDay, useOpenItem } from './Home';
 import './plan.css';
 
-const KIND: Record<string, string> = { diagnostic: 'Daraja testi', mock: "To'liq mock", practice: 'Mashq', review: 'Takrorlash' };
+const KIND: Record<string, string> = { diagnostic: 'Daraja testi', mock: "To'liq mock", practice: 'Mashq', review: 'Takrorlash', vocab: "Lug'at", speaking: 'Speaking' };
 const WEEKDAY_FULL = ['', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba', 'yakshanba'];
 // namuna hafta: har o'quv kuni uchun bloklar kengligi (%) — matn yo'q, faqat shakl
 const BARS = [[92, 64, 40], [78, 52], [86, 70, 34], [60, 88], [94, 46, 58], [72, 40], [84, 62, 30]];

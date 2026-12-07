@@ -2,6 +2,7 @@
  * Bosh sahifa — Pro (mockup 2-variant): ko'nikma ustunlari va sur'at, bugungi kun kartasi (halqa + bo'lim chiplari),
  * Ustoz Nur va Xatolarim plitkalari, keyingi bosqich. Tekin holat (daraja testi, to'lov) — Home.tsx da.
  */
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { tashkentToday, type PathRes, type Section, type SkillsRes, type TodayGoal } from '@marra/shared';
 import { api } from '../api';
@@ -25,7 +26,7 @@ function Ring({ pct }: { pct: number }) {
   );
 }
 
-export function HomePro({ tg, name, streak, reviewDue }: { tg: TodayGoal; name: string; streak: number | null; reviewDue: number }) {
+export function HomePro({ tg, name, streak, reviewDue, switcher }: { tg: TodayGoal; name: string; streak: number | null; reviewDue: number; switcher?: ReactNode }) {
   const g = tg.goal;
   const skills = useLoad(() => api<SkillsRes>(`/skills?goalId=${encodeURIComponent(g.id)}`), [g.id]);
   const path = useLoad(() => api<PathRes>(`/path?goalId=${encodeURIComponent(g.id)}`), [g.id]);
@@ -48,6 +49,7 @@ export function HomePro({ tg, name, streak, reviewDue }: { tg: TodayGoal; name: 
         </div>
         {streak !== null && streak > 0 && <span className="hm-chip">{streak} kun</span>}
       </div>
+      {switcher}
 
       <div className="hm-cols">
         <div className="hm-col">

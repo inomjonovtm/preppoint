@@ -1,23 +1,30 @@
 import { useCallback, useEffect, useState } from 'react';
+import { PaywallError } from './api';
 
 /** Ma'lumot yuklash: { data, error, loading, reload, setData }. */
 export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  /** Server 402 (Pro kerak) qaytardi — ekran to'lov oynasiga yo'naltirishi mumkin. */
+  const [paywall, setPaywall] = useState(false);
   const reload = useCallback(() => {
     setLoading(true);
     fn()
       .then((d) => {
         setData(d);
         setError(null);
+        setPaywall(false);
       })
-      .catch((e: Error) => setError(e.message))
+      .catch((e: Error) => {
+        setError(e.message);
+        setPaywall(e instanceof PaywallError);
+      })
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   useEffect(reload, [reload]);
-  return { data, error, loading, reload, setData };
+  return { data, error, loading, reload, setData, paywall };
 }
 
 /** CSS media so'rovi (masalan, keng ekran) — o'zgarganda qayta chiziladi. */

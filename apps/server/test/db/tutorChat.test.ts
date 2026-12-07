@@ -54,6 +54,13 @@ describe('Ustoz Nur chati', () => {
     expect(prompt).not.toContain(other.user.id);
   });
 
+  it("Pro'siz — chat yopiq (yumshoq paywall rejimida ham)", async () => {
+    await updateSettings({ 'ai.anthropicKey': 'sk-ant-test', 'paywall.hard': false });
+    const { user } = await makeUser();
+    expect((await chatState(user.id)).available).toBe(false);
+    await expect(sendChat(user.id, 'salom', fakeClient().client)).rejects.toMatchObject({ status: 402 });
+  });
+
   it("kunlik limit 30: 31-xabar 429", async () => {
     await updateSettings({ 'ai.anthropicKey': 'sk-ant-test', 'tutor.chatPerDay': 2 });
     const { user } = await student();

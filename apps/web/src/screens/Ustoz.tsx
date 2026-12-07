@@ -46,8 +46,8 @@ const TOOLS = [
 
 export function Ustoz() {
   const { exam } = useSession();
-  // SAT'da Writing (insho) yo'q; CEFR'da bitta fan — umumiy testlar ro'yxati
-  const tools = TOOLS.filter((t) => exam !== 'sat' || !t.to.includes('subject=writing')).map((t) => (exam === 'cefr' && t.to.includes('subject=writing') ? { ...t, to: '/tests' } : t));
+  // SAT'da Speaking va Writing (insho) yo'q; CEFR'da bitta fan — umumiy testlar ro'yxati
+  const tools = TOOLS.filter((t) => exam !== 'sat' || t.to === '/review').map((t) => (exam === 'cefr' && t.to.includes('subject=writing') ? { ...t, to: '/tests' } : t));
   const s = useLoad(() => api<ChatState>('/tutor/chat'), []);
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [left, setLeft] = useState(0);

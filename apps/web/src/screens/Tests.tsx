@@ -9,7 +9,7 @@ import { meHasExamPro, type AttemptView, type ExamCode, type StatsRes, type Subj
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
-import { EXAM_SHORT, ErrorBox, ListRow, Seg, Spinner, levelName, useApiErrorHandler, useBack, usePaywall } from '../components/ui';
+import { BackLink, EXAM_SHORT, ErrorBox, ListRow, Seg, Spinner, levelName, useApiErrorHandler, useBack, usePaywall } from '../components/ui';
 import { Sheet } from '../components/controls';
 import { CheckMark } from '../components/icons';
 import { reviewMinutes, useReviewSummary } from '../components/learn';
@@ -57,7 +57,8 @@ export function Tests() {
   const [sp, setSp] = useSearchParams();
   const topicKey = sp.get('topic');
   const tab: 'topics' | 'mock' = sp.get('tab') === 'mock' ? 'mock' : 'topics';
-  useBack(topicKey ? '/tests' : null);
+  // menyuda yo'q (Reja → Qo'shimcha mashq): ildizdan orqaga — Reja
+  useBack(topicKey ? '/tests' : '/plan');
   const { me, exam, setExam } = useSession();
   const paywall = usePaywall();
   const { handle, toast } = useApiErrorHandler();
@@ -66,7 +67,7 @@ export function Tests() {
   const subjects = useLoad(() => api<SubjectView[]>(`/subjects?exam=${exam}`), [exam]);
   // ?subject=writing — AI ustozdagi «Writing tekshiruv» shu fan bilan ochadi
   const [subject, setSubject] = useState<string | null>(sp.get('subject'));
-  useEffect(() => setSubject(exam === 'milliy' ? goalSubject ?? 'matematika' : null), [exam, goalSubject]);
+  useEffect(() => setSubject(exam === 'milliy' ? goalSubject ?? 'matematika' : sp.get('subject')), [exam, goalSubject]); // eslint-disable-line react-hooks/exhaustive-deps
   const [subjSheet, setSubjSheet] = useState(false);
   const q = `/tests?exam=${exam}${subject ? `&subject=${subject}` : ''}${exam === 'ielts' && variant ? `&variant=${variant}` : ''}`;
   const tests = useLoad(() => (exam === 'milliy' && !subject ? Promise.resolve(null) : api<TestCard[]>(q)), [q]);
@@ -228,6 +229,7 @@ export function Tests() {
 
   return (
     <div className="screen st s-narrow">
+      <BackLink to="/plan" />
       <div className="page-h">
         <h1 className="page-t">
           <small>{exam === 'milliy' && curSubject ? `Milliy · ${curSubject.title}` : EXAM_SHORT[exam]}</small>

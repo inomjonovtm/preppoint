@@ -2,7 +2,7 @@
  * Reja (mockup 2-variant): «Yo'l» — imtihongacha bo'lgan kunlar ilon izida, har kun plitkasi bajarilish foizi bilan
  * to'ladi; «Ko'nikmalar» — maqsad → ko'nikma shoxlari → mavzu tugunlari va reja o'zgarishlari.
  */
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { isoWeekday, tashkentToday, type PathDay, type PathRes, type SkillsRes } from '@marra/shared';
 import { api } from '../api';
 import { useLoad } from '../hooks';
@@ -135,7 +135,9 @@ export function Path() {
         </div>
       </div>
       {!goal && <p className="mut">Avval maqsad qo'shing.</p>}
-      {p.error && <ErrorBox error={p.error} retry={p.reload} />}
+      {/* shu imtihon Pro'si yo'q (boshqa imtihon Pro'si bor) — to'lov oynasi */}
+      {p.paywall && goal && <Navigate to={`/unlock/${goal.id}`} replace />}
+      {p.error && !p.paywall && <ErrorBox error={p.error} retry={p.reload} />}
       {goal && !p.data && !p.error && <Spinner />}
       {p.data && <Stages p={p.data} />}
       {p.data && view === 'path' && <Trail days={p.data.days} />}

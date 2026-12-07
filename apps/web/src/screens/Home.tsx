@@ -154,8 +154,24 @@ export function Home() {
     }
   };
 
+  // ikki va undan ko'p maqsad — imtihonlar orasida almashtirgich
+  const goals = s.data?.goals ?? [];
+  const switcher = goals.length > 1 ? (
+        <div className="s-switch" role="group" aria-label="Maqsad">
+          {goals.map((g) => {
+            const on = cur?.goal.id === g.goal.id;
+            return (
+              <button key={g.goal.id} type="button" aria-pressed={on} onClick={() => (haptic('select'), setExam(g.goal.examCode), setPick(g.goal.id))}>
+                <i className={g.goal.examCode} aria-hidden />
+                {goalLabel(g.goal)}
+              </button>
+            );
+          })}
+        </div>
+  ) : null;
+
   // Pro (shu imtihon reja ochiq) — yangi Bosh sahifa: ko'nikmalar, bugungi kun, Ustoz Nur
-  if (cur && !cur.locked) return <HomePro tg={cur} name={me.firstName ?? ''} streak={stats.data?.streak ?? null} reviewDue={reviewDue} />;
+  if (cur && !cur.locked) return <HomePro tg={cur} name={me.firstName ?? ''} streak={stats.data?.streak ?? null} reviewDue={reviewDue} switcher={switcher} />;
 
   // ── Asosiy karta: har holatda bitta asosiy harakat ──
   let card: ReactNode = null;
@@ -292,7 +308,6 @@ export function Home() {
     </div>
   ) : null;
 
-  const goals = s.data?.goals ?? [];
   return (
     <div className="screen st s-wide">
       <div className="page-h">
@@ -301,19 +316,7 @@ export function Home() {
           Salom, {me.firstName ?? "do'stim"}
         </h1>
       </div>
-      {goals.length > 1 && (
-        <div className="s-switch" role="group" aria-label="Maqsad">
-          {goals.map((g) => {
-            const on = cur?.goal.id === g.goal.id;
-            return (
-              <button key={g.goal.id} type="button" aria-pressed={on} onClick={() => (haptic('select'), setExam(g.goal.examCode), setPick(g.goal.id))}>
-                <i className={g.goal.examCode} aria-hidden />
-                {goalLabel(g.goal)}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {switcher}
       {s.error && <ErrorBox error={s.error} retry={s.reload} />}
       {!s.data && !s.error && <Spinner />}
       {s.data && (

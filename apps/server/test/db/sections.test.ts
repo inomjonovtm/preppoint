@@ -73,10 +73,43 @@ describe('bajarildi belgilash', () => {
   it("yakunlangan Speaking sessiyasi bahosi Speaking mavzulari o'zlashtirishiga kiradi", async () => {
     const { user } = await makeUser({ pro: true });
     const g = await goal(user.id, 'ielts');
-    await prisma.speakingSession.create({ data: { userId: user.id, examCode: 'ielts', status: 'done', result: { band: 6.5 } } });
+    // haqiqiy saqlanadigan shakl (buildResult): { exam, score, display, … }
+    await prisma.speakingSession.create({ data: { userId: user.id, examCode: 'ielts', status: 'done', result: { exam: 'ielts', score: 6.5, display: '6.5' } } });
     const { mastery, topics } = await goalMastery(g, today);
     const speakingTopics = topics.filter((t) => t.skill === 'speaking');
     expect(speakingTopics.length).toBeGreaterThan(0);
     for (const t of speakingTopics) expect(mastery[t.id].n).toBeGreaterThan(0);
+  });
+});
+
+describe("kechki oyna qayta tuzish ikki kecha ketma-ket", () => {
+  it("har kunda aynan bitta lug'at, mashqlar yo'qolmaydi; mock kunida lug'at 5 daqiqa", async () => {
+    await makeTest({ exam: 'ielts', subject: 'reading', kind: 'practice' });
+    const { user } = await makeUser({ pro: true });
+    const g = await goal(user.id, 'ielts');
+    await regeneratePlan(g.id, today);
+    const mockDay = addDaysStr(today, 3);
+    await prisma.planItem.deleteMany({ where: { goalId: g.id, date: mockDay } });
+    await prisma.planItem.create({ data: { goalId: g.id, date: mockDay, kind: 'mock', minutes: 120 } });
+    const { rebuildWindow } = await import('../../src/services/plans');
+    for (const d of [today, addDaysStr(today, 1)]) await rebuildWindow(await prisma.goal.findUniqueOrThrow({ where: { id: g.id } }), d);
+    const items = await prisma.planItem.findMany({ where: { goalId: g.id, date: { gte: addDaysStr(today, 1), lt: addDaysStr(today, 8) } } });
+    const dates = [...new Set(items.map((i) => i.date))];
+    for (const d of dates) expect(items.filter((i) => i.date === d && i.kind === 'vocab')).toHaveLength(1);
+    expect(items.filter((i) => i.kind === 'practice').length).toBeGreaterThan(3);
+    expect(items.find((i) => i.date === mockDay && i.kind === 'vocab')!.minutes).toBe(5);
+  });
+
+  it("AI Speaking yo'qolsa — kelgusi speaking elementlari olib tashlanadi", async () => {
+    await updateSettings({ 'ai.anthropicKey': 'sk-ant-test', 'ai.sttKey': 'sk-test' });
+    await makeTest({ exam: 'ielts', subject: 'reading', kind: 'practice' });
+    const { user } = await makeUser({ pro: true });
+    const g = await goal(user.id, 'ielts');
+    await regeneratePlan(g.id, today);
+    expect(await prisma.planItem.count({ where: { goalId: g.id, kind: 'speaking', date: { lt: addDaysStr(today, 7) } } })).toBeGreaterThan(0);
+    await updateSettings({ 'ai.enabled': false });
+    const { rebuildWindow } = await import('../../src/services/plans');
+    await rebuildWindow(await prisma.goal.findUniqueOrThrow({ where: { id: g.id } }), today);
+    expect(await prisma.planItem.count({ where: { goalId: g.id, kind: 'speaking', date: { gte: today, lt: addDaysStr(today, 7) } } })).toBe(0);
   });
 });

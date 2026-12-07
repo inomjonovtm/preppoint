@@ -12,7 +12,7 @@ import type { ExamCode, VocabCard, VocabDeckView, VocabGradeRes, VocabNextRes, V
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
-import { ErrorBox, ListRow, Spinner, useApiErrorHandler, useBack } from '../components/ui';
+import { BackLink, ErrorBox, ListRow, Spinner, useApiErrorHandler, useBack } from '../components/ui';
 import { IcCards } from '../components/icons';
 import { Fill, reducedMotion } from '../components/motion';
 import { useLoad, useMedia } from '../hooks';
@@ -66,7 +66,7 @@ function Ring({ value, goal }: { value: number; goal: number }) {
 // ── Lug'at: bugungi so'zlar va to'plamlar ──
 
 export function Vocab() {
-  useBack(null);
+  useBack('/plan');
   const nav = useNavigate();
   const { me, exam, setExam } = useSession();
   const decks = useLoad(() => api<VocabDeckView[]>('/vocab/decks'), []);
@@ -91,6 +91,7 @@ export function Vocab() {
 
   return (
     <div className="screen st s-wide">
+      <BackLink to="/plan" />
       <div className="page-h">
         <h1 className="page-t">
           <small>{examLabel(exam)}</small>

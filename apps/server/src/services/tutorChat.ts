@@ -11,6 +11,7 @@ import { log } from '../lib/log';
 import { anthropicClient, askJson, claudeCost, fenceText, type AiClient } from './ai/anthropic';
 import { goalMastery } from './goalMastery';
 import { settings } from './settings';
+import { hasAnyPro } from './subscription';
 
 export interface ChatMessageView {
   role: 'user' | 'assistant';
@@ -43,10 +44,16 @@ async function chatKey(): Promise<string | null> {
   return spent < settings.num('tutor.monthlyBudgetUsd') ? key : null;
 }
 
+/** Chat — Pro uchun (darvoza o'chirilgan yumshoq rejimda ham). */
+async function isPro(userId: string): Promise<boolean> {
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, premiumUntil: true, proUntil: true } });
+  return !!u && (await hasAnyPro(u));
+}
+
 export async function chatState(userId: string, today = tashkentToday()): Promise<{ messages: ChatMessageView[]; left: number; available: boolean }> {
   const rows = await prisma.tutorMessage.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 50 });
   const left = Math.max(0, settings.num('tutor.chatPerDay') - (await usedToday(userId, today)));
-  return { messages: rows.reverse().map((m) => ({ role: m.role as 'user' | 'assistant', text: m.text, at: m.createdAt.toISOString() })), left, available: !!(await chatKey()) };
+  return { messages: rows.reverse().map((m) => ({ role: m.role as 'user' | 'assistant', text: m.text, at: m.createdAt.toISOString() })), left, available: (await isPro(userId)) && !!(await chatKey()) };
 }
 
 /** Faqat shu foydalanuvchining ma'lumotlari: maqsad, bugungi topshiriqlar, zaif mavzular, so'nggi xatolar. */
@@ -74,6 +81,7 @@ async function chatContext(userId: string, today: string): Promise<string> {
 }
 
 export async function sendChat(userId: string, text: string, client?: AiClient, today = tashkentToday()): Promise<{ reply: string; left: number }> {
+  if (!(await isPro(userId))) throw new HttpError(402, 'pro_required', 'Pro kerak');
   const key = await chatKey();
   if (!key) throw new HttpError(503, 'ai_unavailable', 'Ustoz hozircha dam olmoqda');
   const limit = settings.num('tutor.chatPerDay');

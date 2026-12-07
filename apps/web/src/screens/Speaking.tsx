@@ -123,7 +123,7 @@ function MicCheck({ onProblem }: { onProblem: (p: Problem | null) => void }) {
 // ───────────────────────────── /speaking ─────────────────────────────
 
 export function SpeakingHome() {
-  useBack('/tests');
+  useBack('/ustoz');
   const nav = useNavigate();
   const loc = useLocation();
   const { me } = useSession();
