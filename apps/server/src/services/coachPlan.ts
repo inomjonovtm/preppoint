@@ -3,8 +3,9 @@
  * qayta tuzish, o'zgarishlar jurnali va `GoalDay` yozuvi. Kun ichida: mashq natijasiga qarab shu kunning keyingi
  * mashqini qiyinlashtirish / osonlashtirish.
  */
-import { EXAMS, addDaysStr, isoWeekday, missedStreak, nextLoadBoost, paceStatus, planChanges, planDonePct, tashkentClock, tashkentToday } from '@marra/shared';
-import { Prisma, type GoalDay } from '@prisma/client';
+import { EXAMS, addDaysStr, isoWeekday, missedStreak, nextLoadBoost, paceStatus, planChanges, planDonePct, tashkentClock, tashkentDayStartOf, tashkentToday, type PlanItemDraft } from '@marra/shared';
+import { Prisma, type Goal, type GoalDay } from '@prisma/client';
+import { coachText, type CoachFacts } from './coach';
 import { prisma } from '../db';
 import { log } from '../lib/log';
 import { onAttemptSubmitted } from './attempts';
@@ -24,6 +25,35 @@ function studyDaysBetween(from: string, until: string, studyDays: number[]): num
   let n = 0;
   for (let d = from; d < until; d = addDaysStr(d, 1)) if (studyDays.includes(isoWeekday(d))) n++;
   return n;
+}
+
+const WEEKDAY = ['', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
+
+/** Murabbiy uchun faktlar: kechagi eng ko'p savolli mavzu, bugungi eng zaif rejadagi mavzu, yaqin mock. */
+export async function coachFacts(goal: Goal, today: string, streak: number, todayDrafts: PlanItemDraft[]): Promise<CoachFacts> {
+  const yesterday = addDaysStr(today, -1);
+  const [user, attempts, mock] = await Promise.all([
+    prisma.user.findUnique({ where: { id: goal.userId }, select: { firstName: true } }),
+    prisma.attempt.findMany({ where: { userId: goal.userId, status: 'submitted', test: testScope(goal), submittedAt: { gte: tashkentDayStartOf(yesterday), lt: tashkentDayStartOf(today) } }, select: { result: true } }),
+    prisma.planItem.findFirst({ where: { goalId: goal.id, kind: 'mock', status: 'todo', date: { gte: today, lt: addDaysStr(today, 7) } }, orderBy: { date: 'asc' }, select: { date: true } }),
+  ]);
+  const agg = new Map<string, { correct: number; total: number }>();
+  for (const a of attempts)
+    for (const t of (a.result as { topics?: { topicId: string; correct: number; total: number }[] } | null)?.topics ?? []) {
+      const cur = agg.get(t.topicId) ?? { correct: 0, total: 0 };
+      agg.set(t.topicId, { correct: cur.correct + t.correct, total: cur.total + t.total });
+    }
+  const top = [...agg.entries()].sort((a, b) => b[1].total - a[1].total)[0];
+  const weak = todayDrafts.filter((d) => d.reason?.code === 'weak' && d.topicId && d.reason.pct !== undefined).sort((a, b) => a.reason!.pct! - b.reason!.pct!)[0];
+  const ids = [top?.[0], weak?.topicId].filter((x): x is string => !!x);
+  const titles = new Map((await prisma.topic.findMany({ where: { id: { in: ids } }, select: { id: true, title: true } })).map((t) => [t.id, t.title]));
+  return {
+    name: user?.firstName?.trim() || "do'stim",
+    streak,
+    ...(top && top[1].total > 0 && titles.has(top[0]) ? { yesterday: { topic: titles.get(top[0])!, correct: top[1].correct, total: top[1].total } } : {}),
+    ...(weak && titles.has(weak.topicId!) ? { focus: { topic: titles.get(weak.topicId!)!, pct: weak.reason!.pct! } } : {}),
+    ...(mock ? { nextMock: mock.date === today ? 'Bugun' : WEEKDAY[isoWeekday(mock.date)] } : {}),
+  };
 }
 
 /** Bitta maqsad: bugungi `GoalDay` (bor bo'lsa — o'sha). Pro'siz — null (proSince tozalanadi). */
@@ -58,7 +88,11 @@ export async function nightlyGoal(goalId: string, today = tashkentToday()): Prom
   const yesterday = addDaysStr(today, -1);
   const minutesDone = items.filter((i) => i.date === yesterday && i.status === 'done').reduce((s, i) => s + i.minutes, 0);
   const masteryJson = Object.fromEntries(Object.entries(mastery).map(([k, v]) => [k, { m: Math.round(v.m * 1000) / 1000, n: Math.round(v.n * 10) / 10 }]));
+  const facts = await coachFacts(goal, today, streak, after.filter((d) => d.date === today));
+  const coach = await coachText(facts, undefined, goal.userId);
   const data = {
+    coachText: coach.text,
+    coachSource: coach.source,
     mastery: masteryJson as Prisma.InputJsonValue,
     predicted,
     planDonePct: donePct,
