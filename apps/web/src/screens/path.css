@@ -180,3 +180,40 @@
 .pv-d.s-mock span { background: var(--milliy); }
 .pv-d.s-rest span, .pv-d.s-locked span { background: transparent; border: 1.5px dashed #c9c4b8; }
 .pv-note { margin: 0; text-align: center; font-size: 13px; color: var(--mut); }
+
+/* ── Reja A «Kunlar lentasi» (rj-) ── */
+.rj-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.rj-meta { font-size: 13px; font-weight: 700; color: var(--mut); }
+.rj-strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.rj-day { height: 74px; border-radius: 18px; background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.rj-day small { font-size: 12px; font-weight: 700; color: var(--mut); }
+.rj-day b { font: 800 19px var(--head); }
+.rj-day i { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.rj-day.s-done i { background: var(--ink); }
+.rj-day.s-partial i { background: var(--sat); }
+.rj-day.s-missed i, .rj-day.s-mock i { background: var(--milliy); }
+.rj-day.s-todo i, .rj-day.s-locked i { background: #d6d1c6; }
+.rj-day.s-rest b { color: #9a9a9a; }
+.rj-day.today { background: var(--ink); color: #fff; }
+.rj-day.today small { color: var(--ielts); }
+.rj-day.today i { background: var(--ielts); }
+
+.rj-today { display: flex; flex-direction: column; gap: 10px; }
+.rj-today-h { display: flex; justify-content: space-between; align-items: baseline; }
+.rj-today-h h2 { margin: 0; font: 800 22px var(--head); letter-spacing: -0.5px; }
+.rj-today-h span { font-size: 13px; font-weight: 700; color: var(--mut); }
+.rj-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rj-card { width: 100%; border: 0; text-align: left; font-family: var(--body); color: var(--ink); background: var(--card); border-radius: 20px; padding: 14px 16px; min-height: 64px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.rj-card:disabled { cursor: default; }
+.rj-n { width: 36px; height: 36px; flex: none; border-radius: 12px; background: var(--bg); display: grid; place-items: center; font: 800 15px var(--head); }
+.rj-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rj-t b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rj-t small { font-size: 12.5px; color: var(--mut); }
+.rj-card.done { opacity: 0.55; }
+.rj-card.done .rj-n { background: var(--ielts); }
+.rj-card.now { background: var(--sat); color: #fff; padding: 16px; }
+.rj-card.now .rj-n { background: rgba(255, 255, 255, 0.2); }
+.rj-card.now .rj-t b { font-size: 16px; }
+.rj-card.now .rj-t small { color: #dbe1ff; }
+.rj-play { width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--ielts); color: var(--ink); display: grid; place-items: center; }
+.rj-rest { margin: 0; color: var(--mut); font-size: 14.5px; }
