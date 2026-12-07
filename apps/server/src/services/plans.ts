@@ -222,6 +222,12 @@ function toView(i: PlanItem, title: string, lockFrom: string | null, section: Se
   };
 }
 
+/** Reja elementlari ko'rinishi (nom, bo'lim, sabab) — id bo'yicha. */
+export async function itemViews(items: PlanItem[], examCode: string): Promise<Map<string, PlanItemView>> {
+  const [title, sec] = await Promise.all([titlesFor(items), sectionsFor(items, examCode)]);
+  return new Map(items.map((i) => [i.id, toView(i, title(i), null, sec(i))]));
+}
+
 async function ownGoal(userId: string, goalId: string) {
   const goal = await prisma.goal.findFirst({ where: { id: goalId, userId, active: true } });
   if (!goal) throw notFound('Maqsad topilmadi');

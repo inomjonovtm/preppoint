@@ -1178,3 +1178,55 @@ export interface SpeakingHistoryRes {
   /** Davom etayotgan sessiya (bo'lsa). */
   activeId: string | null;
 }
+
+// ───────────────────────────── Yangi tuzilma: Reja yo'li, kun, ko'nikmalar ─────────────────────────────
+
+export type PathDayState = 'done' | 'partial' | 'missed' | 'today' | 'todo' | 'mock' | 'locked';
+export interface PathDay {
+  date: string;
+  state: PathDayState;
+  /** Bajarilgan daqiqa / kun daqiqasi, 0..100. */
+  pct: number;
+  minutes: number;
+  sections: Section[];
+}
+export interface PathRes {
+  examCode: ExamCode;
+  /** Bosqichlar: Asos, Kuchaytirish, Qiyin bosqich, Imtihon. */
+  stages: { name: string; from: string; to: string }[];
+  stage: string;
+  /** Butun reja: o'tgan kun / jami kun, 0..100. */
+  progressPct: number;
+  /** Rejaning nechanchi kuni (1 dan) va jami kun. */
+  dayNo: number;
+  totalDays: number;
+  /** O'tgan 7 kun + kelgusi 14 kun (o'qish kunlari). */
+  days: PathDay[];
+  /** Keyingi bosqich: eng yaqin mock yoki bosqich boshlanishi. */
+  next: { kind: 'mock' | 'stage'; date: string; label: string } | null;
+}
+export interface DayPart {
+  section: Section;
+  pct: number;
+  minutes: number;
+  items: PlanItemView[];
+}
+export interface DayRes {
+  date: string;
+  dayNo: number;
+  pct: number;
+  parts: DayPart[];
+  coach: string | null;
+}
+export interface SkillNode {
+  topicId: string;
+  title: string;
+  pct: number | null;
+  state: 'mastered' | 'today' | 'ahead';
+}
+export interface SkillsRes {
+  /** IELTS/CEFR: listening, reading, writing, speaking, vocab; SAT: math, rw, vocab. */
+  skills: { key: string; name: string; pct: number | null; nodes: SkillNode[] }[];
+  changes: ProgressRes['changes'];
+  week: ProgressRes['week'];
+}
