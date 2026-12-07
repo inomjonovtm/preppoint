@@ -3,16 +3,17 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import type { AppConfig, PayProvider } from '@marra/shared';
 import { getConfig } from '../api';
 import { Logo, LogoMark } from '../components/logo';
+import { Nur } from '../components/nur';
 import { TgIcon, WebLoginDialog, hasPendingLogin } from './WebLogin';
 import './landing.css';
 
 /**
- * PrepPoint ochiq sahifasi (brauzerda, kirmagan foydalanuvchi) — docs/mockups/simple-v3.html, 1-qism, kengaytirilgan:
- * hero (yuklanish ketma-ketligi, suzuvchi imtihon kartalari + parallaks, reja kartasi), imtihonlar lentasi,
- * «Qanday ishlaydi» (chiziq chiziladi), ilova namoyishi, mock 1:1, AI Speaking, xatolar daftari va lug'at,
- * raqamlar, narxlar (/api/config), savollar, yakuniy chaqiriq va footer.
- * Harakat: transform/opacity, IntersectionObserver bilan ko'rinishga kirganda; `prefers-reduced-motion` da
- * hammasi to'xtaydi (yakuniy holat ko'rsatiladi). Tashqi kutubxona yo'q.
+ * PrepPoint ochiq sahifasi (brauzerda, kirmagan foydalanuvchi). Mahsulot: bepul daraja testi → Pro → AI reja
+ * (imtihon sanasigacha yo'l, har kecha qayta tuziladi) → kunlik topshiriq (lug'at, listening, test, speaking) va
+ * Ustoz Nur. Bo'limlar: hero, imtihonlar lentasi, qanday ishlaydi, AI reja yo'li, AI ustoz, mock 1:1, AI Speaking,
+ * lug'at va xatolar, raqamlar, o'quv markazlari, narxlar (/api/config), savollar, yakuniy chaqiriq, footer.
+ * Uslub: krem / oq / qora + imtihon ranglari, tekis yuzalar va kapsula tugmalar (soya, gradient, 3D «lab» yo'q).
+ * Harakat: transform/opacity, IntersectionObserver bilan; `prefers-reduced-motion` da hammasi to'xtaydi.
  */
 
 type V = CSSProperties & Record<`--${string}`, string | number>;
@@ -135,6 +136,14 @@ function CountUp({ to, decimals = 0, dur = 1400, suffix = '' }: { to: number; de
 
 // ── sahifa ──
 
+const NAV: [string, string][] = [
+  ['qanday', 'Qanday ishlaydi'],
+  ['reja', 'AI reja'],
+  ['ustoz', 'AI ustoz'],
+  ['narxlar', 'Narxlar'],
+  ['savollar', 'Savollar'],
+];
+
 export function Landing() {
   const [cfg, setCfg] = useState<AppConfig | null>(null);
   const loc = useLocation();
@@ -153,7 +162,7 @@ export function Landing() {
   }, []);
   useEffect(() => {
     const prev = document.title;
-    document.title = "PrepPoint — SAT, IELTS va CEFR'ga reja bilan tayyorlan";
+    document.title = "PrepPoint — SAT, IELTS va CEFR'ga AI reja bilan tayyorlan";
     return () => {
       document.title = prev;
     };
@@ -168,6 +177,7 @@ export function Landing() {
 
   const bot = cfg?.botUsername || 'marrauzbot';
   const tgStart = cfg?.miniAppShortName ? `https://t.me/${bot}/${cfg.miniAppShortName}` : `https://t.me/${bot}`;
+  const support = cfg?.supportUsername ? `https://t.me/${cfg.supportUsername.replace(/^@/, '')}` : `https://t.me/${bot}`;
   const openLogin = useCallback(() => {
     setClicked(true);
     setLogin(true);
@@ -196,11 +206,9 @@ export function Landing() {
             <Logo size={32} />
           </a>
           <nav aria-label="Sahifa bo'limlari">
-            <a href="#qanday" onClick={go('qanday')}>Qanday ishlaydi</a>
-            <a href="#imtihonlar" onClick={go('imtihonlar')}>Imtihonlar</a>
-            <a href="#imkoniyatlar" onClick={go('imkoniyatlar')}>Imkoniyatlar</a>
-            <a href="#narxlar" onClick={go('narxlar')}>Narxlar</a>
-            <a href="#savollar" onClick={go('savollar')}>Savollar</a>
+            {NAV.map(([id, label]) => (
+              <a key={id} href={`#${id}`} onClick={go(id)}>{label}</a>
+            ))}
           </nav>
           <button type="button" className="lp-btn ghost lp-btn-sm" onClick={openLogin}>Kirish</button>
         </div>
@@ -210,11 +218,13 @@ export function Landing() {
         <Hero tgStart={tgStart} onLogin={openLogin} reduced={reduced} />
         <ExamStrip />
         <Steps />
-        <Demo reduced={reduced} />
+        <PlanPath reduced={reduced} />
+        <Tutor reduced={reduced} />
         <Mocks reduced={reduced} />
         <Speaking reduced={reduced} />
         <Memory reduced={reduced} />
         <Numbers />
+        <Centers href={support} />
         <Pricing cfg={cfg} onLogin={openLogin} />
         <Faq cfg={cfg} bot={bot} />
         <FinalCta tgStart={tgStart} onLogin={openLogin} />
@@ -224,14 +234,30 @@ export function Landing() {
         <div className="lp-wrap lp-foot-in">
           <div className="lp-foot-brand">
             <Logo size={28} />
-            <p>SAT, IELTS va CEFR Multilevel'ga aniq reja bilan tayyorgarlik.</p>
+            <p>SAT, IELTS va CEFR Multilevel'ga AI reja bilan tayyorgarlik — brauzerda va Telegram'da.</p>
           </div>
-          <nav aria-label="Huquqiy hujjatlar va aloqa">
+          <nav aria-label="Mahsulot">
+            <b>Mahsulot</b>
+            <a href="#reja" onClick={go('reja')}>AI reja</a>
+            <a href="#ustoz" onClick={go('ustoz')}>AI ustoz</a>
+            <a href="#imtihonlar" onClick={go('imtihonlar')}>Mock testlar</a>
+            <a href="#narxlar" onClick={go('narxlar')}>Narxlar</a>
+          </nav>
+          <nav aria-label="Aloqa">
+            <b>Aloqa</b>
+            <a href={`https://t.me/${bot}`} target="_blank" rel="noopener noreferrer">Telegram bot</a>
+            <a href={support} target="_blank" rel="noopener noreferrer">Qo'llab-quvvatlash</a>
+            <a href="#markazlar" onClick={go('markazlar')}>O'quv markazlari</a>
+          </nav>
+          <nav aria-label="Huquqiy hujjatlar">
+            <b>Hujjatlar</b>
             <a href="/legal/offer">Ommaviy oferta</a>
             <a href="/legal/privacy">Maxfiylik siyosati</a>
-            <a href={`https://t.me/${bot}`} target="_blank" rel="noopener noreferrer">Telegram bot</a>
           </nav>
+        </div>
+        <div className="lp-wrap lp-foot-bot">
           <small>© {new Date().getFullYear()} PrepPoint</small>
+          <small>SAT — College Board, IELTS — British Council, IDP va Cambridge savdo belgilari. PrepPoint ular bilan bog'liq emas; ilovadagi savollar mashq uchun tayyorlangan.</small>
         </div>
       </footer>
 
@@ -242,12 +268,20 @@ export function Landing() {
 
 // ── Hero ──
 
-const HEAD = ['Imtihonga', 'aniq', 'reja', 'bilan', 'tayyorlan.'];
+const HEAD = ['Imtihonga', 'AI', 'reja', 'bilan', 'tayyorlan.'];
 const Check = () => (
   <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
     <path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+
+/** Kunlik topshiriq bo'limlari: [bo'lim klassi, nomi, hajmi]. */
+const TODAY: [string, string, string][] = [
+  ['vocab', "Lug'at", "20 so'z"],
+  ['listening', 'Listening', '1 qism'],
+  ['test', 'Test · Algebra', '10 savol'],
+  ['speaking', 'Speaking', 'Part 2'],
+];
 
 function Hero({ tgStart, onLogin, reduced }: { tgStart: string; onLogin: () => void; reduced: boolean }) {
   const stack = useRef<HTMLDivElement>(null);
@@ -285,10 +319,9 @@ function Hero({ tgStart, onLogin, reduced }: { tgStart: string; onLogin: () => v
     };
   }, [reduced]);
 
-  // reja kartasi: vazifalar navbat bilan belgilanadi, so'ng qaytadan
-  const p = useLoop(visible, 6400, reduced);
-  const done = reduced ? 1 : p < 0.18 ? 0 : p < 0.4 ? 1 : p < 0.62 ? 2 : 3;
-  const rows = ['Algebra · 10 savol', 'Reading · 1 matn', 'Takrorlash · 6 xato'];
+  // kunlik topshiriq kartasi: bo'limlar navbat bilan bajariladi, so'ng qaytadan
+  const p = useLoop(visible, 7600, reduced);
+  const done = reduced ? 2 : p < 0.14 ? 0 : p < 0.32 ? 1 : p < 0.5 ? 2 : p < 0.68 ? 3 : 4;
 
   return (
     <section className="lp-hero lp-wrap" ref={hero} aria-labelledby="lp-h1">
@@ -296,40 +329,41 @@ function Hero({ tgStart, onLogin, reduced }: { tgStart: string; onLogin: () => v
         <span className="lp-tag ld" style={{ '--d': '0.05s' } as V}>SAT · IELTS · CEFR Multilevel</span>
         <h1 id="lp-h1" className="lp-h1">
           {HEAD.map((w, i) => (
-            <span key={w} className={`lp-wm${w === 'aniq' || w === 'reja' ? ' lp-mark' : ''}`} style={{ '--d': `${0.12 + i * 0.07}s` } as V}>
+            <span key={w} className={`lp-wm${w === 'AI' || w === 'reja' ? ' lp-mark' : ''}`} style={{ '--d': `${0.12 + i * 0.07}s` } as V}>
               <span className="lp-w">{w}</span>
             </span>
           ))}
         </h1>
         <p className="lp-lead ld" style={{ '--d': '0.5s' } as V}>
-          Darajangizni bepul aniqlaymiz, imtihon sanangizgacha kunlik reja tuzamiz va har kuni nima qilishni aytamiz.
+          Bepul daraja testidan so'ng AI imtihon sanangizgacha yo'l tuzadi, har kecha natijangizga qarab yangilaydi va har kuni aniq topshiriq beradi.
         </p>
         <div className="lp-cta ld" style={{ '--d': '0.6s' } as V}>
           <a className="lp-btn ink" href={tgStart} target="_blank" rel="noopener noreferrer"><TgIcon />Telegram'da boshlash</a>
           <button type="button" className="lp-btn ghost" onClick={onLogin}>Brauzerda kirish</button>
         </div>
-        <div className="lp-small ld" style={{ '--d': '0.7s' } as V}>Daraja testi bepul · 2 200+ savol · AI Speaking imtihonchi</div>
+        <div className="lp-small ld" style={{ '--d': '0.7s' } as V}>Daraja testi bepul · reja har kecha yangilanadi · Ustoz Nur savollarga javob beradi</div>
       </div>
 
       <div className="lp-stack" ref={stack} aria-hidden="true">
         <ExCard cls="s" k={1.2} d={0.35} t="SAT" sub="400–1600" />
         <ExCard cls="i" k={0.7} d={0.45} t="IELTS" sub="Band 0–9" />
-        <ExCard cls="m" k={1} d={0.55} t="AI Speaking" sub="Band 6.5" />
+        <ExCard cls="m" k={1} d={0.55} t="AI ustoz" sub="Ustoz Nur" />
         <ExCard cls="c" k={0.5} d={0.65} t="CEFR" sub="B1 · B2 · C1" />
         <div className="lp-px lp-plan-px" style={{ '--k': 1.6 } as V}>
           <div className="lp-plan ld-pop" style={{ '--d': '0.85s' } as V}>
             <div className="lp-plan-h">
-              <b>Bugungi reja</b>
-              <span>45 daq</span>
+              <b>Bugungi topshiriq</b>
+              <span>23-kun</span>
             </div>
-            {rows.map((r, i) => (
-              <div key={r} className={`lp-pc${i < done ? ' done' : ''}`}>
+            {TODAY.map(([k, t, m], i) => (
+              <div key={t} className={`lp-pc${i < done ? ' done' : ''}`}>
                 <i className="lp-dot"><Check /></i>
-                <span>{r}</span>
+                <span>{t}</span>
+                <em className={`lp-sx ${k}`}>{m}</em>
               </div>
             ))}
-            <div className="lp-plan-bar"><i style={{ transform: `scaleX(${done / 3})` }} /></div>
-            <small>{done} / 3 bajarildi</small>
+            <div className="lp-plan-bar"><i style={{ transform: `scaleX(${done / TODAY.length})` }} /></div>
+            <small>{done === TODAY.length ? 'Bugungi topshiriq bajarildi' : `${done} / ${TODAY.length} bo'lim bajarildi`}</small>
           </div>
         </div>
       </div>
@@ -356,6 +390,7 @@ const STRIP: [string, string][] = [
   ['SAT', 'sat'],
   ['IELTS', 'ielts'],
   ['CEFR Multilevel', 'cefr'],
+  ['AI reja', 'milliy'],
 ];
 
 function ExamStrip() {
@@ -390,13 +425,13 @@ function SecHead({ id, kicker, title, children, light }: { id: string; kicker: s
 
 function Steps() {
   const steps = [
-    ["Yo'nalishni tanlang", 'SAT, IELTS yoki CEFR — maqsad ball va imtihon sanasi.'],
-    ['Bepul daraja testi', '25–30 daqiqada qaysi mavzular kuchli, qaysilari zaif ekanini bilib olamiz.'],
-    ['Har kuni bitta reja', 'Oson boshlab, imtihonga qadar asta-sekin qiyinlashadi. Siz faqat «Boshlash»ni bosasiz.'],
+    ['Bepul daraja testi', "25–30 daqiqa. Qaysi mavzu kuchli, qaysi biri eng ko'p ball beradi — bilib olamiz."],
+    ["AI imtihongacha yo'l tuzadi", "Asos → Kuchaytirish → Qiyin bosqich → Imtihon. Har kecha natijangizga qarab qayta tuziladi."],
+    ['Har kuni aniq topshiriq', "Lug'at, listening, test va speaking — kuniga 20–60 daqiqa. Qoldirsangiz, bot eslatadi."],
   ];
   return (
     <section id="qanday" className="lp-sec lp-wrap" aria-labelledby="lp-steps-t">
-      <SecHead id="lp-steps-t" kicker="Qanday ishlaydi" title="Uch qadam — va reja tayyor" />
+      <SecHead id="lp-steps-t" kicker="Qanday ishlaydi" title="Uch qadam — va yo'l tayyor" />
       <div className="lp-steps lp-rv" data-rv="line">
         {steps.map(([h, p], i) => (
           <article key={h} className="lp-step" style={{ '--i': i } as V}>
@@ -410,67 +445,145 @@ function Steps() {
   );
 }
 
-// ── Ilova namoyishi (telefon) ──
+// ── AI reja: yo'l (telefon) ──
 
-function Demo({ reduced }: { reduced: boolean }) {
+const STAGES: [string, number][] = [
+  ['Asos', 1],
+  ['Kuchaytirish', 0.45],
+  ['Qiyin bosqich', 0],
+  ['Imtihon', 0],
+];
+
+function PlanPath({ reduced }: { reduced: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const on = useInView(ref, 0.3);
-  const p = useLoop(on, 7000, reduced);
-  const done = reduced ? 1 : p < 0.15 ? 0 : p < 0.38 ? 1 : p < 0.6 ? 2 : 3;
-  const tasks: [string, string][] = [
-    ["Lug'at · 20 so'z", '5 daqiqa'],
-    ['Algebra · 10 savol', '15 daqiqa'],
-    ['Takrorlash · 6 xato', '8 daqiqa'],
-  ];
+  const p = useLoop(on, 8000, reduced);
+  // bugungi kun to'ladi → «yangilandi» chiplari chiqadi → qaytadan
+  const fill = reduced ? 0.6 : Math.min(1, p / 0.62);
+  const today = Math.round(fill * 100);
   return (
-    <section className="lp-sec lp-wrap lp-demo" aria-labelledby="lp-demo-t">
+    <section id="reja" className="lp-sec lp-wrap lp-demo" aria-labelledby="lp-plan-t">
       <div className="lp-demo-copy">
-        <SecHead id="lp-demo-t" kicker="Har kuni" title="Ochasiz — bugun nima qilish kerakligi tayyor">
-          Bugungi reja imtihon sanangiz, darajangiz va xatolaringizdan tuziladi. Bitta katta «Boshlash» tugmasi — qolganini ilova o'zi hal qiladi.
+        <SecHead id="lp-plan-t" kicker="AI reja" title="Imtihongacha yo'l — har kecha qayta hisoblanadi">
+          Har bir javobingizdan AI mavzular bo'yicha darajangizni biladi. Kechasi keyingi kunlarni qayta tuzadi: zaif mavzuga ko'proq mashq, kuchliga takrorlash, imtihonga yaqin — mock testlar.
         </SecHead>
+        <ol className="lp-stages lp-rv" data-rv="up" aria-label="Reja bosqichlari">
+          {STAGES.map(([s, v], i) => (
+            <li key={s} style={{ '--i': i, '--w': v } as V}>
+              <i><b /></i>
+              <span>{s}</span>
+            </li>
+          ))}
+        </ol>
         <ul className="lp-ticks lp-rv" data-rv="left">
-          <li>Reja imtihon sanasigacha kunma-kun</li>
-          <li>Qiyinlik darajangizga qarab asta-sekin oshadi</li>
-          <li>Telefon va kompyuterda — brauzerda ham, Telegram'da ham</li>
+          <li>Har vazifada sababi yozilgan: «Zaif mavzu: 54%»</li>
+          <li>Mashqni yaxshi bajarsangiz — keyingisi darhol qiyinlashadi</li>
+          <li>Qoldirilgan mashqlar keyingi kunlarga taqsimlanadi</li>
         </ul>
       </div>
       <div className="lp-phone-wrap lp-rv" data-rv="zoom" ref={ref}>
-        <div className="lp-phone" role="img" aria-label="Ilova namunasi: Bugun ekrani">
+        <div className="lp-phone" role="img" aria-label="Ilova namunasi: Reja yo'li">
           <div className="lp-ph-top">
             <span>
-              <small>Shanba, 6-dekabr</small>
-              <b>Salom, Umid</b>
+              <small>38 kun qoldi</small>
+              <b>Rejam</b>
             </span>
-            <em className="lp-streak">{done === 3 ? 6 : 5} kun ketma-ket</em>
+            <em className="lp-ph-seg"><i className="on">Yo'l</i><i>Ko'nikmalar</i></em>
           </div>
-          <div className="lp-ph-next">
-            <small>Bugungi reja · 3 vazifa · 28 daq</small>
-            <b>Algebra: chiziqli tenglamalar</b>
-            <span>10 savol · o'rta daraja</span>
-            <i className="lp-ph-btn">Boshlash</i>
+          <div className="lp-ph-stage">
+            <span><b>23-kun · Kuchaytirish</b><b className="lime">36%</b></span>
+            <i><u /></i>
           </div>
-          <div className="lp-ph-list">
-            {tasks.map(([t, m], i) => (
-              <div key={t} className={`lp-ph-row${i < done ? ' done' : ''}`}>
-                <i className="lp-dot"><Check /></i>
-                <span><b>{t}</b><small>{i < done ? 'bajarildi' : m}</small></span>
-              </div>
-            ))}
+          <div className="lp-trail">
+            <svg viewBox="0 0 252 300" aria-hidden="true">
+              <path d="M126 34 C126 70, 190 68, 190 110 C190 150, 126 146, 126 186 C126 226, 62 222, 62 262" />
+            </svg>
+            <span className="lp-node done" style={{ left: 94, top: 0 }}><small>Dush</small><b>100%</b></span>
+            <span className="lp-node today" style={{ left: 158, top: 76 }}>
+              <u style={{ transform: `scaleY(${fill.toFixed(3)})` }} />
+              <small>Bugun</small>
+              <b>{today}%</b>
+            </span>
+            <span className="lp-node" style={{ left: 94, top: 152 }}><small>Chor</small><b>0%</b></span>
+            <span className="lp-node mock" style={{ left: 30, top: 228 }}><small>Shanba</small><b>Mock</b></span>
           </div>
-          <div className="lp-ph-mini">
-            <div className="lp-ring-box">
-              <svg viewBox="0 0 44 44" width="40" height="40" className="lp-ring" aria-hidden="true">
-                <circle cx="22" cy="22" r="18" />
-                <circle cx="22" cy="22" r="18" className="lp-fill" style={{ strokeDashoffset: (113.1 * (1 - (0.34 + done * 0.2))).toFixed(1) }} />
-              </svg>
-              <span><b>{1180 + done * 20}</b><small>maqsad 1450</small></span>
-            </div>
-            <div><b>38</b><small>kun qoldi</small></div>
-          </div>
-          <div className="lp-ph-tab"><i className="on">Bugun</i><i>Testlar</i><i>Lug'at</i><i>Profil</i></div>
+          <div className="lp-ph-tab"><i>Bosh sahifa</i><i className="on">Reja</i><i>AI ustoz</i><i>Profil</i></div>
         </div>
-        <div className={`lp-chip lp-chip-a${done >= 1 ? ' on' : ''}`} aria-hidden="true">+20 so'z o'rganildi</div>
-        <div className={`lp-chip lp-chip-b${done >= 3 ? ' on' : ''}`} aria-hidden="true">Bugungi reja bajarildi</div>
+        <div className={`lp-chip lp-chip-a${fill >= 1 ? ' on' : ''}`} aria-hidden="true">Reja yangilandi</div>
+        <div className={`lp-chip lp-chip-b${fill >= 1 ? ' on' : ''}`} aria-hidden="true">Algebra: +1 mashq</div>
+      </div>
+    </section>
+  );
+}
+
+// ── AI ustoz: Ustoz Nur chati ──
+
+const CHAT: { who: 'me' | 'nur'; text: string; at: number }[] = [
+  { who: 'me', text: "«Not Given» bilan «False» farqi nima?", at: 0 },
+  { who: 'nur', text: "False — matn aksini aytadi. Not Given — matnda bu haqda umuman ma'lumot yo'q. Kechagi 7-savolingizda «only» so'zi hal qilgan edi.", at: 0 },
+  { who: 'me', text: "Shunga o'xshash 3 ta savol bering", at: 0.16 },
+  { who: 'nur', text: "Mana, bugungi Reading matningizdan 3 ta savol. Birinchisi: «The survey covered only urban schools» — True, False yoki Not Given?", at: 0.46 },
+];
+// birinchi ikki xabar doim ko'rinadi (quti bo'sh turmaydi); keyingilari navbat bilan, Nur oldidan «yozmoqda»
+const TYPING: [number, number][] = [[0.26, 0.46]];
+const TOOLS: [string, string, string][] = [
+  ['ink', 'Speaking imtihonchi', "Ovozli Part 1–3, 4 mezon bo'yicha ball"],
+  ['lime', 'Writing tekshiruvi', 'Band, xatolar va yaxshilangan variant'],
+  ['coral', 'Xatolarim', 'Har bir xatoni AI tushuntiradi'],
+  ['blue', 'Chat', "Qoida, strategiya, so'z ma'nosi"],
+];
+
+function Tutor({ reduced }: { reduced: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const on = useInView(ref, 0.35);
+  const p = useLoop(on, 13000, reduced);
+  const shown = reduced ? CHAT.length : CHAT.filter((m) => p >= m.at).length;
+  const typing = !reduced && TYPING.some(([a, b]) => p >= a && p < b);
+  return (
+    <section id="ustoz" className="lp-sec lp-wrap lp-demo lp-tutor" aria-labelledby="lp-tutor-t">
+      <div className="lp-chat lp-rv" data-rv="left" ref={ref} aria-hidden="true">
+        <div className="lp-chat-h">
+          <Nur size={44} />
+          <span>
+            <b>Ustoz Nur</b>
+            <small>rejangiz va xatolaringizni biladi</small>
+          </span>
+        </div>
+        <div className="lp-chat-body">
+          {CHAT.slice(0, shown).map((m) => (
+            <p key={m.text} className={`lp-msg ${m.who}`}>{m.text}</p>
+          ))}
+          {typing && (
+            <p className="lp-msg nur lp-typing">
+              <i />
+              <i />
+              <i />
+            </p>
+          )}
+        </div>
+        <div className="lp-chat-sug">
+          <i>Bugungi rejamni tushuntir</i>
+          <i>Zaif mavzuim qaysi?</i>
+        </div>
+        <div className="lp-chat-in">
+          <span>Savolingizni yozing…</span>
+          <i>
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="#111" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </i>
+        </div>
+      </div>
+      <div className="lp-demo-copy">
+        <SecHead id="lp-tutor-t" kicker="AI ustoz" title="Ustoz Nur rejangizni va xatolaringizni biladi">
+          Istalgan savolni bering — qoidani sodda tushuntiradi, kechagi xatongizni misol qiladi va shu zahoti mashq beradi. Javoblar rejangiz, zaif mavzularingiz va oxirgi xatolaringizga qarab.
+        </SecHead>
+        <div className="lp-tools">
+          {TOOLS.map(([c, t, s], i) => (
+            <div key={t} className={`lp-tool ${c} lp-rv`} data-rv="up" style={{ '--i': i } as V}>
+              <b>{t}</b>
+              <span>{s}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -504,7 +617,7 @@ function Mocks({ reduced }: { reduced: boolean }) {
       <div className="lp-dark">
         <div className="lp-dark-copy">
           <SecHead id="lp-mock-t" kicker="Mock testlar" title="Haqiqiy imtihon formati — 1:1" light>
-            Rasmiy tuzilma, vaqt va ball shkalasi: SAT modullari, IELTS'ning 4 ko'nikmasi va CEFR Multilevel bo'limlari.
+            Rasmiy tuzilma, vaqt va ball shkalasi: SAT modullari, IELTS'ning 4 ko'nikmasi va CEFR Multilevel bo'limlari. Reja imtihonga yaqin mocklarni o'zi qo'yadi.
           </SecHead>
           <div className="lp-exgrid">
             <div className="lp-exi sat lp-rv" data-rv="up" style={{ '--i': 0 } as V}><b>SAT</b><span>4 modul · 98 savol · 400–1600</span></div>
@@ -562,7 +675,7 @@ function Speaking({ reduced }: { reduced: boolean }) {
       <div className="lp-lime">
         <div className="lp-lime-copy">
           <SecHead id="lp-ai-t" kicker="AI Speaking" title="Imtihonchi ovoz bilan so'raydi, mezonlar bo'yicha baholaydi">
-            IELTS va CEFR Multilevel Speaking: savollar ovozli, javobingiz yoziladi va rasmiy mezonlar bo'yicha taxminiy ball hamda izoh beriladi.
+            IELTS va CEFR Multilevel Speaking: savollar ovozli, javobingiz yoziladi va rasmiy mezonlar bo'yicha taxminiy ball hamda izoh beriladi. Speaking kunlari rejaga o'zi qo'shiladi.
           </SecHead>
           <ul className="lp-ticks dark lp-rv" data-rv="left">
             <li>Part 1, 2, 3 — haqiqiy imtihon tartibida</li>
@@ -617,11 +730,11 @@ function Memory({ reduced }: { reduced: boolean }) {
   const [word, pos, tr, ex] = WORDS[w];
   return (
     <section className="lp-sec lp-wrap" aria-labelledby="lp-mem-t">
-      <SecHead id="lp-mem-t" kicker="Eslab qolish" title="Xatolar qaytadi, so'zlar yodda qoladi" />
+      <SecHead id="lp-mem-t" kicker="Rejaning ichida" title="Xatolar qaytadi, so'zlar yodda qoladi" />
       <div className="lp-mem" ref={ref}>
         <article className="lp-mcard lp-rv" data-rv="left">
           <h3>Xatolar daftari</h3>
-          <p>Xato qilgan savolingiz 1, 3, 7, 14 va 30 kundan keyin qayta so'raladi — to'liq o'zlashtirmaguningizcha.</p>
+          <p>Xato qilgan savolingiz 1, 3, 7, 14 va 30 kundan keyin kunlik topshiriqqa qaytadi — to'liq o'zlashtirmaguningizcha.</p>
           <ul className="lp-mist">
             <li className="lp-lp-rv" data-rv="up" style={{ '--i': 1 } as V}><span className="lp-pill sat">Algebra</span><b>3x − 7 = 11 bo'lsa, x = ?</b><small>ertaga</small></li>
             <li className="lp-lp-rv" data-rv="up" style={{ '--i': 2 } as V}><span className="lp-pill ielts">Reading</span><b>True / False / Not given</b><small>3 kundan keyin</small></li>
@@ -636,7 +749,7 @@ function Memory({ reduced }: { reduced: boolean }) {
         </article>
         <article className="lp-mcard coral lp-rv" data-rv="right">
           <h3>Lug'at</h3>
-          <p>1 890 so'z: kuniga 20 tadan, kartochka va o'yin kabi mashqlar. Qiyin so'zlar tez-tez qaytadi.</p>
+          <p>Kuniga 20 so'z — har kungi topshiriqning birinchi bo'limi. Kartochka va o'yin kabi mashqlar, qiyin so'zlar tez-tez qaytadi.</p>
           <div className="lp-flip-box" aria-hidden="true">
             <div className={`lp-flip${flipped ? ' lp-flipped' : ''}`}>
               <div className="lp-face front">
@@ -673,6 +786,53 @@ function Numbers() {
   );
 }
 
+// ── O'quv markazlari ──
+
+const CTR_ROWS: [string, string, number, number][] = [
+  ['Aziza K.', '11-A', 3, 35],
+  ['Jasur T.', '10-B', 2, 48],
+  ['Malika R.', '11-A', 0, 52],
+];
+
+function Centers({ href }: { href: string }) {
+  return (
+    <section id="markazlar" className="lp-sec lp-wrap" aria-labelledby="lp-ctr-t">
+      <div className="lp-ctr">
+        <div>
+          <SecHead id="lp-ctr-t" kicker="O'quv markazlari" title="Markaz har bir o'quvchining rejasini ko'radi">
+            O'quvchilar ilovada markazingizga qo'shiladi. Panelda kim reja bo'yicha ketayotgani, kim orqada qolgani va kim 3+ kun dars qilmagani ko'rinadi.
+          </SecHead>
+          <ul className="lp-ticks lp-rv" data-rv="left">
+            <li>Har kuni 07:00 da Telegram'da qisqa hisobot</li>
+            <li>Bir bosishda eslatma — bot orqali o'quvchiga</li>
+            <li>Pro'ni o'quvchilarga markaz nomidan berish</li>
+          </ul>
+          <a className="lp-btn ink lp-ctr-btn" href={href} target="_blank" rel="noopener noreferrer">Hamkor bo'lish</a>
+        </div>
+        <div className="lp-panel lp-rv" data-rv="right" aria-hidden="true">
+          <div className="lp-panel-h">
+            <b>Orqada qolganlar</b>
+            <span>har kecha yangilanadi</span>
+          </div>
+          <div className="lp-panel-kpi">
+            <span><b>48</b>faol</span>
+            <span><b>42</b>rejada</span>
+            <span className="warn"><b>6</b>orqada</span>
+          </div>
+          {CTR_ROWS.map(([n, g, miss, pct]) => (
+            <div key={n} className="lp-panel-r">
+              <span><b>{n}</b><small>{g}</small></span>
+              <em className={miss >= 3 ? 'bad' : ''}>{miss ? `${miss} kun dars yo'q` : 'sur\'at past'}</em>
+              <b className="lp-panel-pct">{pct}%</b>
+              <i>Eslatma</i>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // ── Narxlar ──
 
 function Pricing({ cfg, onLogin }: { cfg: AppConfig | null; onLogin: () => void }) {
@@ -680,26 +840,23 @@ function Pricing({ cfg, onLogin }: { cfg: AppConfig | null; onLogin: () => void 
   const m = cfg?.plansUzs?.pro.monthly ?? 0;
   const y = cfg?.plansUzs?.pro.yearly ?? 0;
   const saving = m && y ? Math.max(0, Math.round((1 - y / ((m * 365) / 30)) * 100)) : 0;
-  const free = cfg?.free;
-  const freeList = [
-    'Bepul daraja testi',
-    free ? `Kuniga ${free.practicePerDay} ta mashq testi` : 'Kunlik mashq testlari',
-    ...(free && free.mocksPerMonth > 0 ? [`Oyiga ${free.mocksPerMonth} ta to'liq mock`] : []),
-    "Lug'at kartochkalari",
-    'Xatolar daftari',
-  ];
+  const methods = (cfg?.payMethods ?? []).filter((p) => p !== 'stars').map((p) => PROVIDER[p]);
   return (
     <section id="narxlar" className="lp-sec lp-wrap" aria-labelledby="lp-price-t">
-      <SecHead id="lp-price-t" kicker="Narxlar" title="Bepul boshlang, tayyor bo'lganda — Pro">
-        Narxlar so'mda, to'lov ommaviy oferta asosida.
+      <SecHead id="lp-price-t" kicker="Narxlar" title="Daraja testi bepul — yo'l Pro bilan">
+        Narx bitta imtihon uchun, so'mda. Qo'shimcha imtihonga chegirma bor.
       </SecHead>
       <div className="lp-price">
         <article className="lp-plan-c lp-rv" data-rv="left">
-          <b className="lp-plan-n">Bepul</b>
+          <b className="lp-plan-n">Daraja testi</b>
           <div className="lp-p">0 so'm</div>
-          <small className="lp-p-sub">muddatsiz</small>
-          <ul>{freeList.map((f) => <li key={f}>{f}</li>)}</ul>
-          <button type="button" className="lp-btn ghost2" onClick={onLogin}>Bepul boshlash</button>
+          <small className="lp-p-sub">ro'yxatdan o'tib, darhol</small>
+          <ul>
+            <li>SAT, IELTS yoki CEFR — 25–30 daqiqa</li>
+            <li>Kuchli va zaif tomonlaringiz xulosasi</li>
+            <li>Birinchi haftada nima qilishingiz</li>
+          </ul>
+          <button type="button" className="lp-btn ghost2" onClick={onLogin}>Daraja testini boshlash</button>
         </article>
         <article className="lp-plan-c pro lp-rv" data-rv="right">
           <div className="lp-plan-top">
@@ -715,14 +872,18 @@ function Pricing({ cfg, onLogin }: { cfg: AppConfig | null; onLogin: () => void 
           </div>
           <small className="lp-p-sub">{yearly ? (saving > 0 ? `oylikka nisbatan ${saving}% tejaysiz` : '365 kun') : '30 kun'}</small>
           <ul>
-            <li>Imtihon sanasigacha shaxsiy reja</li>
-            <li>Cheksiz mock testlar va har javobga izoh</li>
-            <li>AI Speaking va Writing bahosi</li>
-            <li>Mavzular bo'yicha to'liq statistika</li>
+            <li>AI reja: imtihon sanasigacha, har kecha yangilanadi</li>
+            <li>Kunlik topshiriq: lug'at, listening, test, speaking</li>
+            <li>Ustoz Nur chati, AI Speaking va Writing bahosi</li>
+            <li>Mock testlar 1:1 va har javobga izoh</li>
+            <li>Bot eslatmalari va o'quv markaziga hisobot</li>
           </ul>
           <button type="button" className="lp-btn lime" onClick={onLogin}>Pro bilan boshlash</button>
         </article>
       </div>
+      <p className="lp-price-note">
+        To'lov: {methods.length ? methods.join(', ') : "mahalliy to'lov tizimlari"}{cfg?.payMethods?.includes('stars') ? ' va Telegram Stars' : ''}. Obuna yoqilmasa yoki texnik xato bo'lsa, 14 kun ichida pul qaytariladi — <a href="/legal/offer">ommaviy oferta</a>.
+      </p>
     </section>
   );
 }
@@ -733,14 +894,15 @@ function Faq({ cfg, bot }: { cfg: AppConfig | null; bot: string }) {
   const [open, setOpen] = useState<number | null>(0);
   const methods = (cfg?.payMethods ?? []).filter((p) => p !== 'stars').map((p) => PROVIDER[p]);
   const stars = cfg?.payMethods?.includes('stars');
-  const free = cfg?.free;
   const items: [string, string][] = [
-    ['PrepPoint bepulmi?', `Ha, boshlash bepul: daraja testi, ${free ? `kuniga ${free.practicePerDay} ta mashq testi` : 'kunlik mashq testlari'}, lug'at va xatolar daftari. Pro imtihon sanasigacha to'liq reja, cheksiz mock testlar, izohlar va AI bahosini ochadi.`],
+    ['Bepul nima bor?', "Daraja testi va uning xulosasi: qaysi mavzular kuchli, qaysilari zaif va birinchi haftada nima qilasiz. AI reja, kunlik topshiriqlar, mock testlar va Ustoz Nur — Pro bilan ochiladi."],
+    ['AI reja qanday tuziladi?', "Har bir javobingizdan mavzular bo'yicha darajangiz hisoblanadi. Har kecha AI keyingi kunlarni qayta tuzadi: zaif mavzuga ko'proq mashq, kuchliga takrorlash, imtihonga yaqin — mock testlar. Har vazifada nega berilgani yozilgan."],
+    ["Kunni o'tkazib yuborsam nima bo'ladi?", "Bajarilmagan mashqlar keyingi kunlarga taqsimlanadi va reja qayta hisoblanadi. Bot eslatma yuboradi; o'quv markaziga a'zo bo'lsangiz, markaz ham ko'radi."],
+    ['Ustoz Nur nima qila oladi?', "Qoida va strategiyani tushuntiradi, xatolaringizni tahlil qiladi va mashq beradi — rejangiz va zaif mavzularingizni bilgan holda. Speaking'da imtihonchi savolni ovoz bilan beradi, javobingiz IELTS yoki CEFR mezonlari bo'yicha baholanadi. AI bahosi taxminiy va rasmiy natija o'rnini bosmaydi."],
     ['Saytga qanday kiraman? Parol kerakmi?', `Parol yo'q. «Kirish»ni bosing — Telegram'da @${bot} ochiladi, qurilmangizni tekshirib «Tasdiqlash»ni bosasiz va sayt o'zi kiradi. Kompyuterda QR kodni telefon bilan skanerlash ham mumkin. Xuddi shu hisob Telegram ichida ham ishlaydi.`],
-    ["Qanday to'lash mumkin?", `${methods.length ? `${methods.join(', ')} orqali so'mda` : "Mahalliy to'lov tizimlari orqali so'mda"}${stars ? ', Telegram ichida esa Telegram Stars bilan ham' : ''}. To'lovdan so'ng Pro bir necha soniyada yoqiladi, chek ilovada saqlanadi.`],
+    ["Qanday to'lash mumkin? Pul qaytariladimi?", `${methods.length ? `${methods.join(', ')} orqali so'mda` : "Mahalliy to'lov tizimlari orqali so'mda"}${stars ? ', Telegram ichida esa Telegram Stars bilan ham' : ''}. Pro bir necha soniyada yoqiladi. Obuna yoqilmasa yoki texnik xato bo'lsa, 14 kun ichida botdagi /paysupport orqali pul qaytariladi.`],
     ['Imtihon sanasini qayerdan bilaman?', "Yo'nalishni tanlaganingizda rasmiy imtihon sanalari taqvimda belgilangan bo'ladi. Sanani tanlaysiz — reja aynan shu kungacha tuziladi."],
-    ['AI Speaking qanday ishlaydi?', "Imtihonchi savolni ovoz bilan beradi, siz mikrofonga javob berasiz. Javobingiz matnga o'giriladi va IELTS yoki CEFR mezonlari bo'yicha taxminiy ball, xatolar va yaxshilash bo'yicha maslahat bilan baholanadi."],
-    ["O'quv markazlari uchun ham bormi?", "Ha. O'quvchilar ilovada o'z o'quv markaziga qo'shiladi, markaz esa ularning natijalari va tayyorgarligini kuzatib boradi. Hamkorlik uchun botdagi «Bog'lanish» orqali yozing."],
+    ["O'quv markazlari uchun ham bormi?", "Ha. O'quvchilar ilovada markazga qo'shiladi; markaz panelida har birining rejasi, orqada qolganlar va 3+ kun dars qilmaganlar ko'rinadi, har kuni ertalab Telegram'da hisobot keladi. Hamkorlik uchun «Hamkor bo'lish» orqali yozing."],
   ];
   return (
     <section id="savollar" className="lp-sec lp-wrap lp-faq-sec" aria-labelledby="lp-faq-t">
@@ -782,7 +944,7 @@ function FinalCta({ tgStart, onLogin }: { tgStart: string; onLogin: () => void }
         </div>
         <LogoMark size={56} light />
         <h2 id="lp-final-t">Bugun boshlang — daraja testi bepul.</h2>
-        <p>25–30 daqiqada darajangizni bilib olasiz va ertangi kun uchun reja tayyor bo'ladi.</p>
+        <p>25–30 daqiqada darajangizni bilib olasiz, AI esa imtihoningizgacha yo'l tuzadi.</p>
         <div className="lp-cta">
           <a className="lp-btn lime" href={tgStart} target="_blank" rel="noopener noreferrer"><TgIcon />Telegram'da boshlash</a>
           <button type="button" className="lp-btn ghost" onClick={onLogin}>Brauzerda kirish</button>

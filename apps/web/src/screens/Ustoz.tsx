@@ -10,6 +10,7 @@ import { haptic } from '../telegram';
 import { useSession } from '../session';
 import { ErrorBox, Spinner, useApiErrorHandler } from '../components/ui';
 import './ustoz.css';
+import { Nur } from '../components/nur';
 
 interface ChatMsg {
   role: 'user' | 'assistant';
@@ -24,19 +25,7 @@ interface ChatState {
 
 const SUGGEST = ['Bugungi rejamni tushuntir', 'Zaif joyim qayer?', '3 ta mashq ber'];
 
-export function Nur({ size = 64 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 92 92" aria-hidden className="us-nur">
-      <circle cx="46" cy="50" r="38" fill="var(--ielts-d)" />
-      <rect x="18" y="26" width="56" height="44" rx="18" fill="#111" />
-      <circle cx="36" cy="47" r="6" fill="var(--ielts)" />
-      <circle cx="56" cy="47" r="6" fill="var(--ielts)" />
-      <path d="M38 60q8 6 16 0" stroke="var(--ielts)" strokeWidth="4" fill="none" strokeLinecap="round" />
-      <rect x="42" y="12" width="8" height="16" rx="4" fill="#111" />
-      <circle cx="46" cy="10" r="6" fill="var(--milliy)" />
-    </svg>
-  );
-}
+export { Nur };
 
 const TOOLS = [
   { to: '/speaking', title: 'Speaking imtihon', sub: "Part 1–3, ball 4 mezon bo'yicha", cls: 'ink', d: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3' },

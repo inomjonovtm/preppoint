@@ -10,7 +10,7 @@ import { useLoad } from '../hooks';
 import { haptic } from '../telegram';
 import { fmtDayStr } from '../components/ui';
 import { SECTION_LABEL } from '../components/sections';
-import { Nur } from './Ustoz';
+import { Nur } from '../components/nur';
 import './home.css';
 
 const PACE: Record<'ahead' | 'on_track' | 'behind', string> = { ahead: 'Oldinda', on_track: 'Rejada', behind: 'Orqada' };
