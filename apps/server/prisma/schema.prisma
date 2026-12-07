@@ -59,6 +59,7 @@ model User {
   reports          QuestionReport[]
   vocabProgress    VocabProgress[]
   examPasses       ExamPass[]
+  tutorMessages    TutorMessage[]
 
   @@index([lastSeenAt])
   @@index([createdAt])
@@ -858,4 +859,19 @@ model CenterProGrant {
   @@index([centerId, endsAt])
   @@index([userId, endsAt])
   @@map("center_pro_grants")
+}
+
+/// AI ustoz (Ustoz Nur) bilan chat xabarlari
+model TutorMessage {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  /// user | assistant
+  role      String
+  text      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("tutor_messages")
 }

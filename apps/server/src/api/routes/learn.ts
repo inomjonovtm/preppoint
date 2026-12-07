@@ -1,3 +1,4 @@
+import { chatState, sendChat } from '../../services/tutorChat';
 import { markVocabDone } from '../../services/planDone';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -53,6 +54,14 @@ export async function learnRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // ───────── Taklif ─────────
+  /** AI ustoz (Ustoz Nur) chati: tarix, bugungi qolgan xabar va mavjudligi; yangi xabar. */
+  app.get('/tutor/chat', async (req) => chatState(req.userId));
+  app.post('/tutor/chat', async (req) => {
+    if (!(await hit(req.userId, 'tutor'))) throw rateLimited();
+    const { text } = z.object({ text: z.string().trim().min(1).max(1000) }).parse(req.body ?? {});
+    return sendChat(req.userId, text);
+  });
+
   app.get('/referral', async (req): Promise<ReferralRes> => referralInfo(req.userId));
 
   // ───────── Savol shikoyati ─────────
