@@ -9,7 +9,7 @@ import { config } from '../config';
  * To'lov va qaytarish shartlari Davra'dagi bilan bir xil (Payme kassasi shu shartlar bilan ro'yxatdan o'tgan).
  * .env: LEGAL_OPERATOR (YaTT/MChJ nomi, STIR), LEGAL_CONTACT (telefon, e-pochta yoki @username).
  */
-const UPDATED = '2026-12-05';
+const UPDATED = '2026-12-07';
 const PAY_NAMES: Record<string, string> = { click: 'Click', payme: 'Payme', uzum: 'Uzum Bank', stars: 'Telegram Stars' };
 const sum = (n: number) => `${n.toLocaleString('ru-RU').replace(/ /g, ' ')} so'm`;
 
@@ -24,6 +24,13 @@ function payList(): string[] {
   return list.length ? list : [PAY_NAMES.stars];
 }
 
+/** Bepul qism: qattiq paywall'da — faqat daraja testi; yumshoq rejimda — eski tekin reja. */
+function freeTier(): string {
+  return settings.bool('paywall.hard')
+    ? "Bepul: daraja testi va uning qisqa xulosasi (kuchli va zaif tomonlar, birinchi hafta hajmi); qolgan bo'limlar Pro obuna bilan ochiladi."
+    : "Tekin rejada daraja testi, rejaning birinchi kunlari va oyiga belgilangan miqdordagi mock test mavjud.";
+}
+
 function offer(): string {
   const operator = config.LEGAL_OPERATOR ? `Ijrochi: ${config.LEGAL_OPERATOR}.\n` : '';
   const local = enabledProviders().filter((p) => p !== 'stars');
@@ -34,9 +41,9 @@ function offer(): string {
     : "So'mdagi to'lov — bir martalik, avtomatik uzaytirilmaydi.";
   return `${operator}Oxirgi tahrir: ${UPDATED}.
 
-1. Xizmat. PrepPoint — SAT, IELTS va Milliy sertifikat imtihonlariga tayyorlanish uchun Telegram Mini App: daraja testi, imtihon sanasigacha kunlik reja, mock testlar, natijalar tahlili. Tekin rejada daraja testi, rejaning birinchi kunlari va oyiga belgilangan miqdordagi mock test mavjud.
+1. Xizmat. PrepPoint — SAT, IELTS va CEFR Multilevel imtihonlariga tayyorlanish xizmati (veb-sayt va Telegram Mini App): daraja testi, sun'iy intellekt tuzadigan va har kecha yangilanadigan imtihon sanasigacha reja, kunlik topshiriqlar, mock testlar, AI ustoz va natijalar tahlili. ${freeTier()}
 
-2. Pro obuna. Bir oy (30 kun): ${m}. Bir yil (365 kun): ${y}. ${renew} To'lov usullari: ${payList().join(', ')}. Amaldagi narxlar doim ilovadagi «Pro» sahifasida ko'rsatiladi. Pro: imtihon sanasigacha to'liq reja, cheksiz mock testlar, javoblarga izohlar, IELTS Writing va Speaking uchun AI bahosi, to'liq statistika.
+2. Pro obuna. Bir oy (30 kun): ${m}. Bir yil (365 kun): ${y}. ${renew} To'lov usullari: ${payList().join(', ')}. Amaldagi narxlar doim ilovadagi «Pro» sahifasida ko'rsatiladi. Pro tanlangan imtihon uchun yoqiladi va quyidagilarni ochadi: AI reja va kunlik topshiriqlar (lug'at, listening, test, speaking), mock testlar va javoblarga izohlar, AI ustoz, IELTS va CEFR Writing hamda Speaking uchun AI bahosi, to'liq statistika. Qo'shimcha imtihonga chegirma qo'llanishi mumkin.
 
 3. Qaytarish. Obuna yoqilmagan yoki texnik xato bo'lgan bo'lsa, 14 kun ichida botda /paysupport ga yozing — pul siz to'lagan usulda qaytariladi (Stars — Telegram orqali, so'm — to'lov tizimi orqali). Obunadan foydalanilgandan keyin qaytarish alohida ko'rib chiqiladi. Qaytarilganda obuna muddati qisqartiriladi.
 
