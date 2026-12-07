@@ -50,3 +50,7 @@
   .hm-head .xs-chip { padding-right: 10px; }
   .hm-head .xs-chip-t small { display: none; }
 }
+/* keng ekranda chap menyuda bor — sarlavhalarda takrorlanmaydi */
+@media (min-width: 1024px) {
+  .hm-head .xs-chip, .page-h .xs-chip, .pa-exam { display: none; }
+}

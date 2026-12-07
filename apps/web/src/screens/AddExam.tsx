@@ -4,7 +4,7 @@
  * O'z bahosi, eng qiyin mavzular va oldingi ball so'ralmaydi — darajani daraja testi aniqlaydi (baseline: unknown).
  * Kunlik vaqt, kunlar va eslatma joriy rejadan olinadi (profilda o'zgartiriladi). 402 direction_pro → /pro?exam=.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { addDaysStr, diffDays, isoWeekday, tashkentToday, type CreateGoalsReq, type CreateGoalsRes, type ExamDateView } from '@marra/shared';
 import { api, ApiError } from '../api';
@@ -59,8 +59,17 @@ function AddExamForm({ exam, current, refresh, setExam }: { exam: Exam; current:
   const [busy, setBusy] = useState(false);
   const schedule = useMemo(() => scheduleFrom(me.goals, current as Exam), [me.goals, current]);
 
+  // forma shu imtihon rangida; chiqishda — sessiyadagi joriy imtihon rangi (qo'shilgan bo'lsa — yangisi)
+  const currentRef = useRef(current);
+  currentRef.current = current;
   useEffect(() => {
-    document.documentElement.dataset.exam = exam;
+    const root = document.documentElement;
+    root.dataset.exam = exam;
+    return () => {
+      root.dataset.exam = currentRef.current;
+    };
+  }, [exam]);
+  useEffect(() => {
     api<ExamDateView[]>(`/exam-dates?exam=${exam}`)
       .then(setDates)
       .catch(() => setDates([]));
