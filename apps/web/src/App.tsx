@@ -7,6 +7,7 @@ import { Landing } from './screens/Landing';
 import { ExamPage, type ExamSlug } from './screens/ExamPage';
 import { Legal } from './screens/Legal';
 import { Onboarding } from './screens/onboarding/Onboarding';
+import { AddExam } from './screens/AddExam';
 import { Home } from './screens/Home';
 import { Plan } from './screens/Plan';
 import { Tests } from './screens/Tests';
@@ -73,6 +74,7 @@ function Authed() {
           <Route path="/speaking" element={<SpeakingHome />} />
         </Route>
         <Route path="/onboarding/*" element={<Onboarding />} />
+        <Route path="/add-exam/:exam" element={<AddExam />} />
         <Route path="/unlock/:goalId" element={<Unlock />} />
         <Route path="/play/:attemptId" element={<Player />} />
         <Route path="/speaking/:id" element={<SpeakingSession />} />

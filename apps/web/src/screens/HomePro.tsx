@@ -2,7 +2,6 @@
  * Bosh sahifa — Pro (mockup 2-variant): ko'nikma ustunlari va sur'at, bugungi kun kartasi (halqa + bo'lim chiplari),
  * Ustoz Nur va Xatolarim plitkalari, keyingi bosqich. Tekin holat (daraja testi, to'lov) — Home.tsx da.
  */
-import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { tashkentToday, type PathRes, type Section, type SkillsRes, type TodayGoal } from '@marra/shared';
 import { api } from '../api';
@@ -11,6 +10,7 @@ import { haptic } from '../telegram';
 import { fmtDayStr } from '../components/ui';
 import { SECTION_LABEL } from '../components/sections';
 import { Nur } from '../components/nur';
+import { ExamChip } from '../components/examSwitch';
 import './home.css';
 
 const PACE: Record<'ahead' | 'on_track' | 'behind', string> = { ahead: 'Oldinda', on_track: 'Rejada', behind: 'Orqada' };
@@ -26,7 +26,7 @@ function Ring({ pct }: { pct: number }) {
   );
 }
 
-export function HomePro({ tg, name, streak, reviewDue, switcher }: { tg: TodayGoal; name: string; streak: number | null; reviewDue: number; switcher?: ReactNode }) {
+export function HomePro({ tg, name, streak, reviewDue }: { tg: TodayGoal; name: string; streak: number | null; reviewDue: number }) {
   const g = tg.goal;
   const skills = useLoad(() => api<SkillsRes>(`/skills?goalId=${encodeURIComponent(g.id)}`), [g.id]);
   const path = useLoad(() => api<PathRes>(`/path?goalId=${encodeURIComponent(g.id)}`), [g.id]);
@@ -45,11 +45,10 @@ export function HomePro({ tg, name, streak, reviewDue, switcher }: { tg: TodayGo
         <span className="hm-ava" aria-hidden>{(name || 'P').charAt(0).toUpperCase()}</span>
         <div className="hm-hi">
           <b>Salom, {name || "do'stim"}!</b>
-          <small>{g.subjectTitle} · {g.daysLeft} kun qoldi</small>
+          <small>{g.daysLeft} kun qoldi{streak !== null && streak > 0 ? ` · ${streak} kun ketma-ket` : ''}</small>
         </div>
-        {streak !== null && streak > 0 && <span className="hm-chip">{streak} kun</span>}
+        <ExamChip />
       </div>
-      {switcher}
 
       <div className="hm-cols">
         <div className="hm-col">

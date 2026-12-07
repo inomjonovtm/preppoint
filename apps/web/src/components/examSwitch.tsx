@@ -8,28 +8,17 @@
  */
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { cefrLevel, cefrLevelLabel, meHasExamPro, type ExamCode, type GoalSummary, type Me } from '@marra/shared';
+import { cefrLevel, cefrLevelLabel, type ExamCode, type GoalSummary } from '@marra/shared';
+import { examRows, type ExamRow } from './examRows';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
 import { Sheet } from './controls';
 import { EXAM_SHORT, fmtDayStr, usePaywall } from './ui';
+import './examSwitch.css';
 
-export const SWITCH_EXAMS: ExamCode[] = ['sat', 'ielts', 'cefr'];
 const EXAM_FULL: Record<ExamCode, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy sertifikat', cefr: 'CEFR Multilevel' };
 
 const goalTarget = (g: GoalSummary) => (g.examCode === 'ielts' ? g.target.toFixed(1) : g.examCode === 'cefr' ? cefrLevelLabel(cefrLevel(g.target)) : String(g.target));
-
-type Row = { exam: ExamCode; goal: GoalSummary | null; state: 'goal' | 'add' | 'pro' };
-
-/** Har imtihon uchun holat (komponentdan tashqarida ham sinash oson). */
-export function examRows(me: Me): Row[] {
-  return SWITCH_EXAMS.map((exam) => {
-    const goal = me.goals.find((g) => g.examCode === exam) ?? null;
-    if (goal) return { exam, goal, state: 'goal' };
-    // birinchi maqsad — tekin (daraja testi); keyingi imtihon — shu imtihon Pro'si bilan (server ham 402 qaytaradi)
-    return { exam, goal: null, state: !me.goals.length || meHasExamPro(me, exam) ? 'add' : 'pro' };
-  });
-}
 
 /** Imtihonni tanlash mantiqi — tugma, chap menyu va Profil uchun bitta. */
 export function useExamPick() {
@@ -37,7 +26,7 @@ export function useExamPick() {
   const nav = useNavigate();
   const loc = useLocation();
   const paywall = usePaywall();
-  return (r: Row) => {
+  return (r: ExamRow) => {
     haptic('select');
     if (r.goal) {
       setExam(r.exam);

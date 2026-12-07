@@ -1,0 +1,52 @@
+/* Imtihon almashtirgich (xs-): «IELTS ▾» tugmasi va «Imtihonlarim» oynasi.
+   PrepPoint uslubi: tekis yuzalar, kapsula tugmalar; soya, gradient va 3D «lab» yo'q. */
+.xs-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--ink); }
+.sat > .xs-dot, .xs-row.sat .xs-dot { background: var(--sat); }
+.ielts > .xs-dot, .xs-row.ielts .xs-dot { background: var(--ielts-d); }
+.cefr > .xs-dot, .xs-row.cefr .xs-dot { background: var(--ink); }
+
+/* tugma */
+.xs-chip { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px 6px 12px; border: 0; border-radius: 999px; background: var(--card); color: var(--ink); cursor: pointer; text-align: left; flex: none; max-width: 100%; transition: background-color 0.2s; }
+.xs-chip:hover { background: #ebe6da; }
+.xs-chip:focus-visible { outline: 3px solid var(--sat); outline-offset: 2px; }
+.xs-chip-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
+.xs-chip-t small { font: 700 11px var(--body); color: var(--mut); letter-spacing: 0.2px; }
+.xs-chip-t b { font: 800 16px var(--head); letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xs-caret { flex: none; color: var(--mut); }
+/* qora chap menyu varianti */
+.xs-chip.dark { width: 100%; background: rgba(255, 255, 255, 0.08); color: #fff; margin: 0 0 14px; }
+.xs-chip.dark:hover { background: rgba(255, 255, 255, 0.14); }
+.xs-chip.dark .xs-chip-t small, .xs-chip.dark .xs-caret { color: rgba(255, 255, 255, 0.6); }
+.xs-chip.dark.cefr > .xs-dot { background: #fff; }
+.xs-chip.dark:focus-visible { outline-color: var(--ielts); }
+
+/* oyna */
+.xs-sub { margin: 6px 0 16px; font-size: 14px; line-height: 1.5; color: var(--mut); }
+.xs-list { display: flex; flex-direction: column; gap: 8px; }
+.xs-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 12px 14px 12px 16px; border: 0; border-radius: 20px; background: var(--bg); color: var(--ink); text-align: left; cursor: pointer; outline: 2px solid transparent; outline-offset: -2px; transition: outline-color 0.2s, background-color 0.2s; }
+.xs-row:hover { background: #ebe6da; }
+.xs-row.on { outline-color: var(--ink); background: var(--card); }
+.xs-row:focus-visible { outline-color: var(--sat); }
+.xs-row .xs-dot { width: 14px; height: 14px; }
+.xs-txt { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.xs-txt b { font: 800 18px var(--head); letter-spacing: -0.3px; }
+.xs-txt small { font-size: 13px; color: var(--mut); line-height: 1.35; }
+.xs-act { flex: none; font: 700 13px var(--body); padding: 8px 12px; border-radius: 999px; white-space: nowrap; background: var(--card); color: var(--ink); }
+.xs-row.on .xs-act, .xs-act.cur { background: var(--ielts); color: #111; }
+.xs-act.add { background: var(--ink); color: #fff; }
+.xs-act.pro { background: transparent; outline: 1.5px solid var(--line); color: var(--mut); }
+
+@media (hover: none) {
+  .xs-chip:hover { background: var(--card); }
+  .xs-row:hover { background: var(--bg); }
+  .xs-row.on:hover { background: var(--card); }
+}
+
+/* sahifa sarlavhalarida joylashuv */
+.hm-head .xs-chip { margin-left: auto; }
+.page-h .xs-chip { align-self: flex-end; }
+.pa-exam { display: flex; margin-top: -4px; }
+@media (max-width: 380px) {
+  .hm-head .xs-chip { padding-right: 10px; }
+  .hm-head .xs-chip-t small { display: none; }
+}

@@ -4,15 +4,13 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Logo } from './logo';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { meHasAnyPro, meHasExamPro, type ExamCode } from '@marra/shared';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { meHasAnyPro } from '@marra/shared';
 import { useSession } from '../session';
 import { canFullscreen, enterFullscreen, exitFullscreen, haptic, isFullscreen } from '../telegram';
-import { EXAM_SHORT, fmtDayStr, usePaywall } from './ui';
+import { EXAM_SHORT, fmtDayStr } from './ui';
+import { ExamChip } from './examSwitch';
 import { IcHome, IcUser } from './icons';
-
-const EXAMS: ExamCode[] = ['sat', 'ielts', 'cefr'];
-const EXAM_LONG: Record<ExamCode, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy sertifikat', cefr: 'CEFR Multilevel' };
 
 /** Tanlangan imtihonning (birinchi) maqsadi — «Reja» shunga olib boradi. */
 export function useActiveGoal() {
@@ -20,26 +18,8 @@ export function useActiveGoal() {
   return me.goals.find((g) => g.examCode === exam) ?? null;
 }
 
-/** Imtihonni almashtirish: maqsad bo'lmasa — yangi maqsad (onboarding). */
-export function useSwitchExam() {
-  const { me, setExam } = useSession();
-  const nav = useNavigate();
-  const loc = useLocation();
-  const paywall = usePaywall();
-  return (e: ExamCode) => {
-    haptic('select');
-    const g = me.goals.find((x) => x.examCode === e);
-    // yangi yo'nalish — faqat Pro
-    // yangi yo'nalish — shu imtihon uchun Pro (umumiy Pro yoki imtihon Pro'si)
-    if (!g) return me.goals.length && !meHasExamPro(me, e) ? paywall('direction_pro', e) : nav('/onboarding');
-    setExam(e);
-    if (loc.pathname.startsWith('/plan/')) nav(`/plan/${g.id}`, { replace: true });
-  };
-}
-
 function Sidebar() {
-  const { me, exam } = useSession();
-  const sw = useSwitchExam();
+  const { me } = useSession();
   const loc = useLocation();
   const item = (to: string, label: string, icon: ReactNode, on: boolean) => (
     <Link to={to} className={`sb-link${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined} onClick={() => haptic('select')}>
@@ -53,6 +33,8 @@ function Sidebar() {
   return (
     <aside className="sidebar" aria-label="Asosiy menyu">
       <Link to="/" className="sb-logo" aria-label="PrepPoint — bosh sahifa"><Logo size={30} light /></Link>
+      {/* joriy imtihon — menyu tepasida, bosilganda «Imtihonlarim» */}
+      {me.goals.length > 0 && <ExamChip dark />}
       <nav className="sb-nav">
         {item('/', 'Bosh sahifa', <IcHome />, p === '/')}
         {anyPro && item('/plan', 'Reja', <IcRoute />, ['/plan', '/day', '/tests', '/result', '/vocab', '/review'].some((x) => p.startsWith(x)))}
@@ -60,19 +42,6 @@ function Sidebar() {
         {item('/profile', 'Profil', <IcUser />, p.startsWith('/profile') || p.startsWith('/stats') || p.startsWith('/support'))}
       </nav>
       <div className="grow" />
-      <div className="sb-cap" aria-hidden>Imtihon</div>
-      <div className="sb-exams" role="group" aria-label="Imtihon">
-        {EXAMS.map((e) => {
-          const has = me.goals.some((g) => g.examCode === e);
-          return (
-            <button key={e} type="button" className={`sb-exam ${e}${exam === e && has ? ' on' : ''}`} aria-pressed={exam === e && has} aria-label={has ? EXAM_LONG[e] : `${EXAM_LONG[e]} — maqsad qo'shish`} onClick={() => sw(e)}>
-              <i aria-hidden />
-              {EXAM_SHORT[e]}
-              {!has && <span className="sb-plus" aria-hidden>+</span>}
-            </button>
-          );
-        })}
-      </div>
       <FullscreenToggle />
       <Link to="/pro" className={`sb-pro${anyPro ? ' on' : ''}`}>
         <b>{anyPro ? 'PrepPoint Pro' : 'PrepPoint Pro olish'}</b>

@@ -15,6 +15,7 @@ import { useLoad } from '../hooks';
 import { reviewMinutes, useReviewSummary } from '../components/learn';
 import './coach.css';
 import { HomePro } from './HomePro';
+import { ExamChip } from '../components/examSwitch';
 
 /** Vazifa sababi (AI reja) — qisqa yorliq. */
 function reasonLabel(r: PlanReason): string | null {
@@ -97,17 +98,16 @@ function DoneIcon() {
 export function Home() {
   useBack(null);
   const nav = useNavigate();
-  const { me, exam, setExam } = useSession();
+  const { me, exam } = useSession();
   const s = useLoad(() => api<TodayRes>('/today'), []);
   const { open, toast, busy } = useOpenItem();
   const err = useApiErrorHandler();
   const review = useReviewSummary();
   const today = tashkentToday();
-  const [pick, setPick] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
 
   const examGoals = (s.data?.goals ?? []).filter((g) => g.goal.examCode === exam);
-  const cur: TodayGoal | null = examGoals.find((g) => g.goal.id === pick) ?? examGoals[0] ?? null;
+  const cur: TodayGoal | null = examGoals[0] ?? null;
   const goal = cur?.goal ?? null;
   const goalId = goal?.id ?? null;
   const tq = goal ? testsQuery(goal) : null;
@@ -154,24 +154,8 @@ export function Home() {
     }
   };
 
-  // ikki va undan ko'p maqsad — imtihonlar orasida almashtirgich
-  const goals = s.data?.goals ?? [];
-  const switcher = goals.length > 1 ? (
-        <div className="s-switch" role="group" aria-label="Maqsad">
-          {goals.map((g) => {
-            const on = cur?.goal.id === g.goal.id;
-            return (
-              <button key={g.goal.id} type="button" aria-pressed={on} onClick={() => (haptic('select'), setExam(g.goal.examCode), setPick(g.goal.id))}>
-                <i className={g.goal.examCode} aria-hidden />
-                {goalLabel(g.goal)}
-              </button>
-            );
-          })}
-        </div>
-  ) : null;
-
   // Pro (shu imtihon reja ochiq) — yangi Bosh sahifa: ko'nikmalar, bugungi kun, Ustoz Nur
-  if (cur && !cur.locked) return <HomePro tg={cur} name={me.firstName ?? ''} streak={stats.data?.streak ?? null} reviewDue={reviewDue} switcher={switcher} />;
+  if (cur && !cur.locked) return <HomePro tg={cur} name={me.firstName ?? ''} streak={stats.data?.streak ?? null} reviewDue={reviewDue} />;
 
   // ── Asosiy karta: har holatda bitta asosiy harakat ──
   let card: ReactNode = null;
@@ -190,7 +174,7 @@ export function Home() {
         <small>{EXAM_LONG[exam]}</small>
         <h2>Bu imtihon uchun maqsad yo'q</h2>
         <p>Maqsad va imtihon sanasini kiriting — shu imtihon bo'yicha kunlik reja tuziladi.</p>
-        <Link className="btn" to="/onboarding" onClick={() => haptic('tap')}>Maqsad qo'shish</Link>
+        <Link className="btn" to={`/add-exam/${exam}`} onClick={() => haptic('tap')}>Maqsad qo'shish</Link>
       </div>
     );
   } else if (cur && goal && cur.locked) {
@@ -315,8 +299,8 @@ export function Home() {
           <small>{fullDay(today)}</small>
           Salom, {me.firstName ?? "do'stim"}
         </h1>
+        {me.goals.length > 0 && <ExamChip />}
       </div>
-      {switcher}
       {s.error && <ErrorBox error={s.error} retry={s.reload} />}
       {!s.data && !s.error && <Spinner />}
       {s.data && (

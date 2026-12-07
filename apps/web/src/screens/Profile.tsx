@@ -4,12 +4,13 @@ import { DEFAULT_MILLIY_GRADES, addDaysStr, cefrLevel, cefrLevelLabel, meHasAnyP
 import { api, authMode, logout } from '../api';
 import { useSession } from '../session';
 import { haptic, openLink, openTelegramLink } from '../telegram';
-import { EXAM_SHORT, SecHead, fmtDayStr, useApiErrorHandler, useBack, usePaywall, weekdayShort } from '../components/ui';
+import { EXAM_SHORT, SecHead, fmtDayStr, useApiErrorHandler, useBack, weekdayShort } from '../components/ui';
 import { ConfirmSheet, DateField, Sheet, TimeField, TimePicker } from '../components/controls';
 import { Chevron, IcBell, IcChat, IcClock, IcCopy, IcDoc, IcLock, IcPhone, IcPlus, IcShare, IcStar, IcStats } from '../components/icons';
 import { useLoad, useMedia } from '../hooks';
 import { Portal } from '../components/learn';
 import { CenterCard } from '../components/center';
+import { ExamSheet } from '../components/examSwitch';
 import { useSupportUnread } from './Support';
 import { ProSubscription } from './profile/Subscription';
 import './profile.css';
@@ -218,7 +219,7 @@ export function Profile() {
   const { me, config, refresh, exam } = useSession();
   const wide = useMedia('(min-width: 1024px)');
   const { handle, toast, show } = useApiErrorHandler();
-  const paywall = usePaywall();
+  const [examSheet, setExamSheet] = useState(false);
   const unread = useSupportUnread();
   const [edit, setEdit] = useState<GoalSummary | null>(null);
   const [promo, setPromo] = useState('');
@@ -309,14 +310,11 @@ export function Profile() {
           <span className="edit">Tahrirlash</span>
         </button>
       ))}
-      {/* imtihon Pro'si bo'lsa ham onboarding'ga: boshqa imtihon uchun server 402 → /pro?exam= */}
-      {meHasAnyPro(me) || !me.goals.length ? (
-        <Link to="/onboarding" className="add-goal"><IcPlus size={18} />Maqsad qo'shish</Link>
-      ) : (
-        <button type="button" className="add-goal" onClick={() => paywall('direction_pro')}>
-          <IcPlus size={18} />Yangi yo'nalish qo'shish<span className="pf-pro">Pro</span>
-        </button>
-      )}
+      {/* «Imtihonlarim» oynasi: har imtihon holati (o'tish / qo'shish / Pro kerak) bir joyda */}
+      <button type="button" className="add-goal" onClick={() => (haptic('tap'), setExamSheet(true))}>
+        <IcPlus size={18} />Imtihon qo'shish
+      </button>
+      {examSheet && <ExamSheet onClose={() => setExamSheet(false)} />}
       <CenterCard />
       <ReferralCard />
     </>

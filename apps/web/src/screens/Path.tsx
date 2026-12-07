@@ -8,6 +8,7 @@ import { api } from '../api';
 import { useLoad } from '../hooks';
 import { haptic } from '../telegram';
 import { useActiveGoal } from '../components/shell';
+import { ExamChip } from '../components/examSwitch';
 import { ErrorBox, ListRow, Spinner, fmtDayStr, weekdayShort } from '../components/ui';
 import { SECTION_LABEL } from '../components/sections';
 import './path.css';
@@ -134,6 +135,11 @@ export function Path() {
           <button type="button" role="tab" aria-selected={view === 'skills'} onClick={() => setSp({ view: 'skills' }, { replace: true })}>Ko'nikmalar</button>
         </div>
       </div>
+      {goal && (
+        <div className="pa-exam">
+          <ExamChip />
+        </div>
+      )}
       {!goal && <p className="mut">Avval maqsad qo'shing.</p>}
       {/* shu imtihon Pro'si yo'q (boshqa imtihon Pro'si bor) — to'lov oynasi */}
       {p.paywall && goal && <Navigate to={`/unlock/${goal.id}`} replace />}
