@@ -1,0 +1,65 @@
+/* «Xatolarim» minimal v2 (rv2-): qora karta + bitta laym tugma, oq ro'yxat qatorlari; soya, gradient va 3D yo'q.
+   Savol ko'rinishi (rv-card, rv-pass, rv-dock, rs-opt) — components/learn.css va player.css dan. */
+.rv2 .back { margin-bottom: -8px; }
+.rv2-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* Sarlavha o'ngidagi imtihon filtri */
+.rv2-filter { flex: none; border: 0; border-radius: 999px; background: var(--card); color: var(--ink); min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; font: 700 14px var(--body); cursor: pointer; }
+.rv2-filter:focus-visible, .rv2-opt:focus-visible, .rv2-go:focus-visible, .rv2 .rv2-line:focus-visible, .rv2 .rv2-ai:focus-visible { outline: 3px solid var(--sat); outline-offset: 2px; }
+.rv2-opts { display: flex; flex-direction: column; }
+.rv2-opt { width: 100%; border: 0; background: transparent; color: var(--ink); min-height: 52px; padding: 0 4px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 700 15.5px var(--body); text-align: left; cursor: pointer; }
+.rv2-opt + .rv2-opt { border-top: 1px solid var(--line); }
+.rv2-opt small { font-size: 14px; font-weight: 600; color: var(--mut); }
+.rv2-opt.on { color: var(--sat); }
+
+/* Bitta qora karta: bugungi takrorlash / yakun */
+.rv2-hero { background: var(--ink); color: #fff; border-radius: 26px; padding: 20px 18px 18px; display: flex; flex-direction: column; gap: 10px; }
+.rv2-hero small { font-size: 13px; font-weight: 700; color: var(--ielts); }
+.rv2-hero > b { font: 800 26px/1.15 var(--head); letter-spacing: -0.6px; }
+.rv2-hero > span { font-size: 14.5px; line-height: 1.45; color: #d9d6cf; }
+
+/* Yagona asosiy tugma (laym, 52px) */
+.rv2-go { width: 100%; border: 0; border-radius: 999px; min-height: 52px; padding: 0 18px; background: var(--ielts); color: var(--ink); display: flex; align-items: center; justify-content: center; font: 800 16px var(--body); text-decoration: none; cursor: pointer; margin-top: 4px; }
+.rv2-go:disabled { opacity: 0.55; cursor: default; }
+
+/* Xatolar ro'yxati: fan · mavzu | qachon; savol boshi | «Nega xato?» */
+.rv2-list { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 22px; overflow: hidden; }
+.rv2-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 12px 18px 4px; }
+.rv2-row + .rv2-row { border-top: 1px solid var(--line); }
+.rv2-topic { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv2-when { font-size: 13px; color: var(--mut); text-align: right; white-space: nowrap; }
+.rv2-snip { font-size: 14px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv2 .rv2-ai { justify-self: end; color: var(--sat); font: 700 14px var(--body); text-decoration: none; padding: 0 0 0 8px; min-height: 44px; white-space: nowrap; }
+.rv2 .rv2-ai:hover { color: var(--ink); }
+
+/* Takrorlash: ingichka progress chizig'i */
+.rv2-session { gap: 12px; }
+.rv2-prog { display: flex; flex-direction: column; gap: 8px; }
+.rv2-prog-t { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.rv2-prog-t b { flex: none; font: 800 17px var(--head); }
+.rv2-prog-t span { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv2-bar { height: 6px; border-radius: 6px; background: #e6e2d8; overflow: hidden; }
+.rv2-bar i { display: block; height: 100%; border-radius: 6px; background: var(--ink); transition: width 0.4s var(--ease); }
+
+/* Natija, izoh va AI tushuntirish — oq qatorlar */
+.rv2-after { display: flex; flex-direction: column; gap: 8px; animation: rise 0.3s var(--ease) backwards; }
+.rv2-fb { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 22px; min-height: 56px; padding: 0 18px; }
+.rv2-fb i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.rv2-fb.ok i { background: var(--ielts); }
+.rv2-fb.no i { background: var(--milliy); }
+.rv2-fb b { font-size: 15.5px; }
+.rv2-fb span { flex: 1; min-width: 0; text-align: right; font-size: 14px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv2-expl { background: var(--card); border-radius: 22px; padding: 14px 18px; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+.rv2-expl small { display: block; font-size: 13px; font-weight: 700; color: var(--mut); margin-bottom: 4px; }
+.rv2 .rv2-line { width: 100%; border: 0; border-radius: 22px; background: var(--card); color: var(--ink); min-height: 56px; padding: 0 18px; display: flex; align-items: center; gap: 10px; font: 700 15.5px var(--body); text-align: left; text-decoration: none; cursor: pointer; }
+.rv2 .rv2-line > span { flex: 1; min-width: 0; }
+.rv2 .rv2-line small { font-size: 14px; font-weight: 600; color: var(--mut); }
+.rv2 .rv2-line > svg { flex: none; color: #b3ada1; }
+.rv2 .rv2-tutor { color: var(--sat); }
+.rv2 .rv2-tutor:hover, .rv2 .rv2-line:hover { background: var(--hover); }
+.rv2-report { display: flex; justify-content: flex-end; margin: -6px 0 -10px; }
+
+/* Bosh ko'rinish kompyuterda ham bitta tor ustun */
+@media (min-width: 1024px) {
+  .shell .screen.rv2-home { max-width: 664px; }
+}

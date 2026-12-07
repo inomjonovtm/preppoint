@@ -1,9 +1,14 @@
+/**
+ * Natija (minimal v2, 2026-12-07): ball → maqsad (bitta qora karta) → «AI tahlil» → bo'limlar qatorlarda →
+ * savollar ro'yxati (raqam, ✓/✗/—, qisqa matn); xato va bo'sh savolda «Nega xato qildim?» darhol ko'rinadi.
+ * Yopiq daraja testi natijasi (tekin) — taxminiy oraliq, eng zaif mavzu va bitta «ochish» tugmasi.
+ */
 import { useEffect, useMemo, useRef, useState, type MouseEvent as RMouseEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { cefrLevel, cefrLevelLabel, type AiReviewView, type AttemptAnalysis, type AttemptRes, type ExamCode, type ResultQuestion, type ResultView, type ScoreSection, type SkillReviewView } from '@marra/shared';
 import { ApiError, PaywallError, api } from '../api';
 import { haptic } from '../telegram';
-import { ErrorBox, Rich, Spinner, fmtUzs, useBack, usePaywall } from '../components/ui';
+import { BackLink, ErrorBox, Rich, Spinner, fmtUzs, useBack, usePaywall } from '../components/ui';
 import { useLoad } from '../hooks';
 import { useSession } from '../session';
 import { ReportButton, TutorButton } from '../components/learn';
@@ -89,7 +94,7 @@ function Ai({ ai }: { ai: AiReviewView }) {
       <div className="lock">
         <b>{REASON[ai.reason ?? ''] ?? 'AI baholash mavjud emas'}</b>
         <p>{SELF_CHECK[ai.rubric === 'milliy_written' || ai.rubric === 'milliy_essay' ? ai.rubric : 'ielts']}</p>
-        {ai.reason === 'free' && <button className="btn btn-lime" onClick={() => paywall('ai')}>Pro bilan baholatish</button>}
+        {ai.reason === 'free' && <button type="button" className="rs2-txt" onClick={() => paywall('ai')}>Pro bilan baholatish</button>}
       </div>
     );
   if (isMilliyAi(ai)) return <MilliyAi ai={ai} />;
@@ -176,6 +181,27 @@ function aiLine(ai: AiReviewView): string {
   return isMilliyAi(ai) ? `AI bahosi ${fmtPts(ai.raw ?? ai.band ?? 0)}/${ai.max ?? 0} ball` : `AI bahosi ${(ai.band ?? 0).toFixed(1)}`;
 }
 
+const MARK_LABEL: Record<Status, string> = { ok: "to'g'ri", no: 'xato', empty: "javob yo'q", manual: 'AI baholaydi' };
+
+/** ✓ / ✗ / — belgisi (AI baholaydigan savolda — nuqta). */
+function Mark({ st }: { st: Status }) {
+  return (
+    <span className={`rs2-mk ${st}`} aria-hidden>
+      <svg width="12" height="12" viewBox="0 0 12 12">
+        {st === 'ok' ? (
+          <path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        ) : st === 'no' ? (
+          <path d="M3 3l6 6M9 3 3 9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        ) : st === 'empty' ? (
+          <path d="M3 6h6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        ) : (
+          <circle cx="6" cy="6" r="2.2" fill="currentColor" />
+        )}
+      </svg>
+    </span>
+  );
+}
+
 function ReviewItem({ q, open, onToggle, attemptId, holistic, exam }: { q: ResultQuestion; open: boolean; onToggle: () => void; attemptId: string; holistic: boolean; exam: ExamCode }) {
   const st = statusOf(q);
   const hasRight = 'right' in q;
@@ -183,16 +209,22 @@ function ReviewItem({ q, open, onToggle, attemptId, holistic, exam }: { q: Resul
   const tutorable = TUTOR_TYPES.has(q.type) && (st === 'no' || st === 'empty');
   const tutorLabel = st === 'empty' ? 'Qanday yechiladi?' : 'Nega xato qildim?';
   const plain = (q.prompt ?? '').replace(/!\[[^\]]*\]\([^)]*\)/g, '[rasm]').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/[*|]/g, '').replace(/\s+/g, ' ').trim();
+  // ikkinchi qator faqat aniq ma'lumot bo'lsa: xato javob → to'g'risi, yoki Writing/Speaking holati
+  const line =
+    st === 'manual'
+      ? q.ai?.status === 'done' && q.ai.band !== null ? aiLine(q.ai) : manualLine(q, holistic, exam)
+      : st === 'no'
+        ? `Javobingiz: ${show(q.given, q)}${hasRight ? ` · to'g'ri: ${show(q.right, q)}` : ''}`
+        : null;
   return (
-    <div className={`rs-item ${st}${open ? ' open' : ''}`}>
-      <button className="rs-head" onClick={onToggle} aria-expanded={open}>
-        <span className={`rs-n ${st}`}>{q.n}</span>
-        <span className="grow rs-sum">
-          <span className="rs-prev">{plain || `${q.n}-savol`}</span>
-          <span className="small mut">
-            {st === 'manual' ? (q.ai?.status === 'done' && q.ai.band !== null ? aiLine(q.ai) : manualLine(q, holistic, exam)) : st === 'empty' ? 'Javob berilmagan' : `Sizning javobingiz: ${show(q.given, q)}`}
-            {st === 'no' && hasRight ? ` · to'g'ri: ${show(q.right, q)}` : ''}
-          </span>
+    <li className={`rs2-q ${st}${open ? ' open' : ''}`}>
+      <button type="button" className="rs2-qh" onClick={onToggle} aria-expanded={open}>
+        <span className="rs2-qn tnum">{q.n}</span>
+        <Mark st={st} />
+        <span className="rs2-qt">
+          <span className="rs2-qp">{plain || `${q.n}-savol`}</span>
+          {line && <small>{line}</small>}
+          <span className="sr-only">{MARK_LABEL[st]}</span>
         </span>
         <span className="rs-chev" aria-hidden />
       </button>
@@ -229,134 +261,97 @@ function ReviewItem({ q, open, onToggle, attemptId, holistic, exam }: { q: Resul
           </div>
         </div>
       )}
-    </div>
+    </li>
   );
 }
 
-/** Ball shkalasi: SAT 400–1600, IELTS 0–9, CEFR va Milliy 0–75 (eski Milliy natijalari — foiz). */
+/** Eski Milliy natijalari — foizda (shkala 0–100). */
 const legacyMilliy = (r: ResultView) => r.examCode === 'milliy' && (r.score.note === undefined || r.score.note === null) && (r.score.total ?? 0) <= 100 && !r.grade;
-function scaleOf(r: ResultView): [number, number] {
-  if (r.examCode === 'sat') return [400, 1600];
-  if (r.examCode === 'ielts') return [0, 9];
-  if (legacyMilliy(r)) return [0, 100];
-  return [0, 75];
-}
-const secScale = (exam: ExamCode, legacy: boolean): [number, number] => (exam === 'sat' ? [200, 800] : exam === 'ielts' ? [0, 9] : legacy ? [0, 100] : [0, 75]);
 const fmtTarget = (exam: ExamCode, t: number) => (exam === 'ielts' ? t.toFixed(1) : exam === 'cefr' ? `${cefrLevelLabel(cefrLevel(t))} · ${t}` : String(t));
 const ROUTE: Record<string, string> = { hard: 'qiyin', easy: 'oson' };
 
+/** 1) Ball → maqsad: yagona qora karta (shkala chizig'i va nishonlar o'rniga bitta izoh qatori). */
 function Hero({ r }: { r: ResultView }) {
   const total = r.score.total;
   const practice = r.kind === 'practice';
-  const scale = scaleOf(r);
-  const pos = (v: number) => Math.min(100, Math.max(0, ((v - scale[0]) / (scale[1] - scale[0])) * 100));
   const gap = r.target !== null && total !== null && !practice ? r.target - total : null;
   const fmtGap = (g: number) => (r.examCode === 'ielts' ? g.toFixed(1) : String(Math.round(g * 10) / 10));
   const acc = r.questionCount ? Math.round((r.correctCount / r.questionCount) * 100) : 0;
   const pctLike = legacyMilliy(r);
   const level = r.examCode === 'cefr' ? r.score.levelLabel ?? (r.score.level ? cefrLevelLabel(r.score.level) : null) : null;
+  const grade = level ?? r.grade ?? null;
   const pending = r.score.sections.some((s) => s.status === 'pending');
   const written = r.examCode === 'milliy' ? r.score.sections.find((s) => s.key === 'written') : undefined;
-  const unit =
-    r.examCode === 'sat'
+  const unit = practice
+    ? "to'g'ri javob"
+    : r.examCode === 'sat'
       ? '400–1600 shkalasida'
       : r.examCode === 'ielts'
         ? 'Overall band'
-        : r.examCode === 'cefr'
-          ? '75 dan · umumiy ball'
-          : pctLike
-            ? 'umumiy natija'
-            : '75 dan';
-  const routes = r.examCode === 'sat' ? r.score.sections.filter((s) => s.route) : [];
+        : pctLike
+          ? 'umumiy natija'
+          : '75 dan';
+  const note = practice
+    ? null
+    : r.score.note && r.score.note !== 'taxminiy'
+      ? r.score.note
+      : r.examCode === 'milliy' && !pctLike
+        ? written?.status === 'pending'
+          ? 'Taxminiy: yozma ishlar hali baholanmoqda, ball yangilanadi'
+          : written?.status === 'not_graded'
+            ? 'Taxminiy: yozma ishlar bahosiz, ball faqat test qismidan'
+            : 'Taxminiy ball: rasmiy imtihonda Rasch modeli ishlatiladi'
+        : r.score.estimated && (r.examCode === 'ielts' || r.examCode === 'cefr')
+          ? pending
+            ? 'Taxminiy: Writing / Speaking hali baholanmoqda'
+            : 'Taxminiy: Writing / Speaking bahosi hali tayyor emas'
+          : r.score.estimated && !pctLike
+            ? 'Taxminiy ball'
+            : null;
   return (
-    <div className={`rs-hero ${r.examCode}`}>
-      <div className="rs-kicker">
-        {KIND[r.kind]} · {r.title}
-      </div>
-      {practice ? (
-        <div className="rs-big">
+    <section className="rs2-hero" aria-label="Natija">
+      <small>{unit}</small>
+      <div className="rs2-score">
+        {practice ? (
           <b className="tnum">{r.correctCount}<span>/{r.questionCount}</span></b>
-          <span className="rs-unit">to'g'ri javob · {acc}%</span>
-        </div>
-      ) : (
-        <div className="rs-big">
+        ) : (
           <b className="tnum">{r.score.display || '—'}{pctLike && <span>%</span>}</b>
-          <span className="rs-unit">{unit}</span>
-          {level && <span className="rs-grade">{level}<small>daraja</small></span>}
-          {!level && r.grade && <span className="rs-grade">{r.grade}<small>daraja</small></span>}
-        </div>
-      )}
-      {!practice && (r.score.estimated || r.examCode === 'milliy') && !pctLike && (
-        <div className="rs-badges">
-          <span className="rs-badge">taxminiy</span>
-          {routes.length > 0 && <span className="rs-badge plain">2-modul: {routes.map((s) => `${s.title} — ${ROUTE[s.route!] ?? s.route}`).join(', ')}</span>}
-        </div>
-      )}
-      {!practice && total !== null && (
-        <div className="rs-scale">
-          <div className="rs-track"><i style={{ width: `${pos(total)}%` }} />{r.target !== null && <em style={{ left: `${pos(r.target)}%` }} title="Maqsad" />}</div>
-          <div className="rs-scale-l"><span>{scale[0]}</span>{r.target !== null && <span>maqsad {fmtTarget(r.examCode, r.target)}</span>}<span>{scale[1]}</span></div>
-        </div>
-      )}
-      {practice && <div className="rs-track"><i style={{ width: `${acc}%` }} /></div>}
-      {!practice && r.score.note && r.score.note !== 'taxminiy' ? (
-        <div className="rs-line">{r.score.note}</div>
-      ) : !practice && r.examCode === 'milliy' && !pctLike ? (
-        <div className="rs-line">
-          {written?.status === 'pending'
-            ? 'Taxminiy: yozma ishlar hali baholanmoqda, ball yangilanadi'
-            : written?.status === 'not_graded'
-              ? 'Taxminiy: yozma ishlar bahosiz, ball faqat test qismidan'
-              : 'Taxminiy ball: rasmiy imtihonda Rasch modeli ishlatiladi'}
-        </div>
-      ) : (
-        r.score.estimated && (r.examCode === 'ielts' || r.examCode === 'cefr') && <div className="rs-line">{pending ? 'Taxminiy: Writing / Speaking hali baholanmoqda' : 'Taxminiy: Writing / Speaking bahosi hali tayyor emas'}</div>
-      )}
-      {gap !== null && <div className="rs-line"><b>{gap > 0 ? `Maqsadgacha ${fmtGap(gap)}` : 'Maqsadga yetdingiz'}</b></div>}
-    </div>
+        )}
+        {practice && <span className="rs2-to tnum">{acc}%</span>}
+        {!practice && r.target !== null && <span className="rs2-to">→ {fmtTarget(r.examCode, r.target)}</span>}
+        {!practice && grade && <em className="rs2-grade">{grade}</em>}
+      </div>
+      {gap !== null && <p className="rs2-gap">{gap > 0 ? `Maqsadgacha ${fmtGap(gap)}` : 'Maqsadga yetdingiz'}</p>}
+      {note && <p className="rs2-note">{note}</p>}
+    </section>
   );
 }
 
-/** Bo'lim / ko'nikma kartasi: ball, shkala, holat (baholanmoqda / baholanmadi), CEFR darajasi, SAT 2-modul yo'li. */
-function SectionCard({ x, r }: { x: ScoreSection; r: ResultView }) {
+/** 3) Bo'lim qatori: nom (SAT 2-modul yo'li yoki xom ball) — o'ngda ball / holat. */
+function SectionRow({ x, r }: { x: ScoreSection; r: ResultView }) {
   const legacy = legacyMilliy(r);
-  const [lo, hi] = secScale(r.examCode, legacy);
   const v = x.value;
   const st = x.status ?? (v === null ? 'not_graded' : 'scored');
-  const pct = v === null ? 0 : Math.min(100, Math.max(0, ((v - lo) / (hi - lo)) * 100));
-  const sub =
-    st === 'pending'
-      ? 'AI baholamoqda'
-      : st === 'not_graded'
-        ? r.examCode === 'ielts' || r.examCode === 'cefr'
-          ? 'javob yoki AI bahosi yo\'q'
-          : 'baholanmadi'
-        : r.examCode === 'sat'
-          ? '200–800'
-          : r.examCode === 'ielts'
-            ? x.raw != null && x.max ? `band · ${x.raw}/${x.max}` : 'band'
-            : legacy
-              ? '100 dan'
-              : x.raw != null && x.max
-                ? `75 dan · ${x.raw}/${x.max}`
-                : '75 dan';
+  const meta = x.route ? `2-modul: ${ROUTE[x.route] ?? x.route}` : st === 'scored' && x.raw != null && x.max ? `${x.raw}/${x.max}` : null;
   return (
-    <div className={`rs-sec ${st}`}>
-      <span className="rs-sect">{x.title}</span>
-      <div className="rs-secv">
+    <li className="rs2-row">
+      <span className="rs2-l">
+        {x.title}
+        {meta && <small>{meta}</small>}
+      </span>
+      <span className="rs2-v">
         {st === 'pending' ? (
-          <b className="rs-wait"><span className="spinner sm" />baholanmoqda</b>
+          <span className="rs2-wait"><span className="spinner sm" />baholanmoqda</span>
         ) : st === 'not_graded' ? (
-          <b className="rs-wait">baholanmadi</b>
+          <span className="rs2-wait">baholanmadi</span>
         ) : (
-          <b className="tnum">{x.display}{legacy && v !== null ? '%' : ''}</b>
+          <>
+            {x.level && <em className="rs-lvl">{cefrLevelLabel(x.level)}</em>}
+            <b className="tnum">{x.display}{legacy && v !== null ? '%' : ''}</b>
+          </>
         )}
-        {x.level && st === 'scored' && <em className="rs-lvl">{cefrLevelLabel(x.level)}</em>}
-      </div>
-      <div className="rs-mini"><i style={{ width: `${pct}%` }} /></div>
-      <span className="small mut">{sub}</span>
-      {x.route && <span className="rs-route">{x.title}: {ROUTE[x.route] ?? x.route} modul</span>}
-    </div>
+      </span>
+    </li>
   );
 }
 
@@ -384,7 +379,7 @@ function SkillReview({ rv, exam }: { rv: SkillReviewView; exam: ExamCode }) {
         <div className="lock">
           <b>{REASON[rv.reason ?? ''] ?? 'AI baholash mavjud emas'}</b>
           <p>{rv.skill === 'writing' ? "O'zingiz tekshiring: topshiriq to'liq bajarilganmi, uslub (rasmiy / norasmiy) to'g'rimi, so'z soni yetarlimi." : "Yozuvlaringizni qayta tinglang: savolga to'liq javob berdingizmi, fikrlar bog'langanmi, pauzalar ko'p emasmi."}</p>
-          {rv.reason === 'free' && <button className="btn btn-lime" onClick={() => paywall('ai')}>Pro bilan baholatish</button>}
+          {rv.reason === 'free' && <button type="button" className="rs2-txt" onClick={() => paywall('ai')}>Pro bilan baholatish</button>}
         </div>
       )}
       {rv.status === 'done' && (
@@ -465,24 +460,24 @@ function AnalysisCard({ r, pending, wrong, onShowWrong }: { r: ResultView; pendi
     return (
       <div className="ra-calm">
         <Nur size={28} />
-        <span>AI tahlil hozircha ishlamayapti. Quyidagi xato savollarni izoh bilan ko'rib chiqing.</span>
+        <span>AI tahlil hozircha ishlamayapti. Xato savollarni izoh bilan ko'rib chiqing.</span>
       </div>
     );
   return (
-    <section className={`ra ra-${st.s}`} aria-live="polite" aria-busy={st.s === 'loading'}>
+    <section className={`ra ra-${st.s}`} aria-label="AI tahlil" aria-live="polite" aria-busy={st.s === 'loading'}>
       <div className="ra-head">
-        <span className="ra-ava"><Nur size={40} /></span>
+        <Nur size={36} />
         <div className="grow">
-          <div className="ra-t">AI tahlil</div>
-          <div className="small mut">Ustoz Nur · shu test bo'yicha</div>
+          <h2 className="ra-t">AI tahlil</h2>
+          <small>Ustoz Nur · shu test bo'yicha</small>
         </div>
         {st.s === 'paywall' && <span className="pill ink">Pro</span>}
       </div>
 
       {st.s === 'paywall' && (
         <>
-          <p className="ra-sum">Ustoz Nur natijangizni tahlil qilib beradi: qaysi mavzu sizni ushlab turibdi, nega xato qildingiz va ertadan nima qilish kerak.</p>
-          <button type="button" className="btn btn-lime ra-cta" onClick={() => paywall('tutor', r.examCode)}>Pro bilan tahlil olish</button>
+          <p className="ra-sum">Qaysi mavzu sizni ushlab turibdi, nega xato qildingiz va ertadan nima qilish kerak.</p>
+          <button type="button" className="ra-go" onClick={() => paywall('tutor', r.examCode)}>Pro bilan tahlil olish</button>
         </>
       )}
       {(st.s === 'idle' || st.s === 'wait') && (pending || st.s === 'wait') && (
@@ -490,8 +485,8 @@ function AnalysisCard({ r, pending, wrong, onShowWrong }: { r: ResultView; pendi
       )}
       {st.s === 'idle' && !pending && (
         <>
-          <p className="ra-sum">Kuchli va zaif tomonlaringiz, xatolaringiz sababi va keyingi qadamlar — bir daqiqada.</p>
-          <button type="button" className="btn btn-ink ra-cta" onClick={() => (haptic('tap'), run())}>Tahlil qilish</button>
+          <p className="ra-sum">Zaif tomonlaringiz, xatolar sababi va keyingi qadamlar — bir daqiqada.</p>
+          <button type="button" className="ra-go" onClick={() => (haptic('tap'), run())}>Tahlil qilish</button>
         </>
       )}
       {st.s === 'loading' && (
@@ -506,7 +501,7 @@ function AnalysisCard({ r, pending, wrong, onShowWrong }: { r: ResultView; pendi
       {st.s === 'error' && (
         <div className="ra-err">
           <span>{st.msg}</span>
-          <button type="button" className="btn btn-outline ra-cta" onClick={run}>Qayta urinish</button>
+          <button type="button" className="ra-retry" onClick={run}>Qayta urinish</button>
         </div>
       )}
       {st.s === 'done' && (
@@ -514,13 +509,13 @@ function AnalysisCard({ r, pending, wrong, onShowWrong }: { r: ResultView; pendi
           <p className="ra-sum">{st.a.summary}</p>
           {st.a.strengths.length > 0 && (
             <div className="ra-block">
-              <div className="ra-bt"><i className="ok" aria-hidden />Kuchli tomonlar</div>
+              <h3 className="ra-bt"><i className="ok" aria-hidden />Kuchli tomonlar</h3>
               <ul className="ra-list">{st.a.strengths.map((x, i) => <li key={i}>{x}</li>)}</ul>
             </div>
           )}
           {st.a.weaknesses.length > 0 && (
             <div className="ra-block">
-              <div className="ra-bt"><i className="no" aria-hidden />E'tibor bering</div>
+              <h3 className="ra-bt"><i className="no" aria-hidden />E'tibor bering</h3>
               <div className="ra-weak">
                 {st.a.weaknesses.map((w, i) => (
                   <div key={i} className="ra-w">
@@ -534,7 +529,7 @@ function AnalysisCard({ r, pending, wrong, onShowWrong }: { r: ResultView; pendi
           )}
           {st.a.nextSteps.length > 0 && (
             <div className="ra-block">
-              <div className="ra-bt"><i className="go" aria-hidden />Keyingi qadamlar</div>
+              <h3 className="ra-bt"><i className="go" aria-hidden />Keyingi qadamlar</h3>
               <ol className="ra-steps">{st.a.nextSteps.map((x, i) => <li key={i}><span className="tnum">{i + 1}</span>{x}</li>)}</ol>
             </div>
           )}
@@ -542,90 +537,90 @@ function AnalysisCard({ r, pending, wrong, onShowWrong }: { r: ResultView; pendi
       )}
       {wrong > 0 && st.s !== 'paywall' && (
         <button type="button" className="ra-wrong" onClick={() => (haptic('select'), onShowWrong())}>
-          <span className="grow">Har bir xato savol bo'yicha AI tushuntirish</span>
+          <span className="grow">Har bir xato savolga AI izoh</span>
           <b className="tnum">{wrong}</b>
+          <Chev />
         </button>
       )}
     </section>
   );
 }
 
-/** Yopiq natija (tekin foydalanuvchining daraja testi): ballarsiz chiroyli teaser + Pro. */
+const Chev = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
+    <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+  </svg>
+);
+
+/** Yopiq natija (tekin foydalanuvchining daraja testi): bepul xulosa va bitta «ochish» tugmasi. */
 function LockedResult({ r }: { r: ResultView }) {
   const nav = useNavigate();
   const { config } = useSession();
   const price = config.plansUzs?.pro.monthly ? `${fmtUzs(config.plansUzs.pro.monthly)} / oy` : '';
   const answered = r.questions.length ? r.questions.filter((q) => q.answered).length : r.correctCount;
   const total = r.questionCount || r.questions.length;
-  const cells = r.questions.length ? r.questions : Array.from({ length: Math.min(60, total) }, (_, i) => ({ id: String(i), answered: i < answered }));
   // bepul xulosa (sozlama paywall.freeSummary): taxminiy oraliq va eng zaif mavzu — aniq ball, tahlil va reja Pro'da
   const teaser = r.teaser && (r.teaser.range || r.teaser.weakTopic) ? r.teaser : null;
   return (
     <div className="screen no-tab rs st">
-      <Link to="/" className="back">Bosh sahifa</Link>
-      <div className="rs-lock-grid no-rise">
-        <div className="st rs-lock-col">
-          <div className={`rs-hero ${r.examCode} rs-locked`}>
-            <div className="rs-kicker">{KIND[r.kind]} · {r.title}</div>
-            <h1 className="rs-lt">{teaser ? "Darajangiz aniqlandi — aniq ball, tahlil va reja Pro'da" : "Natijangiz tayyor — darajangiz va shaxsiy reja Pro'da"}</h1>
-            {teaser && (
-              <div className="rs-teaser">
-                {teaser.range && <div><span>Taxminiy daraja</span><b>{teaser.range}</b></div>}
-                {teaser.weakTopic && <div><span>Eng zaif mavzu</span><b>{teaser.weakTopic}</b></div>}
+      <BackLink to="/" />
+      <h1 className="page-t">
+        <small>{KIND[r.kind]} · {r.title}</small>
+        {teaser ? 'Darajangiz aniqlandi' : 'Natijangiz tayyor'}
+      </h1>
+      <section className="rs2-hero" aria-label="Qisqa natija">
+        {teaser ? (
+          <dl className="rs2-teaser">
+            {teaser.range && (
+              <div>
+                <dt>Taxminiy daraja</dt>
+                <dd>{teaser.range}</dd>
               </div>
             )}
-            <div className="rs-answered">
-              <b className="tnum">{answered}<span> / {total}</span></b>
-              <span>savolga javob berdingiz</span>
-            </div>
-            <div className="rs-cells" aria-hidden>
-              {cells.slice(0, 60).map((q) => <i key={q.id} className={q.answered ? 'on' : ''} />)}
-            </div>
-          </div>
-          <div className="rs-skel" aria-hidden>
-            <div className="rs-skel-in">
-              <span className="sk sk-k" />
-              <div className="sk-row"><span className="sk sk-big" /><span className="sk sk-chip" /></div>
-              <span className="sk sk-track" />
-              <div className="sk-secs">
-                <span className="sk sk-sec" /><span className="sk sk-sec" /><span className="sk sk-sec" /><span className="sk sk-sec" />
+            {teaser.weakTopic && (
+              <div>
+                <dt>Eng zaif mavzu</dt>
+                <dd>{teaser.weakTopic}</dd>
               </div>
+            )}
+          </dl>
+        ) : (
+          <>
+            <small>savolga javob berdingiz</small>
+            <div className="rs2-score">
+              <b className="tnum">{answered}<span>/{total}</span></b>
             </div>
-            <div className="rs-skel-lock"><span className="lk-big" /></div>
-          </div>
-        </div>
-        <div className="st rs-lock-col">
-          <div className="card rs-unlock">
-            <div className="h">Pro bilan ochiladi</div>
-            <ul>
-              <li><b>{teaser ? 'Aniq ball' : 'Umumiy ball va daraja'}</b><span>imtihon shkalasida, maqsadingizgacha qancha qolgani</span></li>
-              <li><b>Bo'limlar bo'yicha natija</b><span>qaysi ko'nikma yoki mavzu sizni ushlab turibdi</span></li>
-              <li><b>Shaxsiy reja</b><span>imtihon kunigacha har kunlik vazifalar va mock testlar</span></li>
-              <li><b>Har bir savol tahlili</b><span>to'g'ri javob, izoh va AI ustoz</span></li>
-            </ul>
-          </div>
-          <button type="button" className="btn btn-primary btn-block rs-cta" onClick={() => (haptic('tap'), nav(`/pro?exam=${r.examCode}`))}>Natijani Pro bilan ochish{price ? ` · ${price}` : ''}</button>
-          <Link to="/" className="btn btn-outline btn-block">Keyinroq</Link>
-          <p className="small mut rs-lock-note">Pro olganingizdan so'ng shu natija darhol ochiladi — testni qayta yechish shart emas.</p>
-        </div>
-      </div>
+          </>
+        )}
+        <p className="rs2-note">Aniq ball, bo'limlar, shaxsiy reja va har savol tahlili — Pro'da.</p>
+        <button type="button" className="rs2-go" onClick={() => (haptic('tap'), nav(`/pro?exam=${r.examCode}`))}>
+          Natijani ochish{price ? ` · ${price}` : ''}
+        </button>
+      </section>
+      <p className="rs2-foot">To'lovdan so'ng shu natija darhol ochiladi — testni qayta yechish shart emas.</p>
     </div>
   );
 }
 
+type Filter = 'all' | 'no' | 'empty';
+const FILTERS: [Filter, string][] = [
+  ['all', 'Hammasi'],
+  ['no', 'Xato'],
+  ['empty', "Bo'sh"],
+];
+
 export function Result() {
   useBack('/');
   const { attemptId } = useParams();
-  const nav = useNavigate();
   const paywall = usePaywall();
   const s = useLoad(() => api<AttemptRes>(`/attempts/${attemptId}`), [attemptId]);
   const r = s.data && s.data.status === 'submitted' ? (s.data as ResultView) : null;
   // AI baholayotgan bo'lsa — 10 soniyada bir yangilanadi
   const pending = !!r && !r.locked && (r.questions.some((q) => q.ai?.status === 'queued') || (r.skillReviews ?? []).some((x) => x.status === 'queued') || r.score.sections.some((x) => x.status === 'pending'));
-  const [filter, setFilter] = useState<'all' | 'no' | 'ok' | 'empty'>('all');
+  const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [zoom, setZoom] = useState<{ src: string; alt: string } | null>(null);
-  const answersRef = useRef<HTMLDivElement>(null);
+  const answersRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!pending) return;
     const t = setTimeout(s.reload, 10_000);
@@ -656,7 +651,8 @@ export function Result() {
   if (r.locked) return <LockedResult r={r} />;
   const auto = r.questions.filter((q) => q.correct !== null && q.correct !== undefined);
   const list = r.questions.filter((q) => filter === 'all' || statusOf(q) === filter);
-  const topics = [...r.topics].filter((t) => t.total > 0).sort((a, b) => a.correct / a.total - b.correct / b.total);
+  // zaif mavzular: 70% dan past, eng zaif 3 tasi (to'liq ro'yxat — Natijalarim)
+  const weakTopics = r.topics.filter((t) => t.total > 0 && t.correct / t.total < 0.7).sort((a, b) => a.correct / a.total - b.correct / b.total).slice(0, 3);
   const reviews = r.skillReviews ?? [];
   const holisticSkills = new Set(reviews.map((x) => x.skill));
   const zoomImg = (e: RMouseEvent) => {
@@ -674,6 +670,7 @@ export function Result() {
       return n;
     });
   const secs = r.score.sections;
+  const showSecs = r.kind !== 'practice' && (secs.length > 1 || (secs.length === 1 && secs[0].status !== 'scored'));
   // «AI tahlil» → xato (yoki bo'sh) savollar ro'yxati: har birida «Nega xato qildim?» darhol ko'rinadi
   const showWrong = () => {
     setFilter(counts.no > 0 ? 'no' : 'empty');
@@ -681,99 +678,77 @@ export function Result() {
     requestAnimationFrame(() => answersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
   const tutorWrong = r.questions.filter((q) => TUTOR_TYPES.has(q.type) && (statusOf(q) === 'no' || statusOf(q) === 'empty')).length;
+  const filters = auto.length > 0 ? FILTERS.filter(([k]) => k === 'all' || counts[k] > 0) : [];
+  const explLocked = r.proLocked && auto.some((q) => q.correct === false);
 
   return (
     <div className="screen no-tab rs st" onClickCapture={zoomImg}>
-      <Link to="/" className="back">Bosh sahifa</Link>
-      <div className="rs-grid no-rise">
-      <div className="rs-side st">
-      <Hero r={r} />
+      <BackLink to="/" />
+      <h1 className="page-t">
+        <small>{KIND[r.kind]}</small>
+        {r.title}
+      </h1>
 
-      {r.kind !== 'practice' && (secs.length > 1 || (secs.length === 1 && secs[0].status !== 'scored')) && (
-        <div className={`rs-secs n${Math.min(4, secs.length)}`}>
-          {secs.map((x) => <SectionCard key={x.key} x={x} r={r} />)}
-        </div>
-      )}
+      <Hero r={r} />
 
       <AnalysisCard key={r.attemptId} r={r} pending={pending} wrong={tutorWrong} onShowWrong={showWrong} />
 
-      {auto.length > 0 && (
-        <div className="kv kv3">
-          <div><b className="tnum">{r.correctCount}<small>/{r.questionCount}</small></b><span>to'g'ri</span></div>
-          <div><b className="tnum">{r.questionCount ? Math.round((r.correctCount / r.questionCount) * 100) : 0}%</b><span>aniqlik</span></div>
-          <div><b className="tnum">{counts.empty}</b><span>javobsiz</span></div>
-        </div>
+      {showSecs && (
+        <ul className="rs2-list" aria-label="Bo'limlar">
+          {secs.map((x) => <SectionRow key={x.key} x={x} r={r} />)}
+        </ul>
       )}
 
-      {topics.length > 0 && (
-        <div className="card stack8 rs-topics">
-          <div className="between"><div className="h">Mavzular bo'yicha</div><span className="small mut">zaifdan kuchliga</span></div>
-          {topics.map((t) => {
-            const p = Math.round((t.correct / t.total) * 100);
-            return (
-              <div key={t.topicId} className="rs-topic">
-                <span className={`rs-tdot${p < 50 ? ' weak' : p >= 80 ? ' strong' : ''}`} aria-hidden />
-                <span className="grow rs-tname">{t.title}</span>
-                <span className="mini"><i style={{ width: `${p}%` }} /></span>
-                <b className="tnum">{t.correct}/{t.total}</b>
-              </div>
-            );
-          })}
-          <div className="rs-tlegend small mut"><span><i className="weak" />50% dan past</span><span><i className="strong" />80% va yuqori</span></div>
-        </div>
-      )}
-
-      {r.proLocked && auto.some((q) => q.correct === false) && (
-        <div className="lock">
-          <b>To'g'ri javob va izohlar — Pro'da</b>
-          <p>Har bir xato savolning to'g'ri javobi va tushuntirishini ko'rib, xatolaringizdan o'rganing.</p>
-          <button className="btn btn-lime" onClick={() => paywall('explanations', r.examCode)}>Pro bilan ochish</button>
-        </div>
-      )}
-
-      </div>
-      <div className="rs-main st">
-      {reviews.length > 0 && (
-        <div className="stack8">
-          <div className="h" style={{ marginTop: 4 }}>Writing va Speaking bahosi</div>
-          {reviews.map((x) => <SkillReview key={`${x.skill}.${x.rubric}`} rv={x} exam={r.examCode} />)}
-        </div>
-      )}
-      <div className="between" style={{ marginTop: 4 }} ref={answersRef}>
-        <div className="h">Javoblar</div>
-        {list.length > 0 && (
-          <button className="pl-link rs-all" onClick={() => setOpen((o) => (o.size ? new Set() : new Set(list.map((q) => q.id))))}>{open.size ? 'Hammasini yopish' : 'Hammasini ochish'}</button>
-        )}
-      </div>
-      {auto.length > 0 && (
-        <div className="rs-filter" role="tablist">
-          {(
-            [
-              ['all', 'Hammasi'],
-              ['no', 'Xato'],
-              ['empty', "Bo'sh"],
-              ['ok', "To'g'ri"],
-            ] as const
-          )
-            .filter(([k]) => k === 'all' || counts[k] > 0)
-            .map(([k, label]) => (
-              <button key={k} role="tab" aria-selected={filter === k} className={`${filter === k ? 'on' : ''} ${k}`} onClick={() => (haptic('select'), setFilter(k))}>
-                {label} <span className="tnum">{counts[k]}</span>
-              </button>
+      {weakTopics.length > 0 && (
+        <section className="rs2-sec" aria-label="Zaif mavzular">
+          <h2>Zaif mavzular</h2>
+          <ul className="rs2-list">
+            {weakTopics.map((t) => (
+              <li key={t.topicId} className="rs2-row">
+                <span className="rs2-l rs2-grow">{t.title}</span>
+                <span className="rs2-v tnum">{t.correct}/{t.total}</span>
+              </li>
             ))}
-        </div>
+          </ul>
+        </section>
       )}
-      <div className="stack8">
-        {list.map((q) => <ReviewItem key={q.id} q={q} attemptId={r.attemptId} open={open.has(q.id)} onToggle={() => toggle(q.id)} holistic={(q.type === 'writing' || q.type === 'speaking') && holisticSkills.has(q.type)} exam={r.examCode} />)}
-        {list.length === 0 && <div className="empty-note">Bu bo'limda savol yo'q</div>}
-      </div>
 
-      <div className="rs-actions">
-        <button className="btn btn-outline" onClick={() => nav('/tests')}>Testlar</button>
-        <Link to="/" className="btn btn-primary">Bosh sahifaga</Link>
-      </div>
-      </div>
-      </div>
+      {explLocked && (
+        <button type="button" className="rs2-row rs2-solo rs2-btn" onClick={() => paywall('explanations', r.examCode)}>
+          <span className="rs2-l rs2-grow">To'g'ri javob va izohlar</span>
+          <span className="pill ink">Pro</span>
+          <Chev />
+        </button>
+      )}
+
+      {reviews.length > 0 && (
+        <section className="rs2-sec" aria-label="Writing va Speaking bahosi">
+          <h2>Writing va Speaking</h2>
+          {reviews.map((x) => <SkillReview key={`${x.skill}.${x.rubric}`} rv={x} exam={r.examCode} />)}
+        </section>
+      )}
+
+      <section className="rs2-sec" ref={answersRef} aria-label="Javoblar">
+        <div className="rs2-sh">
+          <h2>Javoblar</h2>
+          {filters.length > 1 && (
+            <div className="rs2-seg" role="tablist" aria-label="Savollar filtri">
+              {filters.map(([k, label]) => (
+                <button key={k} type="button" role="tab" aria-selected={filter === k} className={filter === k ? 'on' : ''} onClick={() => (haptic('select'), setFilter(k))}>
+                  {label} <span className="tnum">{counts[k]}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {list.length > 0 ? (
+          <ul className="rs2-qs">
+            {list.map((q) => <ReviewItem key={q.id} q={q} attemptId={r.attemptId} open={open.has(q.id)} onToggle={() => toggle(q.id)} holistic={(q.type === 'writing' || q.type === 'speaking') && holisticSkills.has(q.type)} exam={r.examCode} />)}
+          </ul>
+        ) : (
+          <div className="empty-note">Bu bo'limda savol yo'q</div>
+        )}
+      </section>
       {zoom && <ImageZoom src={zoom.src} alt={zoom.alt} onClose={() => setZoom(null)} />}
     </div>
   );

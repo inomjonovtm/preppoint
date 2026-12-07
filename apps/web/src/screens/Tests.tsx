@@ -1,19 +1,22 @@
 /**
- * Testlar: «Mavzular | Mock testlar». Mavzular — bo'lim/fan bo'yicha guruhlangan mavzular (har biri: mashqlar soni,
- * bajarilgani va tavsiya etilgan daraja); mavzu ekrani (?topic=<id>) — 3 daraja × mashqlar va «Davom etish».
- * Mock testlar (?tab=mock) — daraja testi va to'liq mocklar. Takrorlash va AI Speaking — ixcham qatorlar.
+ * Testlar (/tests, minimal v2, 2026-12-07): yechsa bo'ladigan testlar — toza qatorlar, turlar bo'yicha:
+ *  1) Mock testlar (birinchi — daraja testi), 2) Mashq — mavzular (bo'lim/fan bo'yicha), 3) xatolar daftari va AI Speaking.
+ * Har qatorda: nom, daqiqa va holat (yechilgan / yangi / davom etish / Pro). Imtihon — sarlavhadagi ExamChip;
+ * Milliy fani — bitta qator (oyna). Mavzu ekrani (?topic=<id>) — darajalar bo'yicha mashqlar va bitta asosiy tugma.
  */
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { meHasExamPro, type AttemptView, type ExamCode, type StatsRes, type SubjectView, type TestCard } from '@marra/shared';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { meHasExamPro, type AttemptView, type StatsRes, type SubjectView, type TestCard } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
-import { BackLink, EXAM_SHORT, ErrorBox, ListRow, Seg, Spinner, levelName, useApiErrorHandler, useBack, usePaywall } from '../components/ui';
+import { BackLink, ErrorBox, Spinner, levelName, useApiErrorHandler, useBack, usePaywall } from '../components/ui';
 import { Sheet } from '../components/controls';
-import { CheckMark } from '../components/icons';
-import { reviewMinutes, useReviewSummary } from '../components/learn';
+import { CheckMark, Chevron } from '../components/icons';
+import { useReviewSummary } from '../components/learn';
+import { ExamChip } from '../components/examSwitch';
 import { useLoad } from '../hooks';
+import './tests.css';
 
 type Lvl = 1 | 2 | 3;
 interface Topic {
@@ -24,7 +27,6 @@ interface Topic {
   done: number;
 }
 
-const ALL_EXAMS: ExamCode[] = ['sat', 'ielts', 'cefr'];
 const CEFR_ORDER = ['Listening', 'Reading', 'Writing', 'Speaking'];
 const isDone = (t: TestCard) => !!t.lastAttemptId;
 
@@ -44,19 +46,52 @@ function shortName(t: TestCard, n: number): string {
   return r;
 }
 
-/** Mashq holati (o'ngda): Pro qulfi, davom etayotgan, bajarilgan (eng yaxshi natija) yoki o'q (undefined). */
-function testEnd(t: TestCard, mock = false) {
-  if (t.locked) return <span className="pill ink">Pro</span>;
-  if (t.inProgressAttemptId) return <span className="pill accent">Davom etish</span>;
-  if (isDone(t)) return t.best ? <span className="pill lime">{mock ? `Bajarilgan · ${t.best}` : t.best}</span> : mock ? <span className="pill lime">Bajarilgan</span> : <CheckMark on />;
-  return undefined;
+/** Test holati (o'ngda): Pro qulfi, davom etish, yechilgan (eng yaxshi natija bilan) yoki yangi. */
+function testStatus(t: TestCard): ReactNode {
+  if (t.locked) return <span className="tl-pro">Pro</span>;
+  if (t.inProgressAttemptId) return <span className="tl-s now">davom etish</span>;
+  if (isDone(t)) return <span className="tl-s">yechilgan{t.best ? ` · ${t.best}` : ''}</span>;
+  return <span className="tl-s">yangi</span>;
+}
+
+/** Mavzu holati: hammasi qulf — Pro; boshlangan — davom etish; bajarilganlar soni yoki yangi. */
+function topicStatus(tp: Topic): ReactNode {
+  if (tp.tests.every((t) => t.locked)) return <span className="tl-pro">Pro</span>;
+  if (tp.tests.some((t) => t.inProgressAttemptId && !t.locked)) return <span className="tl-s now">davom etish</span>;
+  if (tp.done === tp.tests.length) return <span className="tl-s">yechilgan</span>;
+  if (tp.done > 0) return <span className="tl-s tnum">{tp.done} / {tp.tests.length}</span>;
+  return <span className="tl-s">yangi</span>;
+}
+
+/** Ro'yxat qatori: chapda nom va qisqa izoh, o'ngda holat va belgi (current: true — tanlangan, false — belgisiz). */
+function Row({ title, sub, end, onClick, to, disabled, current }: { title: ReactNode; sub?: ReactNode; end?: ReactNode; onClick?: () => void; to?: string; disabled?: boolean; current?: boolean }) {
+  const body = (
+    <>
+      <span className="tl-l">
+        <b>{title}</b>
+        {sub ? <small>{sub}</small> : null}
+      </span>
+      {end}
+      {current ? <CheckMark on /> : current === undefined ? <Chevron /> : null}
+    </>
+  );
+  if (to)
+    return (
+      <Link to={to} className="tl-row" onClick={() => haptic('tap')}>
+        {body}
+      </Link>
+    );
+  return (
+    <button type="button" className="tl-row" onClick={onClick} disabled={disabled} aria-current={current ? 'true' : undefined}>
+      {body}
+    </button>
+  );
 }
 
 export function Tests() {
   const nav = useNavigate();
   const [sp, setSp] = useSearchParams();
   const topicKey = sp.get('topic');
-  const tab: 'topics' | 'mock' = sp.get('tab') === 'mock' ? 'mock' : 'topics';
   // menyuda yo'q (Reja → Qo'shimcha mashq): ildizdan orqaga — Reja
   useBack(topicKey ? '/tests' : '/plan');
   const { me, exam, setExam } = useSession();
@@ -136,17 +171,15 @@ export function Tests() {
   }, [topics, exam, subjects.data]);
 
   /** Tavsiya etilgan daraja: mavzu aniqligidan (Pro), bo'lmasa birinchi bajarilmagan daraja. */
-  const recOf = (tp: Topic): { level: Lvl; fromAcc: boolean } | null => {
+  const recOf = (tp: Topic): Lvl | null => {
     const levels = [...new Set(tp.tests.map((t) => t.level).filter((l): l is Lvl => !!l))].sort();
     if (!levels.length) return null;
     const acc = accuracy.get(tp.title);
     if (typeof acc === 'number') {
       const want: Lvl = acc < 50 ? 1 : acc < 75 ? 2 : 3;
-      const near = levels.reduce((b, l) => (Math.abs(l - want) < Math.abs(b - want) ? l : b), levels[0]);
-      return { level: near, fromAcc: true };
+      return levels.reduce((b, l) => (Math.abs(l - want) < Math.abs(b - want) ? l : b), levels[0]);
     }
-    const open = levels.find((l) => tp.tests.some((t) => t.level === l && !isDone(t)));
-    return { level: open ?? levels[levels.length - 1], fromAcc: false };
+    return levels.find((l) => tp.tests.some((t) => t.level === l && !isDone(t))) ?? levels[levels.length - 1];
   };
 
   const curTopic = topicKey ? topics.find((t) => t.key === topicKey) ?? null : null;
@@ -163,9 +196,9 @@ export function Tests() {
     const open = (t: TestCard) => !isDone(t) && !t.locked;
     const next =
       curTopic.tests.find((t) => t.inProgressAttemptId && !t.locked) ??
-      (rec ? curTopic.tests.find((t) => t.level === rec.level && open(t)) : undefined) ??
+      (rec ? curTopic.tests.find((t) => t.level === rec && open(t)) : undefined) ??
       curTopic.tests.find(open) ??
-      (rec ? curTopic.tests.find((t) => t.level === rec.level && !t.locked) : undefined) ??
+      (rec ? curTopic.tests.find((t) => t.level === rec && !t.locked) : undefined) ??
       null;
     const started = curTopic.done > 0 || curTopic.tests.some((t) => t.inProgressAttemptId);
     const allDone = curTopic.done === curTopic.tests.length;
@@ -174,163 +207,133 @@ export function Tests() {
       if (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0) nav(-1);
       else setParams({ topic: null });
     };
+    const rows = (ts: TestCard[]) => (
+      <div className="tl-card">
+        {ts.map((t, n) => (
+          <Row key={t.id} title={shortName(t, n + 1)} sub={`${t.minutes} daq`} end={testStatus(t)} disabled={busy === t.id} onClick={() => void start(t)} />
+        ))}
+      </div>
+    );
     return (
-      <div className="screen st s-narrow">
+      <div className="screen no-tab st tl">
         <button type="button" className="back" onClick={back}>
           <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 1L1 7l6 6" /></svg>
           Testlar
         </button>
-        <div className="s-topic-h">
+        <div className="tl-title">
           <h1 className="page-t">{curTopic.title}</h1>
-          <div className="row">
-            <span>{curTopic.tests.length} mashq{curTopic.done ? ` · ${curTopic.done} tasi bajarilgan` : ''}</span>
-            {rec && <span className={`pill${rec.fromAcc ? ' lime' : ''}`}>{rec.fromAcc ? 'Sizga: ' : ''}{levelName(rec.level, exam)}</span>}
-          </div>
+          <small className="tnum">{curTopic.tests.length} mashq{curTopic.done ? ` · ${curTopic.done} yechilgan` : ''}</small>
         </div>
         {next && (
-          <button type="button" className="btn btn-ink s-cta" disabled={busy === next.id} onClick={() => start(next)}>
+          <button type="button" className="tl-go" disabled={busy === next.id} onClick={() => void start(next)}>
             {next.inProgressAttemptId || (started && !allDone) ? 'Davom etish' : allDone ? 'Yana mashq qilish' : 'Boshlash'}
           </button>
         )}
         {byLevel.map(({ l, tests: ts }) => (
-          <section key={l} className="stack8" aria-label={levelName(l, exam)}>
-            <div className="s-gh" style={{ marginBottom: 0 }}>{levelName(l, exam)}</div>
-            <div className="s-list">
-              {ts.map((t, n) => (
-                <ListRow key={t.id} title={shortName(t, n + 1)} sub={`${t.questionCount} savol · ${t.minutes} daqiqa`} end={testEnd(t)} disabled={busy === t.id} onClick={() => start(t)} />
-              ))}
-            </div>
+          <section key={l} className="tl-sec" aria-label={levelName(l, exam)}>
+            <h2 className="tl-h">
+              {levelName(l, exam)}
+              {byLevel.length > 1 && l === rec && <span className="rec">tavsiya</span>}
+            </h2>
+            {rows(ts)}
           </section>
         ))}
-        {noLevel.length > 0 && (
-          <div className="s-list">
-            {noLevel.map((t, n) => (
-              <ListRow key={t.id} title={shortName(t, n + 1)} sub={`${t.questionCount} savol · ${t.minutes} daqiqa`} end={testEnd(t)} disabled={busy === t.id} onClick={() => start(t)} />
-            ))}
-          </div>
-        )}
+        {noLevel.length > 0 && rows(noLevel)}
         {toast}
       </div>
     );
   }
 
   // ── Ro'yxat ──
-  const goalExams = [...new Set(me.goals.map((g) => g.examCode))];
-  const switchExams = goalExams.length === 0 ? ALL_EXAMS : goalExams.indexOf(exam) >= 0 ? goalExams : [...goalExams, exam];
   const milliySubjects = (subjects.data ?? []).filter((s) => !s.hidden || s.slug === subject || s.slug === goalSubject);
   const curSubject = (subjects.data ?? []).find((s) => s.slug === subject) ?? null;
-  const mocks = list.filter((t) => t.kind === 'diagnostic' || t.kind === 'mock');
-  const extras = [
-    reviewDue > 0 && <ListRow key="rv" to={`/review?exam=${exam}`} title={`Takrorlash · ${reviewDue} ta xato`} sub={`~${reviewMinutes(reviewDue)} daqiqa · xatolar daftari`} end={<span className="pill accent">{reviewDue}</span>} />,
-    (exam === 'ielts' || exam === 'cefr') && (
-      <ListRow key="sp" to={exam === 'cefr' ? '/speaking?exam=cefr' : '/speaking'} title="AI Speaking imtihoni" sub="Ovozli imtihonchi va batafsil baho" end={meHasExamPro(me, exam) ? undefined : <span className="pill lime">Pro</span>} />
-    ),
-  ].filter(Boolean);
+  // daraja testi birinchi, keyin mocklar (server tartibida)
+  const mocks = [...list.filter((t) => t.kind === 'diagnostic'), ...list.filter((t) => t.kind === 'mock')];
+  const showSubject = exam === 'milliy' && milliySubjects.length > 1;
+  const steer = exam === 'milliy' && curSubject?.steerTo === 'cefr';
+  const reviewTotal = review?.total ?? 0;
+  const showReview = reviewDue > 0 || reviewTotal > 0;
+  const showSpeaking = exam === 'ielts' || exam === 'cefr';
 
   return (
-    <div className="screen st s-narrow">
+    <div className="screen no-tab st tl">
       <BackLink to="/plan" />
-      <div className="page-h">
-        <h1 className="page-t">
-          <small>{exam === 'milliy' && curSubject ? `Milliy · ${curSubject.title}` : EXAM_SHORT[exam]}</small>
-          Testlar
-        </h1>
+      <div className="tl-head">
+        <h1 className="page-t">Testlar</h1>
+        <ExamChip />
       </div>
-      {switchExams.length > 1 && (
-        <div className="s-switch" role="group" aria-label="Imtihon">
-          {switchExams.map((e) => (
-            <button key={e} type="button" aria-pressed={exam === e} onClick={() => (haptic('select'), setExam(e), setParams({ topic: null }))}>
-              <i className={e} aria-hidden />
-              {EXAM_SHORT[e]}
+      {(showSubject || steer) && (
+        <div className="tl-card">
+          {showSubject && (
+            <button type="button" className="tl-row" aria-haspopup="dialog" onClick={() => (haptic('tap'), setSubjSheet(true))}>
+              <span className="tl-l"><b>Fan</b></span>
+              <span className="tl-s">{curSubject?.title ?? 'Tanlash'}</span>
+              <Chevron />
             </button>
-          ))}
+          )}
+          {/* Ingliz tili milliy sertifikati Multilevel formatida — CEFR testlariga o'tish */}
+          {steer && (
+            <button type="button" className="tl-row" onClick={() => (haptic('select'), setExam('cefr'))}>
+              <span className="tl-l">
+                <b>CEFR Multilevel testlari</b>
+                <small>Ingliz tili sertifikati shu formatda</small>
+              </span>
+              <Chevron />
+            </button>
+          )}
         </div>
       )}
-      {exam === 'milliy' && milliySubjects.length > 1 && (
-        <div className="s-list">
-          <ListRow title={curSubject?.title ?? 'Fan'} sub="Fanni almashtirish" onClick={() => (haptic('select'), setSubjSheet(true))} />
-        </div>
-      )}
-      {exam === 'milliy' && curSubject?.steerTo === 'cefr' && (
-        <div className="steer">
-          <span>
-            <b>Chet tili sertifikati — CEFR Multilevel</b>
-            <span>Ingliz tili milliy sertifikati Multilevel formatida topshiriladi.</span>
-          </span>
-          <button type="button" className="btn btn-ink btn-sm" onClick={() => (haptic('select'), setExam('cefr'))}>CEFR testlari</button>
-        </div>
-      )}
-      {extras.length > 0 && <div className="s-list">{extras}</div>}
-      <Seg
-        label="Testlar turi"
-        value={tab}
-        options={[
-          { key: 'topics', label: 'Mavzular' },
-          { key: 'mock', label: exam === 'cefr' ? "To'liq testlar" : 'Mock testlar' },
-        ]}
-        onChange={(v) => setParams({ tab: v === 'mock' ? 'mock' : null, topic: null })}
-      />
       {tests.error && <ErrorBox error={tests.error} retry={tests.reload} />}
       {!tests.data && !tests.error && <Spinner />}
-      {tests.data && (
-        <div className="s-pane" key={`${q}-${tab}`}>
-          {tab === 'topics' ? (
-            topics.length === 0 ? (
-              <div className="card mut">Bu bo'limda mavzu mashqlari tez orada qo'shiladi.</div>
-            ) : (
-              groups.map((g) => (
-                <section key={g.name || 'all'} className="stack8" aria-label={g.name || 'Mavzular'}>
-                  {groups.length > 1 && g.name && <div className="s-gh" style={{ marginBottom: 0 }}>{g.name}</div>}
-                  <div className="s-list">
-                    {g.topics.map((tp) => {
-                      const rec = recOf(tp);
-                      return (
-                        <ListRow
-                          key={tp.key}
-                          title={tp.title}
-                          sub={`${tp.tests.length} mashq${tp.done ? ` · ${tp.done} tasi bajarilgan` : ''}`}
-                          end={rec ? <span className={`pill${rec.fromAcc ? ' lime' : ''}`}>{levelName(rec.level, exam)}</span> : undefined}
-                          onClick={() => (haptic('tap'), setParams({ topic: tp.key }, true))}
-                        />
-                      );
-                    })}
-                  </div>
-                </section>
-              ))
-            )
-          ) : mocks.length === 0 ? (
-            <div className="card mut">To'liq testlar tez orada qo'shiladi.</div>
-          ) : (
-            <div className="s-list">
-              {mocks.map((t) => (
-                <ListRow
-                  key={t.id}
-                  title={t.kind === 'diagnostic' ? 'Daraja testi' : t.title}
-                  sub={`${t.minutes} daqiqa · ${t.questionCount} savol${t.kind === 'diagnostic' ? ' · bepul' : ''}`}
-                  end={testEnd(t, true)}
-                  disabled={busy === t.id}
-                  onClick={() => start(t)}
-                />
+      {tests.data && mocks.length === 0 && topics.length === 0 && <p className="tl-note">Bu bo'limda testlar tez orada qo'shiladi.</p>}
+      {tests.data && mocks.length > 0 && (
+        <section className="tl-sec" aria-label={exam === 'cefr' ? "To'liq testlar" : 'Mock testlar'}>
+          <h2 className="tl-h">{exam === 'cefr' ? "To'liq testlar" : 'Mock testlar'}</h2>
+          <div className="tl-card">
+            {mocks.map((t) => (
+              <Row key={t.id} title={t.kind === 'diagnostic' ? 'Daraja testi' : t.title} sub={`${t.minutes} daq`} end={testStatus(t)} disabled={busy === t.id} onClick={() => void start(t)} />
+            ))}
+          </div>
+        </section>
+      )}
+      {tests.data &&
+        groups.map((g) => (
+          <section key={g.name || 'all'} className="tl-sec" aria-label={groups.length > 1 && g.name ? `Mashq · ${g.name}` : 'Mashq'}>
+            <h2 className="tl-h">
+              Mashq
+              {groups.length > 1 && g.name && <span>{g.name}</span>}
+            </h2>
+            <div className="tl-card">
+              {g.topics.map((tp) => (
+                <Row key={tp.key} title={tp.title} sub={`${tp.tests.length} mashq`} end={topicStatus(tp)} onClick={() => (haptic('tap'), setParams({ topic: tp.key }, true))} />
               ))}
             </div>
+          </section>
+        ))}
+      {tests.data && (showReview || showSpeaking) && (
+        <div className="tl-card">
+          {showReview && (
+            <Row
+              to={reviewDue > 0 ? `/review?exam=${exam}` : '/review'}
+              title="Xatolar daftari"
+              end={<span className={`tl-s tnum${reviewDue > 0 ? ' now' : ''}`}>{reviewDue > 0 ? `${reviewDue} ta takrorlash` : `${reviewTotal} ta savol`}</span>}
+            />
           )}
-          {tab === 'topics' && reviewDue === 0 && review && review.total > 0 && (
-            <div className="s-list">
-              <ListRow to="/review" title="Xatolar daftari" sub={`${review.total} ta savol · bugun takrorlash yo'q`} />
-            </div>
+          {showSpeaking && (
+            <Row to={exam === 'cefr' ? '/speaking?exam=cefr' : '/speaking'} title="AI Speaking imtihoni" end={meHasExamPro(me, exam) ? undefined : <span className="tl-pro">Pro</span>} />
           )}
         </div>
       )}
       {subjSheet && (
         <Sheet onClose={() => setSubjSheet(false)} label="Fan">
           <div className="title">Fan</div>
-          <div className="s-list s-sheet-list">
+          <div className="tl-card tl-sheet">
             {milliySubjects.map((s) => (
-              <ListRow
+              <Row
                 key={s.slug}
                 title={s.title}
                 sub={`${s.testCount} ta test`}
-                end={s.slug === subject ? <CheckMark on /> : undefined}
+                current={s.slug === subject}
                 onClick={() => (haptic('select'), setSubject(s.slug), setParams({ topic: null }), setSubjSheet(false))}
               />
             ))}

@@ -1,98 +1,83 @@
 /**
- * Kunlik topshiriq (mockup 2-variant): bo'limlar rangli plitkalarda (foiz bilan to'ladi), tanlangan bo'lim ichidagi
- * vazifalar va Ustoz Nur izohi.
+ * Bir kunlik reja (minimal v2, 2026-12-07): orqaga, sarlavha («Dushanba, 7-dekabr»), bitta xulosa qatori
+ * (vazifa · daqiqa · foiz) va vazifalar — Reja'dagi «Bugun» kartasi bilan bir xil qatorlar (pv-row, pv-dot).
+ * Bitta asosiy tugma — keyingi bajarilmagan vazifa. Bo'lim plitkalari, foiz chiziqlari va sabab chiplari olib tashlandi;
+ * Ustoz izohi faqat vazifasiz (dam olish) kunida ko'rinadi.
  */
-import { useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
-import { isoWeekday, tashkentToday, type DayRes, type PlanReason } from '@marra/shared';
+import { isoWeekday, tashkentToday, type DayRes } from '@marra/shared';
 import { api } from '../api';
 import { useLoad } from '../hooks';
-import { haptic } from '../telegram';
 import { useActiveGoal } from '../components/shell';
-import { CheckMark } from '../components/icons';
-import { BackLink, ErrorBox, ListRow, Spinner, fmtDayStr, useBack, weekdayShort } from '../components/ui';
-import { SECTION_LABEL, SectionIcon } from '../components/sections';
+import { BackLink, ErrorBox, Spinner, fmtDayStr, useBack } from '../components/ui';
 import { useOpenItem } from './Home';
 import './path.css';
 
-function reasonText(r: PlanReason | null): string | null {
-  if (!r) return null;
-  if (r.code === 'weak') return r.pct !== undefined ? `Zaif mavzu: ${r.pct}%` : 'Zaif mavzu';
-  if (r.code === 'stretch') return 'Qiyinlik oshdi';
-  if (r.code === 'due') return 'Takrorlash vaqti';
-  if (r.code === 'quota') return 'Haftalik mashq';
-  return null;
-}
+const WEEKDAY_FULL = ['', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
+
+const Tick = () => (
+  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+    <path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 
 export function Day() {
   useBack('/plan');
   const { date = tashkentToday() } = useParams();
   const goal = useActiveGoal();
   const d = useLoad(() => (goal ? api<DayRes>(`/day?goalId=${encodeURIComponent(goal.id)}&date=${encodeURIComponent(date)}`) : Promise.resolve(null)), [goal?.id, date]);
-  const { open, toast } = useOpenItem();
-  const [pick, setPick] = useState<number | null>(null);
+  const { open, toast, busy } = useOpenItem();
   if (!goal) return <Navigate to="/" replace />;
   if (d.paywall) return <Navigate to={`/unlock/${goal.id}`} replace />;
-  if (d.error) return <div className="screen"><ErrorBox error={d.error} retry={d.reload} /></div>;
-  if (!d.data) return <div className="screen"><Spinner /></div>;
+
   const day = d.data;
-  const firstOpen = day.parts.findIndex((p) => p.pct < 100);
-  const cur = pick ?? (firstOpen < 0 ? 0 : firstOpen);
-  const part = day.parts[cur];
+  const items = day ? day.parts.flatMap((p) => p.items) : [];
+  const minutes = items.reduce((s, i) => s + i.minutes, 0);
+  const current = items.find((i) => i.status !== 'done') ?? null;
+  const started = items.some((i) => i.status === 'done');
+
   return (
     <div className="screen st dy">
       <BackLink to="/plan" />
       <div className="dy-head">
-        <div>
-          <small className="mut">{weekdayShort(isoWeekday(date))}, {fmtDayStr(date)}</small>
-          <h1 className="page-t">{day.dayNo}-kun</h1>
-        </div>
-        <span className="dy-pct">{day.pct}%</span>
+        <h1 className="page-t">
+          {WEEKDAY_FULL[isoWeekday(date)]}, {fmtDayStr(date)}
+        </h1>
+        {day && <small className="tnum">{items.length ? `${items.length} vazifa · ${minutes} daq · ${day.pct}% bajarildi` : 'Dam olish kuni'}</small>}
       </div>
-      {day.parts.length === 0 && <p className="mut">Bu kunda topshiriq yo'q — dam olish kuni.</p>}
-      <div className="dy-parts">
-        {day.parts.map((p, i) => (
-          <button key={p.section} type="button" className={`dy-part sx-${p.section}${i === cur ? ' on' : ''}`} aria-pressed={i === cur} onClick={() => (haptic('select'), setPick(i))}>
-            <span className="dy-fill" style={{ width: `${p.pct}%` }} aria-hidden />
-            <span className="dy-ic"><SectionIcon section={p.section} /></span>
-            <span className="dy-t">
-              <b>{SECTION_LABEL[p.section]}</b>
-              <small>{p.items.length > 1 ? `${p.items.length} ta · ` : ''}{p.minutes} daqiqa</small>
-            </span>
-            <b className="dy-n">{p.pct}%</b>
-          </button>
-        ))}
-      </div>
-      {part && (
-        <section className="dy-items" aria-label={`${SECTION_LABEL[part.section]} ichida`}>
-          <h2 className="h">{SECTION_LABEL[part.section]} ichida</h2>
-          <div className="s-list">
-            {part.items.map((i) => {
-              const done = i.status === 'done';
-              const why = reasonText(i.reason);
+      {d.error && <ErrorBox error={d.error} retry={d.reload} />}
+      {!day && !d.error && <Spinner />}
+      {day && items.length === 0 && <p className="dy-note">{day.coach || "Bu kunda vazifa yo'q."}</p>}
+      {day && items.length > 0 && (
+        <section className="pv-today dy-tasks" aria-label="Vazifalar">
+          <ol className="pv-list">
+            {items.map((it) => {
+              const st = it.status === 'done' ? 'done' : it === current ? 'now' : 'next';
               return (
-                <ListRow
-                  key={i.id}
-                  title={i.title}
-                  sub={
-                    <>
-                      {done ? 'bajarildi' : `${i.minutes} daqiqa`}
-                      {why && !done && <span className={`co-reason ${i.reason!.code}`}>{why}</span>}
-                    </>
-                  }
-                  done={done}
-                  end={done ? <CheckMark on /> : undefined}
-                  onClick={() => open(i)}
-                />
+                <li key={it.id}>
+                  <button
+                    type="button"
+                    className={`pv-row ${st}`}
+                    onClick={() => void open(it)}
+                    disabled={busy}
+                    aria-label={`${it.title}, ${it.minutes} daqiqa${st === 'done' ? ', bajarildi' : ''}`}
+                  >
+                    <span className="pv-dot" aria-hidden>{st === 'done' && <Tick />}</span>
+                    <span className="pv-t">{it.title}</span>
+                    <span className="pv-m">{it.minutes} daq</span>
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ol>
+          {current ? (
+            <button type="button" className="pv-go" onClick={() => void open(current)} disabled={busy}>
+              {started ? 'Davom etish' : 'Boshlash'}
+            </button>
+          ) : (
+            <p className="pv-rest">Bu kun bajarildi.</p>
+          )}
         </section>
-      )}
-      {day.coach && (
-        <p className="dy-coach">
-          <b>Ustoz Nur:</b> {day.coach}
-        </p>
       )}
       {toast}
     </div>

@@ -59,23 +59,13 @@
 .pa-changes li { display: flex; gap: 10px; }
 .pa-extra { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 
-/* ── Kunlik topshiriq ── */
+/* ── Bir kunlik reja (minimal v2): sarlavha + xulosa qatori; vazifalar — Reja'dagi pv-today/pv-row ── */
 .dy { max-width: 600px; }
-.dy-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
-.dy-pct { font: 800 15px var(--body); background: var(--ink); color: var(--ielts); padding: 8px 12px; border-radius: 999px; }
-.dy-parts { display: flex; flex-direction: column; gap: 10px; }
-.dy-part { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; min-height: 88px; padding: 14px 18px; border: 0; border-radius: 24px; background: var(--sx-soft); color: #111; text-align: left; font: inherit; cursor: pointer; transition: transform 0.15s var(--ease); }
-.dy-part:active { transform: translateY(2px); }
-.dy-part.on { outline: 3px solid var(--ink); outline-offset: 3px; }
-.dy-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--sx-fill); transition: width 0.6s var(--ease); }
-.dy-ic, .dy-t, .dy-n { position: relative; }
-.dy-ic { flex: none; width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center; background: var(--sx); color: var(--sx-ink); }
-.dy-t { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.dy-t b { font: 800 20px var(--head); }
-.dy-t small { font-size: 12px; opacity: 0.8; }
-.dy-n { font: 800 24px var(--head); }
-.dy-items { display: flex; flex-direction: column; gap: 10px; }
-.dy-coach { margin: 0; background: var(--neu); border-radius: 20px; padding: 14px 16px; font-size: 14px; line-height: 1.45; }
+.dy .back { margin-bottom: -8px; }
+.dy-head { display: flex; flex-direction: column; gap: 4px; }
+.dy-head small { font-size: 13.5px; font-weight: 600; color: var(--mut); }
+.dy-tasks { padding-top: 6px; }
+.dy-note { margin: 0; background: var(--card); border-radius: 22px; padding: 16px 18px; font-size: 14.5px; line-height: 1.45; color: var(--mut); }
 
 /* ── Reja v2 (2026-12-07 maketi): ustoz → bugun → maqsadgacha → yo'l ── */
 .pa-title { display: flex; flex-direction: column; gap: 2px; }
