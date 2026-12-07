@@ -4,3 +4,6 @@
 .pf-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--milliy); margin-left: 5px; vertical-align: 2px; }
 .goal-c.cefr { background: var(--ink); color: #fff; }
 .goal-c.cefr .edit { background: rgba(255, 255, 255, 0.16); }
+
+/* Yangi tuzilma: kartalarda pastki «lab» (soya emas) — Bosh sahifa, Reja va AI ustoz bilan bir xil */
+.prof .group { border-bottom: 4px solid #e3dfd5; }

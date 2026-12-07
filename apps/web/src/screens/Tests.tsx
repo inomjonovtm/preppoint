@@ -64,7 +64,8 @@ export function Tests() {
   const goalSubject = me.goals.find((g) => g.examCode === exam)?.subjectSlug ?? null;
   const variant = me.goals.find((g) => g.examCode === 'ielts')?.variant ?? null;
   const subjects = useLoad(() => api<SubjectView[]>(`/subjects?exam=${exam}`), [exam]);
-  const [subject, setSubject] = useState<string | null>(null);
+  // ?subject=writing — AI ustozdagi «Writing tekshiruv» shu fan bilan ochadi
+  const [subject, setSubject] = useState<string | null>(sp.get('subject'));
   useEffect(() => setSubject(exam === 'milliy' ? goalSubject ?? 'matematika' : null), [exam, goalSubject]);
   const [subjSheet, setSubjSheet] = useState(false);
   const q = `/tests?exam=${exam}${subject ? `&subject=${subject}` : ''}${exam === 'ielts' && variant ? `&variant=${variant}` : ''}`;

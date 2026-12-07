@@ -408,7 +408,7 @@ export function Profile() {
   );
 
   return (
-    <div className="screen st">
+    <div className="screen st prof">
       <h1 className={wide ? 'page-t' : 'sr-only'}>Profil</h1>
       {wide ? (
         <div className="prof-grid no-rise">

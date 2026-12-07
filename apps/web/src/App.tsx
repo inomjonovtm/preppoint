@@ -13,7 +13,9 @@ import { Player } from './screens/player/Player';
 import { Result } from './screens/Result';
 import { Stats } from './screens/Stats';
 import { Unlock } from './screens/Unlock';
-import { Progress } from './screens/Progress';
+import { Path } from './screens/Path';
+import { Day } from './screens/Day';
+import { Ustoz } from './screens/Ustoz';
 import { Profile } from './screens/Profile';
 import { Pro } from './screens/Pro';
 import { Review } from './screens/Review';
@@ -57,7 +59,10 @@ function Authed() {
           <Route path="/tests" element={<Tests />} />
           <Route path="/result/:attemptId" element={<Result />} />
           <Route path="/stats" element={<Stats />} />
-          <Route path="/progress/:goalId" element={<Progress />} />
+          <Route path="/plan" element={<Path />} />
+          <Route path="/day/:date" element={<Day />} />
+          <Route path="/ustoz" element={<Ustoz />} />
+          <Route path="/progress/:goalId" element={<Navigate to="/plan?view=skills" replace />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/pro" element={<Pro />} />
           <Route path="/review" element={<Review />} />

@@ -9,7 +9,7 @@ import { meHasAnyPro, meHasExamPro, type ExamCode } from '@marra/shared';
 import { useSession } from '../session';
 import { canFullscreen, enterFullscreen, exitFullscreen, haptic, isFullscreen } from '../telegram';
 import { EXAM_SHORT, fmtDayStr, usePaywall } from './ui';
-import { IcCards, IcHome, IcTests, IcUser } from './icons';
+import { IcHome, IcUser } from './icons';
 
 const EXAMS: ExamCode[] = ['sat', 'ielts', 'cefr'];
 const EXAM_LONG: Record<ExamCode, string> = { sat: 'SAT', ielts: 'IELTS', milliy: 'Milliy sertifikat', cefr: 'CEFR Multilevel' };
@@ -54,9 +54,9 @@ function Sidebar() {
     <aside className="sidebar" aria-label="Asosiy menyu">
       <Link to="/" className="sb-logo" aria-label="PrepPoint — bosh sahifa"><Logo size={30} light /></Link>
       <nav className="sb-nav">
-        {item('/', 'Bugun', <IcHome />, p === '/' || p.startsWith('/plan/') || p.startsWith('/review'))}
-        {anyPro && item('/tests', 'Testlar', <IcTests />, p.startsWith('/tests') || p.startsWith('/result') || p.startsWith('/speaking'))}
-        {anyPro && item('/vocab', "Lug'at", <IcCards />, p.startsWith('/vocab'))}
+        {item('/', 'Bosh sahifa', <IcHome />, p === '/')}
+        {anyPro && item('/plan', 'Reja', <IcRoute />, ['/plan', '/day', '/tests', '/result', '/vocab', '/review'].some((x) => p.startsWith(x)))}
+        {anyPro && item('/ustoz', 'AI ustoz', <IcSpark />, p.startsWith('/ustoz') || p.startsWith('/speaking'))}
         {item('/profile', 'Profil', <IcUser />, p.startsWith('/profile') || p.startsWith('/stats') || p.startsWith('/support'))}
       </nav>
       <div className="grow" />
@@ -82,10 +82,25 @@ function Sidebar() {
   );
 }
 
+/** Reja yo'li belgisi (ikki nuqta orasida ilon izi). */
+const IcRoute = () => (
+  <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden>
+    <circle cx="6" cy="18" r="2.5" />
+    <circle cx="18" cy="6" r="2.5" />
+    <path d="M8.5 18H14a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h5.5" />
+  </svg>
+);
+/** AI ustoz belgisi (yulduzcha). */
+const IcSpark = () => (
+  <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M12 3l2.2 5.6L20 10l-5.8 1.4L12 17l-2.2-5.6L4 10l5.8-1.4z" />
+  </svg>
+);
+
 const TABS = [
-  { to: '/', label: 'Bugun', icon: <IcHome /> },
-  { to: '/tests', label: 'Testlar', icon: <IcTests /> },
-  { to: '/vocab', label: "Lug'at", icon: <IcCards /> },
+  { to: '/', label: 'Bosh sahifa', icon: <IcHome /> },
+  { to: '/plan', label: 'Reja', icon: <IcRoute /> },
+  { to: '/ustoz', label: 'AI ustoz', icon: <IcSpark /> },
   { to: '/profile', label: 'Profil', icon: <IcUser /> },
 ];
 export const TAB_PATHS = TABS.map((t) => t.to);

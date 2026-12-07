@@ -14,8 +14,7 @@ import { CheckMark, IcGauge, IcPencil, IcRepeat, IcTimer } from '../components/i
 import { useLoad } from '../hooks';
 import { reviewMinutes, useReviewSummary } from '../components/learn';
 import './coach.css';
-
-const PACE_LABEL: Record<'ahead' | 'on_track' | 'behind', string> = { ahead: 'Oldinda', on_track: 'Rejada', behind: 'Orqada' };
+import { HomePro } from './HomePro';
 
 /** Vazifa sababi (AI reja) — qisqa yorliq. */
 function reasonLabel(r: PlanReason): string | null {
@@ -57,6 +56,9 @@ export function useOpenItem() {
     haptic('tap');
     if (i.status === 'done' && i.attemptId) return nav(`/result/${i.attemptId}`);
     if (i.locked) return paywall('plan_locked');
+    if (i.kind === 'vocab') return nav('/vocab');
+    if (i.kind === 'speaking') return nav('/speaking');
+    if (i.kind === 'review') return nav('/review');
     if (!i.testId) return nav('/tests');
     setBusy(true);
     try {
@@ -151,6 +153,9 @@ export function Home() {
       setStarting(false);
     }
   };
+
+  // Pro (shu imtihon reja ochiq) — yangi Bosh sahifa: ko'nikmalar, bugungi kun, Ustoz Nur
+  if (cur && !cur.locked) return <HomePro tg={cur} name={me.firstName ?? ''} streak={stats.data?.streak ?? null} reviewDue={reviewDue} />;
 
   // ── Asosiy karta: har holatda bitta asosiy harakat ──
   let card: ReactNode = null;
@@ -269,38 +274,8 @@ export function Home() {
     }
   }
 
-  // ── AI murabbiy: matn va reja sur'ati (Pro) ──
-  const coach = cur && goal && !cur.locked && cur.coach ? (
-    <div className="co-card" role="note" aria-label="Murabbiy">
-      <span className="co-who">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M12 3l2.2 5.6L20 10l-5.8 1.4L12 17l-2.2-5.6L4 10l5.8-1.4z" />
-        </svg>
-        Murabbiy
-      </span>
-      <p>{cur.coach.text}</p>
-    </div>
-  ) : null;
-  const pace = cur && goal && !cur.locked ? cur.pace : null;
-
   // ── Uchta raqam ──
-  const mini = pace && goal ? (
-    <div className="co-stats" aria-label="Reja sur'ati">
-      <div>
-        <span>Reja bajarilishi</span>
-        <b className="tnum">{pace.donePct}%</b>
-      </div>
-      <div>
-        <span>Sur'at</span>
-        <b className={pace.status === 'behind' ? 'behind' : undefined}>{PACE_LABEL[pace.status]}</b>
-      </div>
-      <div>
-        <span>Bashorat</span>
-        <b className="tnum">{goal.predictedDisplay ?? '—'}</b>
-        <span>maqsad {targetLabel(goal)}</span>
-      </div>
-    </div>
-  ) : goal ? (
+  const mini = goal ? (
     <div className="s-mini" aria-label="Qisqa ko'rsatkichlar">
       <div>
         <b className="tnum">{goal.lastScoreDisplay ?? '—'}</b>
@@ -344,7 +319,6 @@ export function Home() {
       {s.data && (
         <div className="s-home no-rise" key={goalId ?? 'none'}>
           <div className="s-col st">
-            {coach}
             {card}
             {rows.length > 0 && (
               <div className="s-lh">
@@ -354,20 +328,7 @@ export function Home() {
             )}
             {rows.length > 0 && <div className="s-list">{rows}</div>}
           </div>
-          {(mini || pace) && (
-            <div className="s-col st">
-              {mini}
-              {pace && goal && (
-                <Link className="co-why" to={`/progress/${goal.id}`} onClick={() => haptic('tap')}>
-                  <span>
-                    <b>Nega aynan shu?</b>
-                    <span>Mavzular bo'yicha darajangiz va bu hafta rejada nima o'zgardi</span>
-                  </span>
-                  <span className="s-chev" aria-hidden>›</span>
-                </Link>
-              )}
-            </div>
-          )}
+          {mini && <div className="s-col st">{mini}</div>}
         </div>
       )}
       {toast}

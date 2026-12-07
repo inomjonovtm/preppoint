@@ -1,0 +1,35 @@
+/* AI ustoz (us-): Ustoz Nur plitkasi, vositalar va chat. Soya va gradient yo'q. */
+.us { max-width: 640px; }
+.us-hero { display: flex; align-items: center; gap: 14px; background: var(--ielts); color: #111; border-radius: 26px; border-bottom: 5px solid var(--ielts-d); padding: 18px; }
+.us-hero-t { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.us-hero-t b { font: 800 22px var(--head); }
+.us-hero-t span { font-size: 14px; line-height: 1.4; }
+.us-hero-t small { font-size: 12px; font-weight: 700; }
+.us-nur { flex: none; }
+
+.us-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.us-tool { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 120px; padding: 14px 14px 44px; border-radius: 22px; text-decoration: none; box-sizing: border-box; transition: transform 0.15s var(--ease); }
+.us-tool:active { transform: translateY(2px); }
+.us-tool b { font-size: 15px; line-height: 1.2; }
+.us-tool span { font-size: 12px; opacity: 0.8; line-height: 1.3; }
+.us-tool svg { position: absolute; left: 14px; bottom: 12px; }
+.us-tool.ink { background: var(--ink); color: #fff; border-bottom: 5px solid #000; }
+.us-tool.white { background: var(--card); color: var(--ink); border-bottom: 5px solid #e3dfd5; }
+.us-tool.coral { background: #ffe3dc; color: var(--ink); border-bottom: 5px solid #f0a998; }
+
+.us-chat { background: var(--card); border-radius: 22px; border-bottom: 4px solid #e3dfd5; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.us-off { margin: 0; font-size: 14px; line-height: 1.45; color: var(--mut); }
+.us-msgs { display: flex; flex-direction: column; gap: 10px; max-height: 52vh; overflow-y: auto; font-size: 15px; line-height: 1.5; }
+.us-hint { margin: 0; font-size: 14px; color: var(--mut); }
+.us-msg { max-width: 86%; padding: 10px 13px; border-radius: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.us-msg.user { align-self: flex-end; background: var(--ink); color: #fff; border-bottom-right-radius: 6px; }
+.us-msg.assistant { align-self: flex-start; background: var(--bg); border-bottom-left-radius: 6px; }
+.us-msg.typing { color: var(--mut); }
+.us-suggest { display: flex; gap: 6px; flex-wrap: wrap; }
+.us-suggest button { border: 0; background: var(--neu); border-radius: 999px; padding: 9px 13px; font: 700 13px var(--body); min-height: 40px; cursor: pointer; color: var(--ink); }
+.us-suggest button:disabled { opacity: 0.5; cursor: default; }
+.us-form { display: flex; gap: 8px; align-items: center; background: var(--bg); border-radius: 999px; padding: 4px 4px 4px 16px; }
+.us-form input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 16px; outline: none; min-height: 44px; color: var(--ink); }
+.us-form button { flex: none; width: 44px; height: 44px; border-radius: 999px; border: 0; background: var(--ielts); color: #111; display: grid; place-items: center; cursor: pointer; }
+.us-form button:disabled { opacity: 0.45; cursor: default; }
+.us-form:focus-within { outline: 3px solid var(--sat); outline-offset: 2px; }
