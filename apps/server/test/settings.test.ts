@@ -21,7 +21,10 @@ describe('Sozlamalar ro\'yxati', () => {
     expect(SETTING_BY_KEY['welcome.days'].default).toBe(2);
     // 2026-12-06 mahsulot qoidalari: mocklar faqat Pro, tekin — kuniga 3 ta mashq, sovg'a Pro o'chiq
     expect(SETTING_BY_KEY['free.mocksPerMonth'].default).toBe(0);
-    expect(SETTING_BY_KEY['free.practicePerDay'].default).toBe(3);
+    // 2026-12-07: qattiq paywall — tekin mashq yo'q; AI murabbiy yoqilgan
+    expect(SETTING_BY_KEY['free.practicePerDay'].default).toBe(0);
+    expect(SETTING_BY_KEY['paywall.hard'].default).toBe(true);
+    expect(SETTING_BY_KEY['coach.ai'].default).toBe(true);
     expect(SETTING_BY_KEY['welcome.enabled'].default).toBe(false);
     expect(SETTING_BY_KEY['free.planDays'].default).toBe(7);
     expect(SETTING_BY_KEY['ai.dailyLimit'].default).toBe(5);

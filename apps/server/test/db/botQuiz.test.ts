@@ -4,7 +4,7 @@ import type { Update } from 'grammy/types';
 import { tashkentToday } from '@marra/shared';
 import { prisma } from '../../src/db';
 import { redis } from '../../src/redis';
-import { makeUser, resetDb, subjectId } from './helpers';
+import { makeUser, resetDb, softPaywall, subjectId } from './helpers';
 
 /**
  * Botda test yechish — haqiqiy baza bilan: bot.handleUpdate ga yangilanishlar beriladi, Bot API chaqiruvlari ushlanadi.
@@ -81,6 +81,8 @@ beforeAll(() => {
 
 beforeEach(async () => {
   await resetDb();
+  // botda tekin test oqimi — yumshoq paywall rejimida (qattiq rejimda bot testlari Pro)
+  await softPaywall();
   await redis().flushall();
   calls.length = 0;
   failNext = null;

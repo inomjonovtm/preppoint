@@ -194,6 +194,8 @@ model AdminUser {
   isActive     Boolean   @default(true) @map("is_active")
   createdAt    DateTime  @default(now()) @map("created_at")
   lastLoginAt  DateTime? @map("last_login_at")
+  /// Markaz admini botga bog'lagan Telegram (kunlik «orqada qolganlar» hisoboti uchun)
+  telegramId   BigInt?   @unique @map("telegram_id")
 
   @@map("admin_users")
 }
@@ -483,14 +485,45 @@ model Goal {
   /// { type: 'unknown' } | { type: 'score', value } | { type: 'beginner' }
   baseline      Json     @default("{}")
   active        Boolean  @default(true)
+  /// Yuklama ko'paytiruvchisi (1..1.5): 3 kun o'tkazilsa oshadi, 7 kun rejada bo'lsa kamayadi
+  loadBoost     Float    @default(1) @map("load_boost")
+  /// Shu imtihon Pro'si boshlangan Toshkent sanasi (reja va sur'at shu kundan); Pro'siz — null
+  proSince      String?  @map("pro_since")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   items PlanItem[]
+  days  GoalDay[]
 
   @@index([userId, active])
   @@map("goals")
+}
+
+/// Maqsadning kundalik yozuvi (kechki AI reja): o'zlashtirish, sur'at, murabbiy matni, reja o'zgarishlari
+model GoalDay {
+  id           String   @id @default(cuid())
+  goalId       String   @map("goal_id")
+  date         String
+  /// { topicId: { m: 0..1, n: dalil } }
+  mastery      Json     @default("{}")
+  predicted    Float?
+  planDonePct  Int      @map("plan_done_pct")
+  minutesDone  Int      @default(0) @map("minutes_done")
+  /// ahead | on_track | behind
+  status       String
+  missedStreak Int      @default(0) @map("missed_streak")
+  /// [{ code, topicId, pct }]
+  changes      Json     @default("[]")
+  coachText    String?  @map("coach_text")
+  /// ai | template
+  coachSource  String?  @map("coach_source")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@unique([goalId, date])
+  @@map("goal_days")
 }
 
 model PlanItem {
@@ -505,6 +538,10 @@ model PlanItem {
   /// todo | done | missed
   status    String  @default("todo")
   attemptId String? @map("attempt_id")
+  /// Nega shu vazifa: { code: weak|due|stretch|keep|mock|diag|eve|quota, pct? }
+  reason    Json?
+  /// plan (kechki qayta tuzish) | carried (o'tkazilgan nusxa) | deferred (o'quvchi surgan) — carried/deferred qayta tuzishda saqlanadi
+  source    String  @default("plan")
 
   goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
 

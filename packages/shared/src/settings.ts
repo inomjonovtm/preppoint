@@ -96,10 +96,12 @@ export const SETTINGS: SettingDef[] = [
   { key: 'pay.uzum.password', group: 'uzum', label: 'Webhook parol', type: 'secret', default: '' },
 
   { key: 'free.mocksPerMonth', group: 'free', label: "Tekin: oyiga nechta to'liq mock", type: 'number', default: 0, min: 0, max: 30, help: "0 — mocklar faqat Pro" },
-  { key: 'free.practicePerDay', group: 'free', label: 'Tekin: kuniga nechta mashq testi', type: 'number', default: 3, min: 0, max: 100, help: "Toshkent kuni bo'yicha. Natijada faqat to'g'ri / noto'g'ri ko'rinadi (javob va izoh — Pro)" },
+  { key: 'free.practicePerDay', group: 'free', label: 'Tekin: kuniga nechta mashq testi', type: 'number', default: 0, min: 0, max: 100, help: "Toshkent kuni bo'yicha. 2026-12-07 dan qattiq paywall — 0 (faqat yumshoq rejimda ishlaydi)" },
+  { key: 'paywall.hard', group: 'free', label: 'Qattiq paywall: ilova faqat Pro bilan', type: 'boolean', default: true, help: "Pro'siz: onboarding, bepul daraja testi, to'lov, profil va yordam. O'chirilsa — eski yumshoq rejim" },
   { key: 'free.planDays', group: 'free', label: 'Tekin: rejaning necha kuni ochiq (ishlatilmaydi)', type: 'number', default: 7, min: 1, max: 30, help: "2026-12 dan shaxsiy reja to'liq Pro — bu qiymat hisobga olinmaydi" },
 
   { key: 'ai.enabled', group: 'ai', label: 'AI baholash yoqilgan', type: 'boolean', default: true },
+  { key: 'coach.ai', group: 'ai', label: 'Murabbiy matnini AI yozadi', type: 'boolean', default: true, help: "O'chiq yoki kalit yo'q — shablon matn (reja baribir har kecha tuziladi)" },
   { key: 'ai.anthropicKey', group: 'ai', label: 'Anthropic API kaliti', type: 'secret', default: '', help: 'console.anthropic.com → API keys' },
   { key: 'ai.model', group: 'ai', label: 'Claude modeli', type: 'text', default: 'claude-opus-5-5', help: 'Arzonroq: claude-sonnet-5-5 ($2 / $10 1M token uchun); standart Opus 5.5 — $4 / $20' },
   { key: 'ai.sttKey', group: 'ai', label: "OpenAI API kaliti (ovozni matnga o'girish)", type: 'secret', default: '', help: "Bo'sh bo'lsa Speaking baholanmaydi" },

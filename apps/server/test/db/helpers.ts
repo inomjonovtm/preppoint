@@ -12,6 +12,17 @@ export async function resetDb(): Promise<void> {
 }
 
 /**
+ * Yumshoq paywall (2026-12-07 gacha bo'lgan rejim): `paywall.hard = false` va tekin mashqlar kuniga `practicePerDay` ta.
+ * Tekin limitlar va botdagi tekin test oqimini sinovchi eski testlar uchun.
+ */
+export async function softPaywall(practicePerDay = 3): Promise<void> {
+  const { loadSettings } = await import('../../src/services/settings');
+  for (const [key, value] of [['paywall.hard', false], ['free.practicePerDay', practicePerDay]] as const)
+    await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+  await loadSettings(true);
+}
+
+/**
  * Eski (2026-12-06 gacha) bazadagi Milliy sertifikat imtihoni — katalogda endi yo'q. Milliy kodi (baholash, AI)
  * va olib tashlash skripti testlari uchun.
  */

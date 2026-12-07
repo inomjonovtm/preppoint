@@ -8,7 +8,7 @@ import { regeneratePlan, testDifficulties } from '../../src/services/plans';
 import { loadTree, saveTree, toFull } from '../../src/services/content';
 import { seedContent } from '../../prisma/content';
 import { applyProductRules } from '../../scripts/apply-product-rules';
-import { api, makeTest, makeUser, resetDb } from './helpers';
+import { api, makeTest, makeUser, resetDb, softPaywall } from './helpers';
 
 /**
  * Mahsulot qoidalari (2026-12-06): daraja testi tekin, natijasi / reja / ikkinchi yo'nalish / mocklar — Pro;
@@ -95,6 +95,7 @@ describe('daraja testi natijasi — Pro', () => {
   });
 
   it("Pro foydalanuvchida daraja testi darhol ochiq; mashq natijasi tekin foydalanuvchida qulf emas (faqat to'g'ri / noto'g'ri)", async () => {
+    await softPaywall();
     const { result } = await diagnosticDone(true);
     expect(result.locked).toBe(false);
     expect(result.score.sections.length).toBeGreaterThan(0);
@@ -248,7 +249,8 @@ describe("ikkinchi yo'nalish — Pro", () => {
   });
 });
 
-describe('tekin mashq va mock chegaralari', () => {
+describe('tekin mashq va mock chegaralari (yumshoq rejim)', () => {
+  beforeEach(() => softPaywall());
   it("tekin: Toshkent kunida 3 ta mashq, 4-si — 402 practice_limit; davom etayotgani qayta ochiladi; Pro — cheksiz", async () => {
     const u = await makeUser();
     const tests = await Promise.all([1, 2, 3, 4].map(() => makeTest({ exam: 'sat', subject: 'math', kind: 'practice' })));
@@ -269,8 +271,7 @@ describe('tekin mashq va mock chegaralari', () => {
   });
 
   it("sozlama: free.practicePerDay = 1", async () => {
-    await prisma.setting.create({ data: { key: 'free.practicePerDay', value: 1 } });
-    await loadSettings(true);
+    await softPaywall(1);
     const u = await makeUser();
     const [a, b] = await Promise.all([1, 2].map(() => makeTest({ exam: 'sat', subject: 'math', kind: 'practice' })));
     expect((await api(app, 'POST', `/api/tests/${a.id}/start`, u.auth, {})).status).toBe(200);
