@@ -1,6 +1,7 @@
-import { EXAMS, addDaysStr, buildPlan, isoWeekday, missedStreak, paceStatus, planDonePct, shiftMissed, tashkentToday, type PaceItem, type PlanReason, type TodayGoal, type PlanItemDraft, type PlanItemState, type PlanItemView, type PlanPractice, type PlanRes, type TodayRes, type TopicMastery } from '@marra/shared';
+import { EXAMS, addDaysStr, buildPlan, isoWeekday, missedStreak, paceStatus, planDonePct, shiftMissed, tashkentToday, type PaceItem, type PlanReason, type Section, type TodayGoal, type PlanItemDraft, type PlanItemState, type PlanItemView, type PlanPractice, type PlanRes, type TodayRes, type TopicMastery } from '@marra/shared';
 import { Prisma, type Goal, type PlanItem } from '@prisma/client';
-import { goalMastery, PRODUCTIVE_SKILLS } from './goalMastery';
+import { goalMastery, PRODUCTIVE_SKILLS, skillOfTopic } from './goalMastery';
+import { speakingAvailable } from './ai/budget';
 import { coachTemplate } from './coach';
 import { prisma } from '../db';
 import { notFound } from '../lib/errors';
@@ -53,8 +54,11 @@ async function planContext(goal: Goal, today: string) {
     weakness[id] = 1 - t.m;
     if (t.n > 0) accuracy[id] = t.m;
   }
+  // AI Speaking ishlasa — speaking topshirig'i (IELTS/CEFR), Speaking mavzulari kvotasi o'rniga
+  const speaking = (goal.examCode === 'ielts' || goal.examCode === 'cefr') && (await speakingAvailable());
   // Writing / Speaking bahosi yo'q — vaznli tanlovdan tashqari, haftasiga bir marta
-  const quotaTopics = topics.filter((t) => t.skill && PRODUCTIVE_SKILLS.has(t.skill) && !(mastery[t.id]?.n > 0)).map((t) => t.id);
+  const quotaTopics = topics.filter((t) => t.skill && PRODUCTIVE_SKILLS.has(t.skill) && !(mastery[t.id]?.n > 0) && !(speaking && t.skill === 'speaking')).map((t) => t.id);
+  const speakingIds = new Set(speaking ? topics.filter((t) => t.skill === 'speaking').map((t) => t.id) : []);
   const baseline = (goal.baseline ?? {}) as { type?: string };
   return {
     mastery,
@@ -65,8 +69,10 @@ async function planContext(goal: Goal, today: string) {
       needsDiagnostic: baseline.type === 'unknown' && diagDone === 0,
       diagnosticTestId: diag?.id ?? null,
       mockTestIds: mocks.map((m) => m.id),
-      practice: pool,
+      practice: speakingIds.size ? pool.filter((p) => !speakingIds.has(p.topicId)) : pool,
       weakness,
+      vocab: { minutes: goal.minutesPerDay >= 40 ? 10 : 5 },
+      ...(speaking ? { speaking: { perWeek: 2, minutes: 15 } } : {}),
       accuracy,
       quotaTopics,
       loadBoost: goal.loadBoost,
@@ -180,12 +186,27 @@ async function titlesFor(items: PlanItem[]): Promise<(i: PlanItem) => string> {
   return (i) => {
     if (i.kind === 'diagnostic') return 'Daraja testi';
     if (i.kind === 'review') return 'Takrorlash: zaif mavzular';
+    if (i.kind === 'vocab') return "Lug'at: kunlik so'zlar";
+    if (i.kind === 'speaking') return 'Speaking: AI imtihonchi';
     if (i.kind === 'mock') return t.get(i.testId ?? '') ?? "To'liq mock";
     return (i.topicId && p.get(i.topicId)) || t.get(i.testId ?? '') || 'Mashq';
   };
 }
 
-function toView(i: PlanItem, title: string, lockFrom: string | null): PlanItemView {
+/** Bo'lim: lug'at/speaking turi, mashq — mavzu ko'nikmasidan (SAT — umumiy test). */
+async function sectionsFor(items: PlanItem[], examCode: string): Promise<(i: PlanItem) => Section> {
+  const ids = [...new Set(items.map((i) => i.topicId).filter((x): x is string => !!x))];
+  const rows = ids.length ? await prisma.topic.findMany({ where: { id: { in: ids } }, select: { id: true, title: true, subject: { select: { slug: true } } } }) : [];
+  const skill = new Map(rows.map((t) => [t.id, skillOfTopic(examCode, t.subject.slug, t.title)]));
+  return (i) => {
+    if (i.kind === 'vocab' || i.kind === 'speaking' || i.kind === 'mock' || i.kind === 'review') return i.kind;
+    if (i.kind === 'diagnostic') return 'diag';
+    const sk = i.topicId ? skill.get(i.topicId) : null;
+    return sk === 'listening' || sk === 'reading' || sk === 'writing' || sk === 'speaking' ? sk : 'test';
+  };
+}
+
+function toView(i: PlanItem, title: string, lockFrom: string | null, section: Section = 'test'): PlanItemView {
   return {
     id: i.id,
     date: i.date,
@@ -197,6 +218,7 @@ function toView(i: PlanItem, title: string, lockFrom: string | null): PlanItemVi
     attemptId: i.attemptId,
     locked: !!lockFrom && i.date >= lockFrom && i.kind !== 'diagnostic',
     reason: (i.reason as PlanReason | null) ?? null,
+    section,
   };
 }
 
@@ -216,8 +238,8 @@ export async function planView(userId: string, goalId: string): Promise<PlanRes>
   if (pro && !goal.proSince) await ensureProStart(goal.id);
   if (!pro) return { goal: await toGoalSummary(goal, tashkentToday(), false), items: [], lockedFrom, locked: true };
   const items = await prisma.planItem.findMany({ where: { goalId }, orderBy: [{ date: 'asc' }, { kind: 'asc' }] });
-  const title = await titlesFor(items);
-  return { goal: await toGoalSummary(goal, tashkentToday(), true), items: items.map((i) => toView(i, title(i), lockedFrom)), lockedFrom, locked: false };
+  const [title, sec] = await Promise.all([titlesFor(items), sectionsFor(items, goal.examCode)]);
+  return { goal: await toGoalSummary(goal, tashkentToday(), true), items: items.map((i) => toView(i, title(i), lockedFrom, sec(i))), lockedFrom, locked: false };
 }
 
 export async function todayView(userId: string, today = tashkentToday()): Promise<TodayRes> {
@@ -234,10 +256,10 @@ export async function todayView(userId: string, today = tashkentToday()): Promis
       prisma.planItem.findMany({ where: { goalId: goal.id, date: today }, orderBy: { kind: 'asc' } }),
       prisma.planItem.findFirst({ where: { goalId: goal.id, kind: 'mock', status: 'todo', date: { gte: today } }, orderBy: { date: 'asc' }, select: { date: true } }),
     ]);
-    const title = await titlesFor(items);
+    const [title, sec] = await Promise.all([titlesFor(items), sectionsFor(items, goal.examCode)]);
     const summary = await toGoalSummary(goal, today, true);
     const { coach, pace } = await goalPulse(goal, today, summary.predicted, items, title);
-    out.goals.push({ goal: summary, items: items.map((i) => toView(i, title(i), null)), nextMock: next?.date ?? null, locked: false, coach, pace });
+    out.goals.push({ goal: summary, items: items.map((i) => toView(i, title(i), null, sec(i))), nextMock: next?.date ?? null, locked: false, coach, pace });
   }
   return out;
 }

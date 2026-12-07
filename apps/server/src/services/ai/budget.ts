@@ -22,3 +22,9 @@ export async function monthSpend(now = new Date()): Promise<number> {
   const agg = await prisma.aiUsage.aggregate({ where: { createdAt: { gte: from } }, _sum: { costUsd: true } });
   return agg._sum.costUsd ?? 0;
 }
+
+/** AI Speaking imtihonchi ishlay oladimi (rejaga speaking topshirig'ini qo'yish uchun): yoqilgan, ikkala kalit, budjet. */
+export async function speakingAvailable(now = new Date()): Promise<boolean> {
+  if (!settings.bool('ai.enabled') || !settings.str('ai.anthropicKey') || !settings.str('ai.sttKey')) return false;
+  return (await monthSpend(now)) < settings.num('ai.monthlyBudgetUsd');
+}

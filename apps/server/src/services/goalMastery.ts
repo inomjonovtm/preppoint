@@ -9,7 +9,7 @@ import { readProfile } from './profile';
 import { testScope } from './plans';
 
 /** Mavzu qaysi ko'nikmaga tegishli: onboarding bahosi kalitlari (math, rw, listening, reading, writing, speaking). */
-function skillOfTopic(examCode: string, subjectSlug: string, title: string): string | null {
+export function skillOfTopic(examCode: string, subjectSlug: string, title: string): string | null {
   if (examCode === 'sat') return subjectSlug === 'math' || subjectSlug === 'rw' ? subjectSlug : null;
   if (examCode === 'ielts') return subjectSlug;
   const m = /^(listening|reading|writing|speaking)/i.exec(title.trim());
@@ -70,6 +70,18 @@ export async function goalMastery(goal: Goal, today: string): Promise<{ mastery:
       if (!Number.isFinite(value)) continue;
       const targets = r.scope === 'skill' ? qs.filter((q) => q.section.testId === a.testId && q.type === r.kind) : qs.filter((q) => q.id === r.questionId);
       for (const tid of new Set(targets.map((q) => q.topicId).filter((x): x is string => !!x))) bands.push({ topicId: tid, date: dateOf(a), value });
+    }
+  }
+
+  // AI Speaking imtihonchi sessiyalari: baho — shu imtihonning Speaking mavzulariga
+  if (goal.examCode === 'ielts' || goal.examCode === 'cefr') {
+    const sessions = await prisma.speakingSession.findMany({ where: { userId: goal.userId, examCode: goal.examCode, status: 'done' }, orderBy: { createdAt: 'desc' }, take: 20, select: { result: true, updatedAt: true } });
+    const speakingTopics = topics.filter((t) => t.skill === 'speaking').map((t) => t.id);
+    for (const ss of sessions) {
+      const r = (ss.result ?? {}) as { band?: number; scaled?: number | null };
+      const value = goal.examCode === 'cefr' ? Number(r.scaled ?? r.band ?? NaN) / 75 : Number(r.band ?? NaN) / 9;
+      if (!Number.isFinite(value)) continue;
+      for (const tid of speakingTopics) bands.push({ topicId: tid, date: ss.updatedAt.toISOString().slice(0, 10), value });
     }
   }
 

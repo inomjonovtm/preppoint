@@ -1,3 +1,4 @@
+import { markVocabDone } from '../../services/planDone';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { ReferralRes, ReviewAnswerRes, ReviewNextRes, ReviewSummary, TutorRes, VocabDeckView, VocabGradeRes, VocabMyRes, VocabNextRes, VocabPracticeAnswerRes, VocabPracticeRes, VocabSummary } from '@marra/shared';
@@ -76,7 +77,10 @@ export async function learnRoutes(app: FastifyInstance): Promise<void> {
     const { wordId } = z.object({ wordId: id }).parse(req.params);
     if (!(await hit(req.userId, 'vocab'))) throw rateLimited();
     const { knew } = z.object({ knew: z.boolean() }).parse(req.body ?? {});
-    return gradeVocab(req.userId, wordId, knew);
+    const r = await gradeVocab(req.userId, wordId, knew);
+    // rejadagi bugungi lug'at topshirig'i — kunlik maqsadga yetsa bajarildi
+    await markVocabDone(req.userId).catch(() => undefined);
+    return r;
   });
 
   const vocabFilter = z.enum(['all', 'learned', 'learning', 'difficult']);
@@ -104,7 +108,9 @@ export async function learnRoutes(app: FastifyInstance): Promise<void> {
   app.post('/vocab/practice/answer', async (req): Promise<VocabPracticeAnswerRes> => {
     if (!(await hit(req.userId, 'vocab'))) throw rateLimited();
     const b = z.object({ token: z.string().min(20).max(1000), answer: z.string().max(200), hints: z.number().int().min(0).max(40).optional() }).parse(req.body ?? {});
-    return answerVocabPractice(req.userId, b.token, b.answer, b.hints ?? 0);
+    const r = await answerVocabPractice(req.userId, b.token, b.answer, b.hints ?? 0);
+    await markVocabDone(req.userId).catch(() => undefined);
+    return r;
   });
 
   app.get('/vocab/my', async (req): Promise<VocabMyRes> => {

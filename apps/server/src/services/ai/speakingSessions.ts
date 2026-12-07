@@ -1,3 +1,4 @@
+import { markSpeakingDone } from '../planDone';
 import type { Prisma, SpeakingSession } from '@prisma/client';
 import {
   tashkentDayStartOf,
@@ -426,6 +427,8 @@ export async function gradeSession(id: string): Promise<void> {
     }
     const upd = await prisma.speakingSession.updateMany({ where: { id, status: 'grading' }, data: { status: 'done', result: result as unknown as Prisma.InputJsonValue, costUsd: { increment: cost } } });
     if (!upd.count) return;
+    // rejadagi bugungi speaking topshirig'i bajarildi
+    await markSpeakingDone(s.userId, exam).catch(() => undefined);
     await recordUsage(s.userId, id, { model, usage, cost });
     track(s.userId, 'speaking_graded', { exam, score: result.score, cost });
     await notify({

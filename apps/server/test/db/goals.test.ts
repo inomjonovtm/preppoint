@@ -46,7 +46,8 @@ describe('POST /api/goals', () => {
     expect(r.status).toBe(200);
     expect(r.body.goals).toHaveLength(1);
     const items = await prisma.planItem.findMany({ where: { goalId: r.body.goals[0].id } });
-    expect(items.map((i) => i.kind)).toEqual(['diagnostic']);
+    // shoshilinch reja: daraja testi va (har o'qish kunidagi) lug'at
+    expect(items.map((i) => i.kind).sort()).toEqual(['diagnostic', 'vocab']);
     expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).onboardedAt).toBeInstanceOf(Date);
   });
 

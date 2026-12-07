@@ -376,6 +376,9 @@ export interface CreateGoalsRes {
 export type UpdateGoalReq = Partial<Pick<CreateGoalsReq, 'target' | 'examDate' | 'minutesPerDay' | 'studyDays' | 'reminderAt'>>;
 
 
+/** Kunlik topshiriq bo'limi: lug'at, ko'nikma (mavzudan), umumiy test, mock, takrorlash, daraja testi. */
+export type Section = 'vocab' | 'listening' | 'reading' | 'writing' | 'speaking' | 'test' | 'mock' | 'review' | 'diag';
+
 export interface PlanItemView {
   id: string;
   date: string;
@@ -389,6 +392,7 @@ export interface PlanItemView {
   locked: boolean;
   /** Nega shu vazifa (AI reja); eski elementlarda — null. */
   reason: PlanReason | null;
+  section: Section;
 }
 export interface PlanRes {
   /** Maqsad xulosasi — reja qulf bo'lsa ham beriladi. */
