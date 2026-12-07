@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPlan, hardPhaseStart, levelFromAccuracy, shiftMissed, startDifficulty, targetDifficulty, type PlanInput, type PlanItemState } from '../src/planner';
+import { buildPlan, hardPhaseStart, levelFromAccuracy, planChanges, shiftMissed, startDifficulty, targetDifficulty, type PlanInput, type PlanItemState } from '../src/planner';
 import { addDaysStr, diffDays, isoWeekday } from '../src/time';
 
 const base: PlanInput = {
@@ -190,5 +190,98 @@ describe('buildPlan — moslashuvchan qiyinlik', () => {
     const ids = p.filter((i) => i.kind === 'practice').map((i) => i.testId);
     const a1 = ids.filter((x) => x === 'a1').length;
     expect(Math.abs(a1 - (ids.length - a1))).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('buildPlan — AI reja oynasi (2026-12-07)', () => {
+  const practiceDays = (p: ReturnType<typeof buildPlan>) => {
+    const m = new Map<string, number>();
+    for (const i of p) if (i.kind === 'practice') m.set(i.date, (m.get(i.date) ?? 0) + 1);
+    return m;
+  };
+
+  it('60 daqiqa — kuniga 4 ta mashq (chegara 3 → 4)', () => {
+    const p = buildPlan({ ...base, needsDiagnostic: false, minutesPerDay: 60 });
+    expect(Math.max(...practiceDays(p).values())).toBe(4);
+  });
+
+  it('yuklama 1.5 × 90 daqiqa — 120 bilan cheklanadi (kuniga ko\'pi bilan 4)', () => {
+    const p = buildPlan({ ...base, needsDiagnostic: false, minutesPerDay: 90, loadBoost: 1.5 });
+    expect(Math.max(...practiceDays(p).values())).toBe(4);
+  });
+
+  it("20 daqiqa × 1.5 = 30 → kuniga 2 ta", () => {
+    const p = buildPlan({ ...base, needsDiagnostic: false, minutesPerDay: 20, loadBoost: 1.5 });
+    expect(Math.max(...practiceDays(p).values())).toBe(2);
+  });
+
+  it("windowDays: 7 — faqat 7 kun, mock va daraja testi qo'yilmaydi", () => {
+    const p = buildPlan({ ...base, windowDays: 7 });
+    expect(p.every((i) => i.date < addDaysStr(base.today, 7))).toBe(true);
+    expect(p.some((i) => i.kind === 'mock' || i.kind === 'diagnostic')).toBe(false);
+    expect(p.length).toBeGreaterThan(0);
+  });
+
+  it("reserved: 45 daqiqa band kunda 60 daqiqalik o'quvchiga 1 ta mashq; 50 daqiqa band — mashq yo'q", () => {
+    const p = buildPlan({ ...base, needsDiagnostic: false, windowDays: 7, minutesPerDay: 60, reserved: [{ date: '2026-12-07', minutes: 45 }, { date: '2026-12-08', minutes: 50 }] });
+    expect(practiceDays(p).get('2026-12-07')).toBe(1);
+    expect(practiceDays(p).get('2026-12-08')).toBeUndefined();
+  });
+
+  it("dueReview — o'sha kuni «due» sababli takrorlash elementi, daqiqasi band qilinadi", () => {
+    const p = buildPlan({ ...base, needsDiagnostic: false, windowDays: 7, minutesPerDay: 30, dueReview: { date: '2026-12-05', minutes: 15 } });
+    const day = p.filter((i) => i.date === '2026-12-05');
+    expect(day.find((i) => i.kind === 'review')).toMatchObject({ testId: null, minutes: 15, reason: { code: 'due' } });
+    expect(day.filter((i) => i.kind === 'practice')).toHaveLength(1);
+  });
+
+  it("quotaTopics — har 7 kunda kamida bir marta, «quota» sababi bilan; vaznli tanlovga kirmaydi", () => {
+    const practice = [...base.practice, { topicId: 'wr', testId: 'p-wr', minutes: 20 }];
+    const p = buildPlan({ ...base, practice, needsDiagnostic: false, quotaTopics: ['wr'], weakness: { ...base.weakness, wr: 1 } });
+    for (let start = base.today; start < addDaysStr(base.examDate, -7); start = addDaysStr(start, 7)) {
+      const wk = p.filter((i) => i.topicId === 'wr' && i.date >= start && i.date < addDaysStr(start, 7));
+      expect(wk.length).toBe(1);
+      expect(wk[0].reason).toEqual({ code: 'quota' });
+    }
+  });
+
+  it("sabablar: zaif mavzu — weak (foiz bilan), kuchli va qiyinlashgan — stretch, mock/diag/eve", () => {
+    const p = buildPlan({ ...base, weakness: { alg: 0.8, geo: 0.1, fun: 0.4 }, accuracy: { alg: 0.2, geo: 0.9, fun: 0.6 } });
+    expect(p.find((i) => i.topicId === 'alg')!.reason).toEqual({ code: 'weak', pct: 20 });
+    expect(p.filter((i) => i.topicId === 'geo').some((i) => i.reason?.code === 'stretch')).toBe(true);
+    expect(p.find((i) => i.topicId === 'fun')!.reason).toEqual({ code: 'keep', pct: 60 });
+    expect(p.find((i) => i.kind === 'mock')!.reason).toEqual({ code: 'mock' });
+    expect(p.find((i) => i.kind === 'diagnostic')!.reason).toEqual({ code: 'diag' });
+    expect(p.find((i) => i.kind === 'review')!.reason).toEqual({ code: 'eve' });
+  });
+
+  it('imtihonga 3 kun qolganda oyna yiqilmaydi, imtihon kunidan keyin element yo\'q', () => {
+    const today = addDaysStr(base.examDate, -3);
+    const p = buildPlan({ ...base, today, windowDays: 7 });
+    expect(p.every((i) => i.date < base.examDate)).toBe(true);
+  });
+});
+
+describe("planChanges — reja o'zgarishlari jurnali", () => {
+  const t = (topicId: string | null, n: number) => Array.from({ length: n }, () => ({ topicId }));
+  it("faqat |Δ| > 1, ko'pi bilan 3 ta, eng katta farq birinchi", () => {
+    const before = [...t('a', 5), ...t('b', 1), ...t('c', 3), ...t('d', 0), ...t(null, 2)];
+    const after = [...t('a', 1), ...t('b', 4), ...t('c', 4), ...t('d', 2), ...t('e', 3)];
+    const ch = planChanges(before, after, { a: { m: 0.9 }, b: { m: 0.42 }, e: { m: 0.3 } });
+    expect(ch).toEqual([
+      { code: 'less', topicId: 'a', pct: 90 },
+      { code: 'more', topicId: 'b', pct: 42 },
+      { code: 'more', topicId: 'e', pct: 30 },
+    ]);
+  });
+  it("o'zgarish yo'q — bo'sh", () => expect(planChanges(t('a', 2), t('a', 3), {})).toEqual([]));
+});
+
+describe('buildPlan — qiyinlik zinapoyasi oynada ham davom etadi', () => {
+  it("rampFrom: 4 hafta oldin boshlangan rejada bugungi maqsad qiyinlik boshlang'ichdan yuqori", () => {
+    const fresh = buildPlan({ ...base, needsDiagnostic: false, windowDays: 7, accuracy: { alg: 0.6, geo: 0.6, fun: 0.6 } });
+    const ramped = buildPlan({ ...base, needsDiagnostic: false, windowDays: 7, accuracy: { alg: 0.6, geo: 0.6, fun: 0.6 }, rampFrom: addDaysStr(base.today, -28) });
+    const avg = (p: ReturnType<typeof buildPlan>) => p.reduce((s, i) => s + (i.targetDifficulty ?? 0), 0) / p.length;
+    expect(avg(ramped)).toBeGreaterThan(avg(fresh));
   });
 });

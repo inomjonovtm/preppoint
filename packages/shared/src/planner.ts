@@ -35,6 +35,27 @@ export interface PlanInput {
    * (`startDifficulty`); berilmagan mavzu — oson (1) dan boshlanadi.
    */
   accuracy?: Record<string, number>;
+  /**
+   * Kechki qayta tuzish oynasi (kun): berilsa faqat `today .. today+windowDays-1` qaytariladi va mock, daraja testi,
+   * arafa takrorlashi qo'yilmaydi (ular bazada himoyalangan).
+   */
+  windowDays?: number;
+  /** Yuklama ko'paytiruvchisi: kunlik daqiqa = min(minutesPerDay × loadBoost, 120). */
+  loadBoost?: number;
+  /** Himoyalangan elementlar (bajarilgan, o'tkazilgan nusxa, surilgan, mock) band qilgan daqiqa — kun bo'yicha. */
+  reserved?: { date: string; minutes: number }[];
+  /** Xatolar daftari: shu kuni takrorlash elementi («due»). */
+  dueReview?: { date: string; minutes: number } | null;
+  /** Bahosi yo'q (Writing / Speaking) mavzular: vaznli tanlovdan tashqari, har 7 kunda bir marta («quota»). */
+  quotaTopics?: string[];
+  /** Qiyinlik zinapoyasi boshlanadigan kun (reja boshlangan / Pro ochilgan kun); berilmasa — `today`. */
+  rampFrom?: string;
+}
+
+/** Nega shu vazifa (o'quvchiga ko'rsatiladi). `pct` — mavzu o'zlashtirishi foizda. */
+export interface PlanReason {
+  code: 'weak' | 'due' | 'stretch' | 'keep' | 'mock' | 'diag' | 'eve' | 'quota';
+  pct?: number;
 }
 
 export interface PlanPractice {
@@ -53,6 +74,7 @@ export interface PlanItemDraft {
   minutes: number;
   /** Mashq: shu kun uchun maqsad qiyinlik (1..3, haftalik zinapoya). Bazaga yozilmaydi. */
   targetDifficulty?: number;
+  reason?: PlanReason;
 }
 
 export interface PlanItemState extends PlanItemDraft {
@@ -118,6 +140,9 @@ function pickByDifficulty(tests: PlanPractice[], target: number, used: Map<strin
 }
 
 const MOCK_MINUTES = 120;
+/** Kunlik daqiqa va mashqlar chegarasi (yuklama oshganda ham). */
+const MINUTES_CAP_DAY = 120;
+const PERDAY_MAX = 4;
 const DIAG_MINUTES = 30;
 const REVIEW_MINUTES = 20;
 
@@ -177,31 +202,97 @@ export function buildPlan(input: PlanInput): PlanItemDraft[] {
 
   const eve = addDaysStr(examDate, -1);
   if (days.includes(eve) && !fixed.has(eve)) fixed.set(eve, { date: eve, kind: 'review', testId: null, topicId: null, minutes: REVIEW_MINUTES });
+  for (const f of fixed.values()) f.reason = { code: f.kind === 'mock' ? 'mock' : f.kind === 'diagnostic' ? 'diag' : 'eve' };
 
-  const perDay = Math.min(3, Math.max(1, Math.floor(input.minutesPerDay / 15)));
-  // mavzular (birinchi uchragan tartibda) va har birining testlari
+  // oyna rejimi: mock, daraja testi va arafa bazada himoyalangan — qayta qo'yilmaydi
+  const windowEnd = input.windowDays ? addDaysStr(today, input.windowDays) : null;
+  if (windowEnd) fixed.clear();
+
+  const dayMinutes = Math.min(MINUTES_CAP_DAY, Math.round(input.minutesPerDay * (input.loadBoost ?? 1)));
+  const reserved = new Map<string, number>();
+  for (const r of input.reserved ?? []) reserved.set(r.date, (reserved.get(r.date) ?? 0) + r.minutes);
+  if (input.dueReview) reserved.set(input.dueReview.date, (reserved.get(input.dueReview.date) ?? 0) + input.dueReview.minutes);
+  const perDayOn = (d: string) => {
+    const busy = reserved.get(d) ?? 0;
+    const free = dayMinutes - busy;
+    if (busy > 0 && free < 15) return 0;
+    return Math.min(PERDAY_MAX, Math.max(1, Math.floor(free / 15)));
+  };
+
+  // mavzular (birinchi uchragan tartibda) va har birining testlari; kvota mavzulari vaznli tanlovga kirmaydi
+  const quota = new Set(input.quotaTopics ?? []);
   const byTopic = new Map<string, PlanPractice[]>();
   for (const p of input.practice) byTopic.set(p.topicId, [...(byTopic.get(p.topicId) ?? []), p]);
-  const topics = [...byTopic.keys()].map((topicId) => ({ topicId }));
+  const topics = [...byTopic.keys()].filter((t) => !quota.has(t)).map((topicId) => ({ topicId }));
+  const quotaTopics = [...quota].filter((t) => byTopic.has(t));
   const pick = topics.length ? weightedPicker(topics, input.weakness) : null;
-  const hardFrom = hardPhaseStart(today, examDate);
+  const rampFrom = input.rampFrom && input.rampFrom < today ? input.rampFrom : today;
+  const hardFrom = hardPhaseStart(rampFrom, examDate);
   const used = new Map<string, number>();
+  // kvota: har 7 kunlik bo'lakda j-chi kvota mavzusi bo'lakning (j+1)-chi bo'sh o'qish kunida
+  const quotaOn = new Map<string, string[]>();
+  const chunkFree = new Map<number, string[]>();
+  for (const d of days) {
+    if (fixed.has(d) || perDayOn(d) === 0) continue;
+    const c = Math.floor(diffDays(today, d) / 7);
+    chunkFree.set(c, [...(chunkFree.get(c) ?? []), d]);
+  }
+  for (const free of chunkFree.values())
+    quotaTopics.forEach((t, j) => {
+      const d = free[Math.min(j, free.length - 1)];
+      quotaOn.set(d, [...(quotaOn.get(d) ?? []), t]);
+    });
+
+  const reasonFor = (topicId: string, target: number): PlanReason => {
+    if (quota.has(topicId)) return { code: 'quota' };
+    const acc = input.accuracy?.[topicId];
+    const pct = acc === undefined ? undefined : Math.round(acc * 100);
+    if ((input.weakness[topicId] ?? 0.5) > 0.5) return pct === undefined ? { code: 'weak' } : { code: 'weak', pct };
+    if (acc !== undefined && acc >= 0.75 && target > startDifficulty(acc) + 1e-9) return { code: 'stretch', pct };
+    return pct === undefined ? { code: 'keep' } : { code: 'keep', pct };
+  };
+  const practiceItem = (d: string, topicId: string): PlanItemDraft => {
+    const target = targetDifficulty(startDifficulty(input.accuracy?.[topicId]), rampFrom, hardFrom, d);
+    const p = pickByDifficulty(byTopic.get(topicId)!, target, used);
+    return { date: d, kind: 'practice', testId: p.testId, topicId, minutes: p.minutes, targetDifficulty: Math.round(target * 100) / 100, reason: reasonFor(topicId, target) };
+  };
+
   const out: PlanItemDraft[] = [];
   for (const d of days) {
+    if (windowEnd && d >= windowEnd) break;
     const f = fixed.get(d);
     if (f) {
       out.push(f);
       continue;
     }
+    if (input.dueReview?.date === d) out.push({ date: d, kind: 'review', testId: null, topicId: null, minutes: input.dueReview.minutes, reason: { code: 'due' } });
+    const n = perDayOn(d);
+    const q = (quotaOn.get(d) ?? []).slice(0, n);
+    for (const t of q) out.push(practiceItem(d, t));
     if (!pick) continue;
-    for (let i = 0; i < perDay; i++) {
-      const { topicId } = pick();
-      const target = targetDifficulty(startDifficulty(input.accuracy?.[topicId]), today, hardFrom, d);
-      const p = pickByDifficulty(byTopic.get(topicId)!, target, used);
-      out.push({ date: d, kind: 'practice', testId: p.testId, topicId, minutes: p.minutes, targetDifficulty: Math.round(target * 100) / 100 });
-    }
+    for (let i = q.length; i < n; i++) out.push(practiceItem(d, pick().topicId));
   }
   return out;
+}
+
+/**
+ * Reja o'zgarishlari jurnali: eski va yangi oynadagi mavzu takrorlanishi farqi |Δ| > 1 bo'lganlar, eng katta farq
+ * birinchi, ko'pi bilan 3 ta. `pct` — mavzuning hozirgi o'zlashtirishi.
+ */
+export function planChanges(before: { topicId: string | null }[], after: { topicId: string | null }[], mastery: Record<string, { m: number }>): { code: 'less' | 'more'; topicId: string; pct: number }[] {
+  const count = (xs: { topicId: string | null }[]) => {
+    const m = new Map<string, number>();
+    for (const x of xs) if (x.topicId) m.set(x.topicId, (m.get(x.topicId) ?? 0) + 1);
+    return m;
+  };
+  const a = count(before);
+  const b = count(after);
+  return [...new Set([...a.keys(), ...b.keys()])]
+    .map((topicId) => ({ topicId, delta: (b.get(topicId) ?? 0) - (a.get(topicId) ?? 0) }))
+    .filter((x) => Math.abs(x.delta) > 1)
+    .sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta))
+    .slice(0, 3)
+    .map((x) => ({ code: x.delta > 0 ? ('more' as const) : ('less' as const), topicId: x.topicId, pct: Math.round((mastery[x.topicId]?.m ?? 0) * 100) }));
 }
 
 /**
