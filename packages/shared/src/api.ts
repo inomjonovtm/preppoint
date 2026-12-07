@@ -7,7 +7,7 @@
 
 import type { Lang, Tier, PaidTier } from './constants';
 import type { CefrLevel, ExamCode, ModuleVariant, QuestionType, Skill, TestFormat } from './exam';
-import type { PlanItemKind } from './planner';
+import type { PlanItemKind, PlanReason } from './planner';
 
 export interface ApiError {
   error: string; // 'unauthorized' | 'banned' | 'pro_required' | 'mock_limit' | 'rate_limited' | 'not_found' | 'bad_request' | 'conflict' | 'finished'
@@ -387,6 +387,8 @@ export interface PlanItemView {
   attemptId: string | null;
   /** Tekin foydalanuvchi uchun Pro kerak. */
   locked: boolean;
+  /** Nega shu vazifa (AI reja); eski elementlarda — null. */
+  reason: PlanReason | null;
 }
 export interface PlanRes {
   /** Maqsad xulosasi — reja qulf bo'lsa ham beriladi. */
@@ -406,6 +408,18 @@ export interface TodayGoal {
   nextMock: string | null;
   /** true — shaxsiy reja faqat Pro (tekin foydalanuvchi): `items` bo'sh, `nextMock` null. */
   locked: boolean;
+  /** Murabbiy matni (kechki yozuvdan yoki shablon). Qulf — null. */
+  coach: { text: string } | null;
+  /** Reja sur'ati. Qulf — null. */
+  pace: { donePct: number; status: 'ahead' | 'on_track' | 'behind'; missedStreak: number } | null;
+}
+
+/** «Darajangiz»: mavzular o'zlashtirishi, hafta va reja o'zgarishlari. */
+export interface ProgressRes {
+  /** pct — 0..100 yoki null (baho yo'q: Writing / Speaking AI bahosisiz); trend14 — 14 kun oldingiga nisbatan (foiz punkt). */
+  topics: { topicId: string; title: string; pct: number | null; trend14: number | null }[];
+  week: { date: string; state: 'done' | 'partial' | 'missed' | 'todo' | 'mock' | 'rest' }[];
+  changes: { date: string; code: 'less' | 'more'; topic: string; pct: number }[];
 }
 export interface TodayRes {
   date: string;

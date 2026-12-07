@@ -1,9 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { EXAM_CODES, tashkentToday, type ExamCode, type CreateGoalsRes, type ExamDateView, type GoalSummary, type PaywallRes, type PlanRes, type TodayRes } from '@marra/shared';
+import { EXAM_CODES, tashkentToday, type ExamCode, type CreateGoalsRes, type ExamDateView, type GoalSummary, type PaywallRes, type PlanRes, type ProgressRes, type TodayRes } from '@marra/shared';
 import { prisma } from '../../db';
 import { createGoals, deleteGoal, updateGoal } from '../../services/goals';
 import { paywallTeaser } from '../../services/paywall';
+import { progressView } from '../../services/progress';
 import { planView, todayView } from '../../services/plans';
 
 export async function goalRoutes(app: FastifyInstance) {
@@ -26,6 +27,12 @@ export async function goalRoutes(app: FastifyInstance) {
   });
 
   app.get('/today', async (req): Promise<TodayRes> => todayView(req.userId));
+
+  /** «Darajangiz»: mavzular, hafta, reja o'zgarishlari (Pro — darvoza). */
+  app.get('/goals/:id/progress', async (req): Promise<ProgressRes> => {
+    const { id } = z.object({ id: z.string().min(1).max(40) }).parse(req.params);
+    return progressView(req.userId, id);
+  });
 
   /** To'lov oynasi: daraja testidan keyingi xulosa (ball va foizlarsiz) va birinchi hafta hajmi. */
   app.get('/paywall/:goalId', async (req): Promise<PaywallRes> => {
