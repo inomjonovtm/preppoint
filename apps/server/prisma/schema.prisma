@@ -868,6 +868,10 @@ model TutorMessage {
   /// user | assistant
   role      String
   text      String
+  /// text — oddiy xabar; quiz — chatdagi savol kartasi; test — to'liq test kartasi; answer — o'quvchining kartadagi javobi
+  kind      String   @default("text")
+  /// quiz: { questionId, topic, subject, examCode, given?, correct? }; test: { testId, title, questions, minutes }; answer: { quizId, correct }
+  data      Json?
   createdAt DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

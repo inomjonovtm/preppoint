@@ -18,6 +18,7 @@ import { Unlock } from './screens/Unlock';
 import { Path } from './screens/Path';
 import { Day } from './screens/Day';
 import { Ustoz } from './screens/Ustoz';
+import { UstozChat } from './screens/ustoz/UstozChat';
 import { Profile } from './screens/Profile';
 import { Pro } from './screens/Pro';
 import { Review } from './screens/Review';
@@ -76,6 +77,7 @@ function Authed() {
         <Route path="/onboarding/*" element={<Onboarding />} />
         <Route path="/add-exam/:exam" element={<AddExam />} />
         <Route path="/unlock/:goalId" element={<Unlock />} />
+        <Route path="/ustoz/chat" element={<UstozChat />} />
         <Route path="/play/:attemptId" element={<Player />} />
         <Route path="/speaking/:id" element={<SpeakingSession />} />
         <Route path="/legal/:doc" element={<Legal />} />

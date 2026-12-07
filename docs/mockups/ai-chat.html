@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PrepPoint — Ustoz Nur chat (mockup)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap');
+  :root { --bg:#f4f1ea; --card:#fff; --ink:#111; --mut:#555; --sat:#2b4bff; --lime:#c8f03c; --neu:#edeae2; --coral:#ffe3dc; --ok:#1f8a4c; --bad:#c62828;
+    --head:'Bricolage Grotesque',system-ui,sans-serif; --body:'DM Sans',system-ui,sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#dcd8cf; font-family:var(--body); color:var(--ink); padding:28px; }
+  h1 { font:800 26px var(--head); margin:0 0 4px; }
+  .lead { margin:0 0 22px; color:#333; max-width:900px; line-height:1.5; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  .cap { font:700 14px var(--body); margin:0 0 10px; }
+  .phone { width:390px; height:820px; background:var(--bg); border-radius:34px; overflow:hidden; display:flex; flex-direction:column; border:8px solid #111; }
+
+  /* ── chat oynasi ── */
+  .top { display:flex; align-items:center; gap:10px; padding:14px 14px 10px; background:var(--bg); }
+  .back { width:40px; height:40px; border-radius:999px; background:var(--card); display:grid; place-items:center; flex:none; }
+  .who { flex:1; display:flex; align-items:center; gap:10px; min-width:0; }
+  .av { width:40px; height:40px; border-radius:14px; background:var(--lime); display:grid; place-items:center; font:800 18px var(--head); flex:none; }
+  .who b { display:block; font:800 17px var(--head); }
+  .who small { color:var(--mut); font-size:12px; display:flex; align-items:center; gap:6px; }
+  .live { width:7px; height:7px; border-radius:50%; background:var(--ok); }
+  .chip-exam { font:700 12px var(--body); padding:7px 11px; border-radius:999px; background:var(--card); }
+
+  .msgs { flex:1; overflow:hidden; padding:6px 14px 10px; display:flex; flex-direction:column; gap:10px; font-size:15px; line-height:1.5; }
+  .day { align-self:center; font:700 11px var(--body); color:var(--mut); background:var(--neu); padding:4px 10px; border-radius:999px; }
+  .m { max-width:86%; padding:10px 13px; border-radius:20px; }
+  .m.u { align-self:flex-end; background:var(--ink); color:#fff; border-bottom-right-radius:6px; }
+  .m.a { align-self:flex-start; background:var(--card); border-bottom-left-radius:6px; }
+  .m.a b { font-weight:700; }
+  .m.a ul { margin:6px 0 0; padding-left:18px; }
+  .cursor { display:inline-block; width:8px; height:16px; background:var(--ink); vertical-align:-3px; border-radius:2px; animation:bl 1s steps(2) infinite; }
+  @keyframes bl { 50% { opacity:0; } }
+
+  /* test kartasi chat ichida */
+  .quiz { align-self:stretch; background:var(--card); border-radius:22px; padding:14px; border:2px solid var(--ink); }
+  .q-head { display:flex; justify-content:space-between; align-items:center; font:700 12px var(--body); color:var(--mut); margin-bottom:8px; }
+  .q-tag { background:var(--lime); color:var(--ink); padding:4px 9px; border-radius:999px; }
+  .q-text { font:600 15px/1.45 var(--body); margin:0 0 10px; }
+  .opt { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:16px; background:var(--bg); margin-top:6px; font-size:14px; }
+  .opt i { font-style:normal; width:26px; height:26px; border-radius:999px; background:var(--card); display:grid; place-items:center; font:700 12px var(--body); flex:none; }
+  .opt.ok { background:#e3f5ea; } .opt.ok i { background:var(--ok); color:#fff; }
+  .opt.no { background:#fde4e1; } .opt.no i { background:var(--bad); color:#fff; }
+  .q-why { margin-top:10px; font-size:13.5px; line-height:1.45; background:var(--neu); border-radius:14px; padding:10px 12px; }
+  .q-foot { display:flex; gap:8px; margin-top:10px; }
+  .pill { border:0; border-radius:999px; padding:10px 14px; font:700 13px var(--body); background:var(--ink); color:#fff; }
+  .pill.l { background:var(--neu); color:var(--ink); }
+
+  /* to'liq test kartasi */
+  .set { align-self:stretch; display:flex; align-items:center; gap:12px; background:var(--sat); color:#fff; border-radius:22px; padding:14px; }
+  .set b { font:800 16px var(--head); display:block; }
+  .set small { opacity:.85; font-size:12.5px; }
+  .set .go { margin-left:auto; background:#fff; color:var(--ink); }
+
+  .quick { display:flex; gap:6px; padding:0 14px 8px; overflow:hidden; }
+  .quick span { flex:none; font:700 13px var(--body); padding:9px 13px; border-radius:999px; background:var(--card); }
+  .comp { margin:0 10px 12px; background:var(--card); border-radius:24px; padding:8px 8px 8px 16px; display:flex; align-items:flex-end; gap:8px; }
+  .comp .ta { flex:1; min-height:44px; padding:11px 0; font-size:16px; color:var(--mut); line-height:1.4; }
+  .send { width:44px; height:44px; border-radius:999px; background:var(--lime); display:grid; place-items:center; flex:none; }
+  .left { text-align:center; font-size:11.5px; color:var(--mut); padding:0 0 8px; }
+
+  /* ── /ustoz kirish ── */
+  .pad { padding:16px 14px; display:flex; flex-direction:column; gap:12px; overflow:hidden; }
+  .pt { font:800 28px var(--head); margin:4px 0 0; }
+  .open { background:var(--ink); color:#fff; border-radius:26px; padding:18px; display:flex; flex-direction:column; gap:12px; }
+  .open-h { display:flex; gap:12px; align-items:center; }
+  .open-h b { font:800 20px var(--head); display:block; }
+  .open-h small { opacity:.7; font-size:13px; }
+  .last { background:rgba(255,255,255,.08); border-radius:16px; padding:10px 12px; font-size:13.5px; line-height:1.45; }
+  .last em { font-style:normal; opacity:.6; display:block; font-size:11.5px; margin-bottom:2px; }
+  .open .comp2 { display:flex; align-items:center; gap:8px; background:#fff; color:var(--mut); border-radius:999px; padding:6px 6px 6px 16px; font-size:15px; }
+  .open .comp2 span { flex:1; }
+  .tools { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .tool { border-radius:22px; padding:14px; min-height:104px; display:flex; flex-direction:column; gap:4px; }
+  .tool b { font-size:15px; } .tool span { font-size:12px; opacity:.8; }
+  .t1 { background:var(--lime); } .t2 { background:var(--card); } .t3 { background:var(--coral); } .t4 { background:var(--card); }
+
+  .notes { max-width:900px; margin-top:26px; background:#fff; border-radius:18px; padding:16px 20px; line-height:1.55; font-size:14.5px; }
+  .notes b { font-weight:700; }
+</style>
+</head>
+<body>
+<h1>Ustoz Nur — yangi chat (mockup)</h1>
+<p class="lead">Chap: AI ustoz sahifasi, chat kirish kartasi tepada. O'rta: alohida, butun ekranli chat oynasi. Javob real vaqtda harfma-harf chiqadi, AI chat ichida test yuboradi. O'ng: test yechilgandan keyingi holat.</p>
+<div class="row">
+
+  <div>
+    <p class="cap">1 · /ustoz — kirish</p>
+    <div class="phone">
+      <div class="pad">
+        <h2 class="pt">AI ustoz</h2>
+        <div class="open">
+          <div class="open-h"><div class="av">N</div><div><b>Ustoz Nur</b><small>SAT rejangiz, xatolaringiz va natijalaringizni biladi</small></div></div>
+          <div class="last"><em>Oxirgi suhbat · 14:20</em>«Linear equations bo'yicha 3 ta savoldan 2 tasini to'g'ri yechdingiz. Ertaga…»</div>
+          <div class="comp2"><span>Ustozga yozing…</span><div class="send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></div>
+        </div>
+        <div class="tools">
+          <div class="tool t1"><b>Menga test ber</b><span>Zaif mavzuingizdan 5 savol</span></div>
+          <div class="tool t2"><b>Xatolarim</b><span>Har birini tushuntiradi</span></div>
+          <div class="tool t3"><b>Speaking imtihon</b><span>IELTS uchun</span></div>
+          <div class="tool t4"><b>Bugungi reja</b><span>Nimadan boshlay?</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="cap">2 · Chat oynasi — javob real vaqtda yozilmoqda</p>
+    <div class="phone">
+      <div class="top">
+        <div class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></div>
+        <div class="who"><div class="av">N</div><div><b>Ustoz Nur</b><small><i class="live"></i>yozmoqda…</small></div></div>
+        <span class="chip-exam">SAT</span>
+      </div>
+      <div class="msgs">
+        <span class="day">Bugun</span>
+        <div class="m u">Linear equations'dan test ber</div>
+        <div class="m a">Zo'r! Bu mavzuda natijangiz <b>48%</b> — eng zaif joyingiz. Birinchi savol:</div>
+        <div class="quiz">
+          <div class="q-head"><span>1 / 3 · Bankdan</span><span class="q-tag">Linear equations</span></div>
+          <p class="q-text">If 3x − 7 = 2x + 5, what is the value of x?</p>
+          <div class="opt"><i>A</i>−2</div>
+          <div class="opt"><i>B</i>2</div>
+          <div class="opt"><i>C</i>12</div>
+          <div class="opt"><i>D</i>−12</div>
+        </div>
+        <div class="m a">Shoshilmang: x larni bir tomonga, sonlarni ikkinchi tomonga o'tkazing<span class="cursor"></span></div>
+      </div>
+      <div class="quick"><span>Yana test</span><span>Tushuntir</span><span>Osonroq</span><span>Bugungi reja</span></div>
+      <div class="comp"><div class="ta">Savolingizni yozing…</div><div class="send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></div>
+      <div class="left">bugun 27 ta xabar qoldi</div>
+    </div>
+  </div>
+
+  <div>
+    <p class="cap">3 · Test yechildi, keyingi qadam</p>
+    <div class="phone">
+      <div class="top">
+        <div class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></div>
+        <div class="who"><div class="av">N</div><div><b>Ustoz Nur</b><small><i class="live"></i>onlayn</small></div></div>
+        <span class="chip-exam">SAT</span>
+      </div>
+      <div class="msgs">
+        <div class="quiz">
+          <div class="q-head"><span>1 / 3 · Bankdan</span><span class="q-tag">Linear equations</span></div>
+          <p class="q-text">If 3x − 7 = 2x + 5, what is the value of x?</p>
+          <div class="opt no"><i>B</i>2 — sizning javobingiz</div>
+          <div class="opt ok"><i>C</i>12 — to'g'ri</div>
+          <div class="q-why"><b>Nega 12?</b> 3x − 2x = 5 + 7 → x = 12. Siz −7 ni o'ngga o'tkazganda ishorasini almashtirmagansiz.</div>
+          <div class="q-foot"><button class="pill">Keyingi savol</button><button class="pill l">Tushunmadim</button></div>
+        </div>
+        <div class="m a">Bu xato <b>Xatolarim</b>ga qo'shildi — 2 kundan keyin yana so'rayman. Agar xohlasangiz, butun mavzu bo'yicha to'liq test:</div>
+        <div class="set"><div><b>Linear equations · 10 savol</b><small>~15 daqiqa · natija rejaga yoziladi</small></div><button class="pill go">Boshlash</button></div>
+      </div>
+      <div class="quick"><span>Yana test</span><span>Tushuntir</span><span>Osonroq</span></div>
+      <div class="comp"><div class="ta">Savolingizni yozing…</div><div class="send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></div>
+      <div class="left">bugun 26 ta xabar qoldi</div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <b>Nima o'zgaradi:</b><br>
+  • <b>Alohida oyna</b> — /ustoz/chat butun ekran, pastki menyu yashiriladi, Telegram «Orqaga» chatni yopadi. Kompyuterda o'rtada keng ustun.<br>
+  • <b>Real vaqt</b> — javob harfma-harf oqib keladi (streaming), «yozmoqda…» ko'rinadi; to'xtatish tugmasi.<br>
+  • <b>Katta yozish maydoni</b> — ko'p qatorli, o'zi kattalashadi; Enter — yangi qator (telefonda), yuborish tugmasi.<br>
+  • <b>Chatda test</b> — AI savol bankidan sizning imtihoningiz va zaif mavzuingizga mos savolni yuboradi; javob shu yerda belgilanadi, to'g'ri/noto'g'ri va izoh ko'rinadi, xato «Xatolarim»ga tushadi, natija rejaga hisoblanadi. AI natijani ko'rib keyingi qadamni aytadi. To'liq test kerak bo'lsa — «Boshlash» kartasi mavjud test oynasini ochadi.<br>
+  • <b>Loyihani biladi</b> — imtihon, maqsad ball, qolgan kun, bugungi topshiriqlar, zaif mavzular, so'nggi xatolar, oxirgi mock natijasi; ilova bo'limlariga yo'naltiradi.<br>
+  • <b>Javob formati</b> — qalin matn, ro'yxatlar, formulalar to'g'ri ko'rinadi (hozir oddiy matn).
+</div>
+</body>
+</html>

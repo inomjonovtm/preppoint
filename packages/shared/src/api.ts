@@ -772,6 +772,60 @@ export interface TutorRes {
   cached: boolean;
 }
 
+// ───────────────────────────── Ustoz Nur chati ─────────────────────────────
+
+/** Chatdagi savol kartasi. `result` — javob berilgandan keyin (to'g'ri javob va izoh bilan). */
+export interface TutorQuizCard {
+  question: QuestionPublic;
+  examCode: ExamCode;
+  subject: string;
+  topic: string | null;
+  /** Savol matnga (Reading) tegishli bo'lsa — matn. */
+  passage: { title: string; body: string } | null;
+  result: { given: unknown; correct: boolean; right: unknown; explanation: string } | null;
+}
+/** To'liq test kartasi («Boshlash» — mavjud test oynasi). */
+export interface TutorTestCard {
+  testId: string;
+  title: string;
+  questions: number;
+  minutes: number;
+}
+export interface TutorChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  kind: 'text' | 'quiz' | 'test' | 'answer';
+  /** Markdown + KaTeX (rich) — text va answer uchun. */
+  text: string;
+  at: string;
+  quiz?: TutorQuizCard;
+  test?: TutorTestCard;
+}
+export interface TutorChatState {
+  messages: TutorChatMessage[];
+  left: number;
+  available: boolean;
+}
+/** POST /tutor/chat/stream — matn yoki kartadagi javob. */
+export interface TutorStreamReq {
+  exam?: ExamCode;
+  text?: string;
+  answer?: { quizId: string; value: unknown };
+}
+/**
+ * Oqim hodisalari (SSE, `data: <json>`):
+ *  user — saqlangan o'quvchi xabari; card — yangilangan savol kartasi (javob tekshirildi);
+ *  delta — javob matnining navbatdagi bo'lagi; item — tayyor karta (savol/test), joriy matn pufagi yopiladi;
+ *  done — saqlangan assistant xabarlari va bugun qolgan xabarlar; error — xato (oldin saqlanganlar qoladi).
+ */
+export type TutorStreamEvent =
+  | { type: 'user'; message: TutorChatMessage }
+  | { type: 'card'; message: TutorChatMessage }
+  | { type: 'delta'; text: string }
+  | { type: 'item'; message: TutorChatMessage }
+  | { type: 'done'; messages: TutorChatMessage[]; left: number }
+  | { type: 'error'; code: string; message: string };
+
 // ───────────────────────────── Taklif (referral) ─────────────────────────────
 
 /** GET /referral */

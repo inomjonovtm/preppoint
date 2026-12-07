@@ -170,4 +170,60 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   }
 }
 
+/**
+ * Oqimli so'rov (SSE, `data: <json>` qatorlari): har hodisa `onEvent` ga. Oqim boshlanmasdan kelgan xato (402, 429,
+ * 503 …) — ApiError / PaywallError; 401 da Telegram ichida bir marta qayta kiriladi.
+ */
+export async function apiStream<E>(path: string, body: unknown, onEvent: (e: E) => void, signal?: AbortSignal): Promise<void> {
+  const open = () =>
+    fetch(`/api${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'text/event-stream', ...(bearer() ? { authorization: `Bearer ${bearer()}` } : {}) },
+      body: JSON.stringify(body),
+      signal,
+    });
+  let res = await open();
+  if (res.status === 401 && authInitData()) {
+    await login();
+    res = await open();
+  }
+  if (!res.ok || !res.body) {
+    let data: { error?: string; message?: string; details?: unknown } | null = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    if (res.status === 401 && !authInitData() && webToken()) setWebToken(null);
+    const Cls = res.status === 402 ? PaywallError : ApiError;
+    throw new Cls(res.status, data?.error ?? 'error', data?.message ?? "Aloqa xatosi. Qayta urinib ko'ring", data?.details);
+  }
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i: number;
+    while ((i = buf.indexOf('\n\n')) >= 0) {
+      const chunk = buf.slice(0, i);
+      buf = buf.slice(i + 2);
+      const data = chunk
+        .split('\n')
+        .filter((l) => l.startsWith('data:'))
+        .map((l) => l.slice(5).trimStart())
+        .join('\n');
+      if (!data) continue; // «: ping»
+      let ev: E;
+      try {
+        ev = JSON.parse(data) as E;
+      } catch {
+        continue; // buzuq bo'lak — o'tkazib yuboriladi
+      }
+      onEvent(ev);
+    }
+  }
+}
+
 export const getConfig = () => raw<AppConfig>('/config', {}, false);

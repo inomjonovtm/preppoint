@@ -1,8 +1,8 @@
-import { chatState, sendChat } from '../../services/tutorChat';
+import { chatState, runTurn, sendChat, startTurn, viewOf } from '../../services/tutorChat';
 import { markVocabDone } from '../../services/planDone';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { ReferralRes, ReviewAnswerRes, ReviewNextRes, ReviewSummary, TutorRes, VocabDeckView, VocabGradeRes, VocabMyRes, VocabNextRes, VocabPracticeAnswerRes, VocabPracticeRes, VocabSummary } from '@marra/shared';
+import type { ReferralRes, ReviewAnswerRes, ReviewNextRes, ReviewSummary, TutorChatState, TutorRes, TutorStreamEvent, VocabDeckView, VocabGradeRes, VocabMyRes, VocabNextRes, VocabPracticeAnswerRes, VocabPracticeRes, VocabSummary } from '@marra/shared';
 import { badRequest, rateLimited } from '../../lib/errors';
 import { hit } from '../../lib/rateLimit';
 // xatolar daftari: modul yuklanganda yakunlash hook'i (onAttemptSubmitted) ro'yxatdan o'tadi
@@ -55,7 +55,50 @@ export async function learnRoutes(app: FastifyInstance): Promise<void> {
 
   // ───────── Taklif ─────────
   /** AI ustoz (Ustoz Nur) chati: tarix, bugungi qolgan xabar va mavjudligi; yangi xabar. */
-  app.get('/tutor/chat', async (req) => chatState(req.userId));
+  app.get('/tutor/chat', async (req): Promise<TutorChatState> => chatState(req.userId));
+  /**
+   * Oqimli javob (SSE): `text` — yangi xabar, `answer` — kartadagi javob (tekshiriladi, keyin ustoz izohlaydi).
+   * Tekshiruv xatolari (402/429/503/409) — oqimdan oldin, oddiy JSON. nginx buferlamasin: X-Accel-Buffering: no.
+   */
+  app.post('/tutor/chat/stream', async (req, reply) => {
+    if (!(await hit(req.userId, 'tutor'))) throw rateLimited();
+    const b = z
+      .object({ exam: exam.optional(), text: z.string().trim().min(1).max(2000).optional(), answer: z.object({ quizId: id, value: answerZ }).optional() })
+      .refine((x) => !!x.text !== !!x.answer, 'text yoki answer — bittasi')
+      .parse(req.body ?? {});
+    const turn = await startTurn(req.userId, b);
+    const ac = new AbortController();
+    // so'rov tanasi o'qilgach req 'close' allaqachon bo'lgan — mijoz uzilishini javob oqimidan bilamiz
+    reply.raw.on('close', () => {
+      if (!reply.raw.writableFinished) ac.abort();
+    });
+    reply.hijack();
+    reply.raw.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no', connection: 'keep-alive' });
+    const emit = (e: TutorStreamEvent) => {
+      if (!reply.raw.writableEnded) reply.raw.write(`data: ${JSON.stringify(e)}\n\n`);
+    };
+    const ping = setInterval(() => !reply.raw.writableEnded && reply.raw.write(': ping\n\n'), 15_000);
+    try {
+      try {
+        const userView = await viewOf(turn.userMessage);
+        if (userView) emit({ type: 'user', message: userView });
+        if (turn.card) {
+          const card = await viewOf(turn.card);
+          if (card) emit({ type: 'card', message: card });
+        }
+      } catch (err) {
+        req.log.warn({ err }, 'tutor stream start failed');
+      }
+      if (reply.raw.destroyed) ac.abort();
+      await runTurn(turn, emit, { signal: ac.signal });
+    } catch (err) {
+      req.log.warn({ err }, 'tutor stream failed');
+      emit({ type: 'error', code: 'ai_failed', message: "Ustoz javob bera olmadi. Qayta urinib ko'ring" });
+    } finally {
+      clearInterval(ping);
+      reply.raw.end();
+    }
+  });
   app.post('/tutor/chat', async (req) => {
     if (!(await hit(req.userId, 'tutor'))) throw rateLimited();
     const { text } = z.object({ text: z.string().trim().min(1).max(1000) }).parse(req.body ?? {});
