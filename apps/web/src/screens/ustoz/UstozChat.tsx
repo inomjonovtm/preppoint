@@ -5,15 +5,18 @@
  *    natijani izohlaydi. To'liq test kartasi — mavjud test oynasini ochadi.
  *  - Katta, o'zi kattalashadigan yozish maydoni; kompyuterda Enter — yuborish, Shift+Enter — yangi qator.
  *  - Ovozli rejim (VoiceStage): jonli Nuqta, mikrofon, ustoz ovozi; rejim va ustoz xarakteri saqlanadi.
+ *  - `embedded` — AI bo'limi (/ustoz, pastki menyu bilan): faqat ovozli rejim, sarlavha «AI ustoz» + xarakter,
+ *    jim holatda pastda AI tahlillar (oxirgi test tahlili, xatolar tahlili). Yozib so'rash — /ustoz/chat?mode=text.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import type { AttemptView, ResultQuestion, TutorChatMessage, TutorChatState, TutorPersona, TutorStreamEvent } from '@marra/shared';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { tashkentToday, type AttemptView, type RecentAttempt, type ResultQuestion, type TutorChatMessage, type TutorChatState, type TutorPersona, type TutorStreamEvent } from '@marra/shared';
+import { useReviewSummary } from '../../components/learn';
 import { api, apiStream } from '../../api';
 import { useLoad } from '../../hooks';
 import { useSession } from '../../session';
 import { haptic } from '../../telegram';
-import { EXAM_SHORT, ErrorBox, Rich, Spinner, useApiErrorHandler, useBack, usePaywall } from '../../components/ui';
+import { EXAM_SHORT, ErrorBox, Rich, Spinner, fmtDayStr, useApiErrorHandler, useBack, usePaywall } from '../../components/ui';
 import { QuestionView, isAnswered } from '../player/Question';
 import { ImageZoom } from '../player/Media';
 import { Options as AnswerOptions, show as showAnswer } from '../Result';
@@ -24,8 +27,6 @@ import { VoiceStage } from './VoiceStage';
 import '../player/player.css';
 import './ustozChat.css';
 
-const CHIPS = ['Menga test ber', 'Zaif joyim qayer?', 'Bugungi rejamni tushuntir', "To'liq test"];
-const AFTER_QUIZ = ['Yana savol', 'Osonroq savol', 'Qiyinroq savol', 'Batafsil tushuntir'];
 /** Ustoz ro'yxatlari («- …», «* …») — nuqtali qatorlar (rich formati ro'yxatni bilmaydi). */
 const bullets = (t: string) => t.replace(/^[ \t]*[-*][ \t]+/gm, '• ');
 const isTouch = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
@@ -35,6 +36,83 @@ function Avatar() {
     <span className="uc-av" aria-hidden>
       <Nur size={40} />
     </span>
+  );
+}
+
+const PERSONAS: [TutorPersona, string][] = [
+  ['friend', "Do'stona"],
+  ['strict', 'Talabchan'],
+  ['coach', 'Murabbiy'],
+];
+
+/** Ustoz xarakteri: kichik tugma va ochiladigan ro'yxat (ekranda alohida qator emas). */
+function PersonaPick({ value, onChange }: { value: TutorPersona; onChange: (p: TutorPersona) => void }) {
+  const [open, setOpen] = useState(false);
+  const label = PERSONAS.find(([id]) => id === value)?.[1] ?? "Do'stona";
+  return (
+    <div className="uc-pp">
+      <button type="button" className="uc-pp-b" aria-haspopup="listbox" aria-expanded={open} aria-label={`Ustoz xarakteri: ${label}`} onClick={() => (haptic('tap'), setOpen((x) => !x))}>
+        {label}
+        <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden>
+          <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </button>
+      {open && (
+        <>
+          <button type="button" className="uc-pp-veil" aria-label="Yopish" onClick={() => setOpen(false)} />
+          <div className="uc-pp-list" role="listbox" aria-label="Ustoz xarakteri">
+            {PERSONAS.map(([id, name]) => (
+              <button key={id} type="button" role="option" aria-selected={id === value} className={id === value ? 'on' : ''} onClick={() => (setOpen(false), onChange(id))}>
+                {name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** AI bo'limi pastida: oxirgi test tahlili va xatolar tahlili (bo'lmasa — qator yo'q). */
+function AiRows() {
+  const r = useLoad(() => api<RecentAttempt[]>('/attempts/recent'), []);
+  const review = useReviewSummary();
+  const lastTest = r.data?.[0] ?? null;
+  const today = tashkentToday();
+  const day = (iso: string) => {
+    const d = iso.slice(0, 10);
+    return d === today ? 'bugun' : fmtDayStr(d);
+  };
+  const mistakes = review?.total ?? 0;
+  if (!lastTest && !mistakes) return null;
+  return (
+    <section className="uc-ai" aria-label="AI tahlillar">
+      <span className="uc-ai-h">AI tahlillar</span>
+      <div className="uc-ai-list">
+        {lastTest && (
+          <Link to={`/result/${lastTest.id}`} className="uc-ai-row" onClick={() => haptic('tap')}>
+            <span>
+              <b>Test tahlili</b>
+              <small>{lastTest.title} · {day(lastTest.submittedAt)}</small>
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
+              <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
+          </Link>
+        )}
+        {mistakes > 0 && (
+          <Link to="/review" className="uc-ai-row" onClick={() => haptic('tap')}>
+            <span>
+              <b>Xatolar tahlili</b>
+              <small>{mistakes} ta savol · har biriga izoh</small>
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
+              <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
+          </Link>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -149,14 +227,14 @@ function TestCard({ m, onStart, busy }: { m: TutorChatMessage; onStart: (testId:
   );
 }
 
-export function UstozChat() {
+export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
   const { exam } = useSession();
   const nav = useNavigate();
   const [sp, setSp] = useSearchParams();
   const paywall = usePaywall();
   const err = useApiErrorHandler();
   const back = backTarget('/ustoz');
-  useBack(back);
+  useBack(embedded ? null : back);
 
   const s = useLoad(() => api<TutorChatState>('/tutor/chat'), []);
   const [list, setList] = useState<ChatList | null>(null);
@@ -184,8 +262,9 @@ export function UstozChat() {
     if (!s.data) return;
     setList({ msgs: s.data.messages, turnStart: s.data.messages.length, left: s.data.left });
     if (s.data.persona) setPersona(s.data.persona);
-    // birinchi ochilish: ovoz ishlasa — ovozli rejim
-    setModeState((m) => m ?? (s.data?.voice?.stt ? 'voice' : 'text'));
+    // birinchi ochilish: ovoz ishlasa — ovozli rejim; ?mode=text — AI bo'limidan «yozib so'rash»
+    if (sp.get('mode') === 'text') setModeState('text');
+    else setModeState((m) => m ?? (s.data?.voice?.stt ? 'voice' : 'text'));
   }, [s.data]);
 
   const changePersona = (p: TutorPersona) => {
@@ -296,11 +375,6 @@ export function UstozChat() {
 
   const msgs = list?.msgs ?? [];
   const pendingQuiz = openQuiz(msgs);
-  const lastIsQuizDone = (() => {
-    for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].kind === 'quiz') return !!msgs[i].quiz?.result;
-    return false;
-  })();
-  const chips = lastIsQuizDone ? AFTER_QUIZ : CHIPS;
   const streamingText = busy && msgs.length > 0 && isLive(msgs[msgs.length - 1]);
 
   let body;
@@ -352,7 +426,7 @@ export function UstozChat() {
     );
 
   const ready = !!s.data?.available && !!list;
-  const voiceView = ready && mode === 'voice';
+  const voiceView = ready && (embedded || mode === 'voice');
   const renderCard = (m: TutorChatMessage) =>
     m.kind === 'quiz' && m.quiz ? (
       <QuizCard m={m} busy={busy} onAnswer={(quizId, value) => void run({ answer: { quizId, value } })} onZoom={(src, alt) => setZoom({ src, alt })} />
@@ -360,7 +434,15 @@ export function UstozChat() {
       <TestCard m={m} busy={!!starting} onStart={(id) => void startTest(id)} />
     ) : null;
   return (
-    <div className="uc">
+    <div className={embedded ? 'uc emb' : 'uc'}>
+      {embedded ? (
+        <header className="uc-top emb">
+          <div className="uc-col uc-bar">
+            <h1 className="uc-title">AI ustoz</h1>
+            {ready && <PersonaPick value={persona} onChange={changePersona} />}
+          </div>
+        </header>
+      ) : (
       <header className="uc-top">
         <div className="uc-col uc-bar">
           <button type="button" className="uc-back" aria-label="Orqaga" onClick={() => (typeof back === 'number' ? nav(back) : nav(back))}>
@@ -381,9 +463,10 @@ export function UstozChat() {
               {mode === 'voice' ? 'Matn' : 'Ovoz'}
             </button>
           )}
-          <span className="uc-exam">{EXAM_SHORT[exam]}</span>
+          {voiceView ? <PersonaPick value={persona} onChange={changePersona} /> : <span className="uc-exam">{EXAM_SHORT[exam]}</span>}
         </div>
       </header>
+      )}
 
       {voiceView ? (
         <VoiceStage
@@ -392,16 +475,14 @@ export function UstozChat() {
           streaming={streamingText}
           left={left}
           voice={s.data?.voice ?? { stt: false, tts: false }}
-          persona={persona}
-          chips={chips}
-          onPersona={changePersona}
           onAsk={(t) => {
             if (!t.trim() || busy || left <= 0) return;
             // ovoz ekranidan (mikrofon yoki tugma) — qisqa, og'zaki javob
             void run({ text: t.trim(), voice: true });
           }}
           onStop={() => abort.current?.abort()}
-          onTyping={() => setMode('text')}
+          onTyping={() => (embedded ? nav('/ustoz/chat?mode=text') : setMode('text'))}
+          footer={embedded ? <AiRows /> : undefined}
           onError={(e) => err.handle(e)}
           renderCard={renderCard}
         />
@@ -412,15 +493,6 @@ export function UstozChat() {
       {ready && !voiceView && (
         <footer className="uc-bottom">
           <div className="uc-col">
-            {!busy && !pendingQuiz && left > 0 && (
-              <div className="uc-chips">
-                {chips.map((c) => (
-                  <button key={c} type="button" onClick={() => send(c)}>
-                    {c}
-                  </button>
-                ))}
-              </div>
-            )}
             <form className="uc-form" onSubmit={onSubmit}>
               <label htmlFor="uc-input" className="sr-only">
                 Savolingiz

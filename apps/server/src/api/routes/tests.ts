@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { EXAM_CODES, addDaysStr, formatScore, isExamCode, tashkentToday, type AttemptAnalysis, type AttemptRes, type ExamCode, type ResultView, type StatsRes, type SubjectView, type TestCard } from '@marra/shared';
+import { EXAM_CODES, addDaysStr, formatScore, isExamCode, tashkentToday, type AttemptAnalysis, type AttemptRes, type RecentAttempt, type ExamCode, type ResultView, type StatsRes, type SubjectView, type TestCard } from '@marra/shared';
 import { prisma } from '../../db';
 import { badRequest, notFound, rateLimited } from '../../lib/errors';
 import { hit } from '../../lib/rateLimit';
@@ -79,6 +79,17 @@ export async function testRoutes(app: FastifyInstance) {
     const { id } = idZ.parse(req.params);
     const { planItemId } = z.object({ planItemId: z.string().min(1).max(40).optional() }).parse(req.body ?? {});
     return startAttempt(req.userId, id, planItemId);
+  });
+
+  /** So'nggi 5 ta yakunlangan test (AI bo'limi: oxirgi test tahliliga havola). */
+  app.get('/attempts/recent', async (req): Promise<RecentAttempt[]> => {
+    const rows = await prisma.attempt.findMany({
+      where: { userId: req.userId, status: 'submitted' },
+      orderBy: { submittedAt: 'desc' },
+      take: 5,
+      select: { id: true, kind: true, startedAt: true, submittedAt: true, aiAnalysis: true, test: { select: { title: true } } },
+    });
+    return rows.map((r) => ({ id: r.id, title: r.test.title, kind: r.kind as RecentAttempt['kind'], submittedAt: (r.submittedAt ?? r.startedAt).toISOString(), analysis: r.aiAnalysis !== null }));
   });
 
   app.get('/attempts/:id', async (req): Promise<AttemptRes> => getAttempt(idZ.parse(req.params).id, req.userId));

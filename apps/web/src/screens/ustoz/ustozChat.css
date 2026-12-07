@@ -105,3 +105,22 @@
 @media (hover: hover) {
   .uc-quiz .pl-tri button:not(.on):hover { background: var(--card); }
 }
+
+/* AI bo'limi (embedded): pastki menyu bilan, sarlavha «AI ustoz» + xarakter; AI tahlillar */
+.uc.emb { position: relative; inset: auto; z-index: auto; height: calc(100dvh - 92px - var(--tg-bottom)); min-height: 520px; }
+.uc-top.emb { border-bottom: 0; padding-bottom: 4px; }
+.uc-title { flex: 1; margin: 0; font: 800 28px var(--head); letter-spacing: -0.8px; }
+.uc-pp { position: relative; flex: none; }
+.uc-pp-b { border: 0; border-radius: 999px; background: var(--card); color: var(--ink); padding: 9px 12px; min-height: 40px; display: flex; align-items: center; gap: 6px; font: 700 13px var(--body); cursor: pointer; }
+.uc-pp-veil { position: fixed; inset: 0; border: 0; background: transparent; z-index: 30; cursor: default; }
+.uc-pp-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 31; background: var(--card); border-radius: 18px; padding: 6px; display: flex; flex-direction: column; min-width: 160px; border: 1px solid var(--line); }
+.uc-pp-list button { border: 0; background: transparent; text-align: left; padding: 12px 14px; min-height: 44px; border-radius: 12px; font: 700 14px var(--body); color: var(--ink); cursor: pointer; }
+.uc-pp-list button.on { background: var(--ink); color: #fff; }
+.uc-ai { display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; }
+.uc-ai-h { font-size: 12.5px; font-weight: 700; color: var(--mut); padding-left: 4px; }
+.uc-ai-list { background: var(--card); border-radius: 22px; overflow: hidden; }
+.uc-ai-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; min-height: 44px; text-decoration: none; color: var(--ink); }
+.uc-ai-row + .uc-ai-row { border-top: 1px solid var(--line); }
+.uc-ai-row > span { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.uc-ai-row b { font-size: 15px; }
+.uc-ai-row small { font-size: 13px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

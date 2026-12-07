@@ -116,7 +116,7 @@ export function Unlock() {
         )}
       </section>
 
-      <Link to="/profile" className="btn btn-well btn-block" onClick={() => haptic('tap')}>O'quv markazim orqali kirish</Link>
+      <Link to="/profile/center" className="btn btn-well btn-block" onClick={() => haptic('tap')}>O'quv markazim orqali kirish</Link>
       <p className="mut small center">Ilovaning qolgan qismi Pro bilan ochiladi. Profil, to'lovlar va yordam doim ochiq.</p>
     </div>
   );

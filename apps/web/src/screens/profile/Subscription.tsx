@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { MyPaymentsRes, MyProRow, MyReceipt, PayProvider, ProSource } from '@marra/shared';
 import { api } from '../../api';
@@ -143,7 +143,8 @@ function ReceiptSheet({ r, onClose }: { r: MyReceipt; onClose: () => void }) {
   );
 }
 
-export function ProSubscription() {
+/** `empty` — to'lov ham, faol Pro ham bo'lmasa ko'rsatiladigan matn (alohida sahifada bo'sh qolmasin). */
+export function ProSubscription({ empty = null }: { empty?: ReactNode } = {}) {
   const { me } = useSession();
   const s = useLoad(() => api<MyPaymentsRes>('/me/payments').catch(() => null), [me.isPro, me.proExams.length]);
   const [more, setMore] = useState<MyReceipt[]>([]);
@@ -151,7 +152,8 @@ export function ProSubscription() {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<MyReceipt | null>(null);
   const d = s.data;
-  if (!d || (!d.active.length && !d.items.length)) return null;
+  if (s.loading && !d) return null;
+  if (!d || (!d.active.length && !d.items.length)) return <>{empty}</>;
   const next = cursor === undefined ? d.nextCursor : cursor;
   const items = [...d.items, ...more];
 

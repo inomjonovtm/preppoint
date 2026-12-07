@@ -1,27 +1,19 @@
 /**
- * Ustoz Nur — ovozli rejim (maket: «Ustoz Nur — minimal yuz», Nuqta). Katta jonli Nuqta, javob matni (subtitr),
- * mikrofon tugmasi va ustoz xarakteri.
- *  - Mikrofon: bosiladi → yozadi (MediaRecorder, ≤ 60 s) → yana bosiladi → POST /tutor/voice/stt → matn chatga
- *    `voice: true` bilan ketadi (qisqa, og'zaki javob).
- *  - Javob tugagach: POST /tutor/voice/tts → audio; Nuqta og'zi ovoz balandligiga qarab ochiladi (useAudioLevel).
- *    Brauzer avtomatik ijroni to'xtatsa — «Tinglash» tugmasi.
- *  - Kalit yo'q (voice.stt / voice.tts = false): Nuqta baribir jonli (javob yozilayotganda «gapiradi»), mikrofon
- *    o'rniga «Yozib so'rash».
- * Holat: tinglayapti (yozish) → o'ylayapti (STT yoki javob boshlanmagan) → gapirmoqda (javob oqimi yoki audio) → jim.
+ * Ustoz Nur — ovozli rejim (minimal v2 maketi: «v2 · AI ustoz»). Ekranda faqat kerakligi:
+ *  - jim: katta Nuqta, «Savolingizni ayting», mikrofon (chapda — yozib so'rash), pastda `footer` (AI tahlillar);
+ *  - tinglayapti / o'ylayapti: Nuqta va bitta holat yozuvi;
+ *  - javob: kichikroq Nuqta, javob katta harflarda (bosilsa — qayta eshittiradi), «Siz: …», markazda «To'xtatish».
+ * Tayyor savollar to'plami yo'q. Mikrofon → POST /tutor/voice/stt → chat (`voice: true`) → POST /tutor/voice/tts;
+ * Nuqta og'zi ovoz balandligiga mos (useAudioLevel). Avtomatik ijro to'xtatilsa — «Tinglash».
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { TutorChatMessage, TutorPersona } from '@marra/shared';
+import type { TutorChatMessage } from '@marra/shared';
 import { apiFetch } from '../../api';
 import { haptic } from '../../telegram';
 import { Rich } from '../../components/ui';
 import { NurFace, unlockAudio, useAudioLevel, type NurMode } from '../../components/nur';
 import './voice.css';
 
-const PERSONAS: [TutorPersona, string, string][] = [
-  ['friend', "Do'stona", 'iliq, maqtaydi'],
-  ['strict', 'Talabchan', 'qisqa va aniq'],
-  ['coach', 'Murabbiy', "g'ayratli, ruhlantiradi"],
-];
 const MAX_REC_MS = 60_000;
 const MIN_BLOB = 1800;
 
@@ -36,9 +28,6 @@ export interface VoiceStageProps {
   streaming: boolean;
   left: number;
   voice: { stt: boolean; tts: boolean };
-  persona: TutorPersona;
-  chips: string[];
-  onPersona: (p: TutorPersona) => void;
   /** Savolni chatga yuborish (ovozdan kelgan bo'lsa — `fromVoice`). */
   onAsk: (text: string, fromVoice: boolean) => void;
   onStop: () => void;
@@ -46,15 +35,17 @@ export interface VoiceStageProps {
   onError: (e: unknown) => void;
   /** Oxirgi xabar savol yoki test kartasi bo'lsa — uni chizadi. */
   renderCard: (m: TutorChatMessage) => ReactNode;
+  /** Jim holatda pastda (masalan, AI tahlillar). */
+  footer?: ReactNode;
 }
 
 export function VoiceStage(p: VoiceStageProps) {
   const [rec, setRec] = useState(false);
-  const [hearing, setHearing] = useState(false); // STT ketmoqda
+  const [hearing, setHearing] = useState(false);
   const [heard, setHeard] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [loadingAudio, setLoadingAudio] = useState(false);
-  const [blocked, setBlocked] = useState<string | null>(null); // avtomatik ijro to'xtatildi — URL
+  const [blocked, setBlocked] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const recRef = useRef<MediaRecorder | null>(null);
   const timer = useRef(0);
@@ -63,15 +54,17 @@ export function VoiceStage(p: VoiceStageProps) {
   const urlRef = useRef<string | null>(null);
   const speakNext = useRef(false);
   const wasBusy = useRef(false);
+  // shu ochilishdan oldingi xabarlar — tarix; ekranda faqat shu safargi javob
+  const sessionFrom = useRef(p.msgs.length);
   const level = useAudioLevel(audioEl, playing);
-  // ref funksiyasi barqaror bo'lsin (har renderda yangisi — null/el almashib, cheksiz qayta chizish)
   const audioRef = useCallback((el: HTMLAudioElement | null) => {
     audio.current = el;
     setAudioEl(el);
   }, []);
 
-  const last = p.msgs[p.msgs.length - 1];
-  const lastAnswer = [...p.msgs].reverse().find((m) => m.role === 'assistant' && m.kind === 'text' && m.text);
+  const fresh = p.msgs.slice(sessionFrom.current);
+  const last = fresh[fresh.length - 1];
+  const answer = [...fresh].reverse().find((m) => m.role === 'assistant' && m.kind === 'text' && m.text) ?? null;
   const card = last && (last.kind === 'quiz' || last.kind === 'test') ? last : null;
 
   const stopAudio = useCallback(() => {
@@ -87,7 +80,7 @@ export function VoiceStage(p: VoiceStageProps) {
     async (text: string) => {
       if (!p.voice.tts || !text.trim()) return;
       setLoadingAudio(true);
-      setBlocked(null);
+      setBlocked(false);
       try {
         const res = await apiFetch('/tutor/voice/tts', { body: JSON.stringify({ text }), contentType: 'application/json' });
         const url = URL.createObjectURL(await res.blob());
@@ -100,7 +93,7 @@ export function VoiceStage(p: VoiceStageProps) {
           await a.play();
           setPlaying(true);
         } catch {
-          setBlocked(url); // iOS/WebView avtomatik ijroni to'xtatdi — bitta bosish kerak
+          setBlocked(true); // iOS / WebView avtomatik ijroni to'xtatdi — bitta bosish kerak
         }
       } catch (e) {
         p.onError(e);
@@ -125,7 +118,7 @@ export function VoiceStage(p: VoiceStageProps) {
   useEffect(
     () => () => {
       window.clearTimeout(timer.current);
-      recRef.current?.state === 'recording' && recRef.current.stop();
+      if (recRef.current?.state === 'recording') recRef.current.stop();
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
     },
     [],
@@ -134,7 +127,7 @@ export function VoiceStage(p: VoiceStageProps) {
   const ask = (text: string, fromVoice: boolean) => {
     stopAudio();
     speakNext.current = p.voice.tts;
-    setHeard(fromVoice ? text : null);
+    setHeard(text);
     p.onAsk(text, fromVoice);
   };
 
@@ -156,27 +149,29 @@ export function VoiceStage(p: VoiceStageProps) {
     unlockAudio();
     stopAudio();
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setNote("Bu qurilmada mikrofon ishlamayapti — savolni yozib bering.");
+      setNote('Bu qurilmada mikrofon ishlamayapti — yozib so\'rang.');
       return;
     }
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     } catch {
-      setNote('Mikrofonga ruxsat bering: Telegram yoki brauzer sozlamalarida.');
+      setNote('Mikrofonga ruxsat bering.');
       return;
     }
     const mime = pickMime();
     const r = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
     const chunks: Blob[] = [];
-    r.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    r.ondataavailable = (e) => {
+      if (e.data.size) chunks.push(e.data);
+    };
     r.onstop = () => {
       stream.getTracks().forEach((t) => t.stop());
       window.clearTimeout(timer.current);
       setRec(false);
       const blob = new Blob(chunks, { type: (r.mimeType || mime || 'audio/webm').split(';')[0] });
       if (blob.size < MIN_BLOB) {
-        setNote("Juda qisqa — tugmani bosib, savolni ayting, so'ng yana bosing.");
+        setNote('Juda qisqa — savolni ayting, so\'ng tugmani yana bosing.');
         return;
       }
       void upload(blob);
@@ -197,76 +192,60 @@ export function VoiceStage(p: VoiceStageProps) {
     if (p.busy || hearing) return;
     void startRec();
   };
+  const onStop = () => {
+    haptic('tap');
+    stopAudio();
+    if (p.busy) p.onStop();
+  };
 
-  const mode: NurMode = rec ? 'listen' : hearing || (p.busy && !p.streaming) || loadingAudio ? 'think' : playing || p.streaming ? 'talk' : 'idle';
-  const status = rec ? 'Tinglayapman…' : hearing ? 'Eshitdim, tushunyapman…' : p.busy && !p.streaming ? "O'ylayapman…" : loadingAudio ? 'Ovoz tayyorlanmoqda…' : playing || p.streaming ? 'Gapirmoqda' : 'Tayyor';
-  const captionWho = (hearing || (p.busy && !p.streaming)) && heard ? 'Siz' : 'Ustoz Nur';
-  const caption = captionWho === 'Siz' ? heard : lastAnswer?.text ?? null;
+  const thinking = hearing || (p.busy && !p.streaming) || loadingAudio;
+  const talking = playing || p.streaming;
+  const mode: NurMode = rec ? 'listen' : thinking ? 'think' : talking ? 'talk' : 'idle';
+  const status = rec ? 'Tinglayapman…' : hearing ? 'Eshitdim…' : p.busy && !p.streaming ? "O'ylayapman…" : null;
+  const showAnswer = !!answer && !rec && !hearing && !(p.busy && !p.streaming);
+  const quiet = !rec && !thinking && !talking && !answer && !card;
+  const canStop = playing || p.busy;
 
   return (
     <div className="vs">
-      <div className="vs-personas" role="group" aria-label="Ustoz xarakteri">
-        {PERSONAS.map(([id, name, sub]) => (
-          <button key={id} type="button" aria-pressed={p.persona === id} className={p.persona === id ? 'on' : ''} onClick={() => (haptic('tap'), p.onPersona(id))}>
-            <b>{name}</b>
-            <small>{sub}</small>
-          </button>
-        ))}
-      </div>
-
       <div className="vs-stage">
-        <div className="vs-face">
-          <NurFace mode={mode} level={playing ? level : null} size={220} />
+        <div className={`vs-face${quiet ? '' : ' small'}`}>
+          <NurFace mode={mode} level={playing ? level : null} size={230} />
         </div>
-        <div className="vs-status" aria-live="polite">
-          <i className={mode} />
-          {status}
-        </div>
+        {status && <p className="vs-status" aria-live="polite">{status}</p>}
         {card ? (
           <div className="vs-card">{p.renderCard(card)}</div>
+        ) : showAnswer ? (
+          <button type="button" className="vs-say" onClick={() => (p.voice.tts && !p.busy ? (unlockAudio(), void speak(answer.text)) : undefined)} aria-label={p.voice.tts ? 'Javobni qayta eshitish' : undefined}>
+            <Rich text={answer.text} />
+          </button>
         ) : (
-          <div className="vs-caption">
-            <span>{caption ? captionWho : 'Ustoz Nur'}</span>
-            {caption ? (
-              <div className="vs-text">
-                <Rich text={caption} />
-              </div>
-            ) : (
-              <p>Salom! Mikrofonni bosing va savolingizni ayting — men tushuntirib beraman.</p>
-            )}
-            {blocked && (
-              <button type="button" className="vs-play" onClick={() => audio.current?.play().then(() => (setBlocked(null), setPlaying(true))).catch(() => undefined)}>
-                Tinglash
-              </button>
-            )}
-            {!blocked && lastAnswer && !p.busy && !playing && !loadingAudio && p.voice.tts && (
-              <button type="button" className="vs-play ghost" onClick={() => (unlockAudio(), void speak(lastAnswer.text))}>
-                Qayta tinglash
-              </button>
-            )}
-          </div>
+          quiet && <p className="vs-ask">Savolingizni ayting</p>
         )}
-        {!p.busy && !rec && p.left > 0 && (
-          <div className="vs-chips">
-            {p.chips.slice(0, 3).map((c) => (
-              <button key={c} type="button" onClick={() => (unlockAudio(), ask(c, false))}>
-                {c}
-              </button>
-            ))}
-          </div>
+        {heard && !rec && (showAnswer || thinking) && <p className="vs-heard">Siz: «{heard}»</p>}
+        {blocked && (
+          <button type="button" className="vs-play" onClick={() => audio.current?.play().then(() => (setBlocked(false), setPlaying(true))).catch(() => undefined)}>
+            Tinglash
+          </button>
         )}
-        {note && <div className="vs-note">{note}</div>}
+        {note && <p className="vs-note" role="alert">{note}</p>}
       </div>
 
       <div className="vs-controls">
         <button type="button" className="vs-side" aria-label="Yozib so'rash" onClick={p.onTyping}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
             <rect x="3" y="6" width="18" height="12" rx="3" />
             <path d="M7 10h1M11 10h1M15 10h1M8 14h8" />
           </svg>
         </button>
-        {p.voice.stt ? (
-          <button type="button" className={`vs-mic${rec ? ' rec' : ''}`} aria-label={rec ? 'Tugatish' : 'Gapirish'} aria-pressed={rec} onClick={onMic} disabled={(p.busy || hearing) && !rec || p.left <= 0}>
+        {canStop ? (
+          <button type="button" className="vs-mic" aria-label="To'xtatish" onClick={onStop}>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
+              <rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor" />
+            </svg>
+          </button>
+        ) : p.voice.stt ? (
+          <button type="button" className={`vs-mic${rec ? ' rec' : ''}`} aria-label={rec ? 'Tugatish' : 'Gapirish'} aria-pressed={rec} onClick={onMic} disabled={hearing || p.left <= 0}>
             {rec && <span className="vs-ring" aria-hidden />}
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
               <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" stroke="none" />
@@ -278,31 +257,12 @@ export function VoiceStage(p: VoiceStageProps) {
             Yozib so'rash
           </button>
         )}
-        <button
-          type="button"
-          className="vs-side"
-          aria-label="To'xtatish"
-          onClick={() => {
-            stopAudio();
-            if (p.busy) p.onStop();
-          }}
-          disabled={!playing && !p.busy}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
-            <rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor" />
-          </svg>
-        </button>
+        <span className="vs-side ghost" aria-hidden />
       </div>
-      <p className="vs-hint">
-        {!p.voice.stt ? "Ovozli suhbat tez orada — hozircha savolni yozib bering." : rec ? 'Gapirib bo\'lgach, tugmani yana bosing' : p.left > 0 ? `Bosing va gapiring · bugun ${p.left} ta savol` : 'Bugungi savollar tugadi — ertaga davom etamiz'}
-      </p>
-      <audio
-        ref={audioRef}
-        onEnded={() => setPlaying(false)}
-        onPause={() => setPlaying(false)}
-        preload="none"
-        hidden
-      />
+      {p.left <= 0 && <p className="vs-note">Bugungi savollar tugadi — ertaga davom etamiz.</p>}
+
+      {quiet && p.footer}
+      <audio ref={audioRef} onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} preload="none" hidden />
     </div>
   );
 }

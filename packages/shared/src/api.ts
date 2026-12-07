@@ -720,6 +720,15 @@ export interface AttemptAnalysis {
   generatedAt: string;
 }
 export type AttemptRes = AttemptView | ResultView;
+/** GET /attempts/recent — so'nggi yakunlangan testlar (AI bo'limidagi «Test tahlili» qatori). */
+export interface RecentAttempt {
+  id: string;
+  title: string;
+  kind: 'diagnostic' | 'mock' | 'practice';
+  submittedAt: string;
+  /** AI tahlil tayyor (keshda bor). */
+  analysis: boolean;
+}
 export interface StatsRes {
   /** Daraja testi va mock ballari. Tekin — bo'sh ro'yxat (natijalar Pro). */
   scores: { date: string; value: number; display: string; kind: string }[];

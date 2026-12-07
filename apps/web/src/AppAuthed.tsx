@@ -22,6 +22,7 @@ import { Day } from './screens/Day';
 import { Ustoz } from './screens/Ustoz';
 import { UstozChat } from './screens/ustoz/UstozChat';
 import { Profile } from './screens/Profile';
+import { ProfileCenter, ProfileExams, ProfileHelp, ProfileInvite, ProfilePayments, ProfileReminders } from './screens/profile/Pages';
 import { Pro } from './screens/Pro';
 import { Review } from './screens/Review';
 import { Vocab, VocabSession } from './screens/Vocab';
@@ -40,7 +41,7 @@ function StartParamRouter() {
     if (s.startsWith('result_')) nav(`/result/${s.slice(7)}`);
     else if (s === 'pro') nav('/pro');
     else if (s === 'support') nav('/support');
-    else if (s === 'center') nav('/profile');
+    else if (s === 'center') nav('/profile/center');
     else if (s.startsWith('speaking_')) nav(`/speaking/${s.slice(9)}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -70,6 +71,12 @@ function Authed() {
           <Route path="/ustoz" element={<Ustoz />} />
           <Route path="/progress/:goalId" element={<Navigate to="/plan?view=skills" replace />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/profile/exams" element={<ProfileExams />} />
+          <Route path="/profile/reminders" element={<ProfileReminders />} />
+          <Route path="/profile/center" element={<ProfileCenter />} />
+          <Route path="/profile/invite" element={<ProfileInvite />} />
+          <Route path="/profile/help" element={<ProfileHelp />} />
+          <Route path="/profile/payments" element={<ProfilePayments />} />
           <Route path="/pro" element={<Pro />} />
           <Route path="/review" element={<Review />} />
           <Route path="/vocab" element={<Vocab />} />

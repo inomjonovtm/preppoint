@@ -147,3 +147,46 @@
 .pa-d.s-mock span { background: var(--milliy); color: var(--ink); font-size: 10.5px; }
 .pa-d.s-locked span, .pa-d.s-rest span { background: #fff; border: 1.5px dashed #ccc; box-sizing: border-box; font-weight: 600; }
 .pa-all { align-self: flex-start; border: 0; border-radius: 999px; background: var(--bg); color: var(--ink); font: 700 13px var(--body); padding: 10px 14px; min-height: 40px; cursor: pointer; }
+
+/* ── Reja minimal v2 (pv-): maqsad qatori → bugun → hafta ── */
+.pv-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pv-goal { display: flex; flex-direction: column; gap: 8px; }
+.pv-goal-t { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
+.pv-goal-t b { font: 800 24px var(--head); letter-spacing: -0.5px; }
+.pv-days { font-weight: 700; font-size: 13px; }
+.pv-goal-bar { position: relative; height: 8px; border-radius: 8px; background: #e6e2d8; }
+.pv-goal-bar i { display: block; height: 100%; border-radius: 8px; background: var(--sat); }
+.pv-goal-bar u { position: absolute; top: -4px; width: 3px; height: 16px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
+
+.pv-today { background: var(--ink); color: #fff; border-radius: 26px; padding: 18px 16px; display: flex; flex-direction: column; }
+.pv-today-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.pv-today-h h2 { margin: 0; font: 800 22px var(--head); letter-spacing: -0.5px; }
+.pv-today-h span { font-size: 13px; font-weight: 700; color: var(--ielts); }
+.pv-list { list-style: none; margin: 0; padding: 0; }
+.pv-list li + li .pv-row { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.pv-row { width: 100%; border: 0; background: transparent; color: #fff; display: flex; align-items: center; gap: 12px; padding: 12px 0; min-height: 44px; text-align: left; font-family: var(--body); cursor: pointer; }
+.pv-dot { width: 24px; height: 24px; flex: none; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.3); display: grid; place-items: center; }
+.pv-row.done .pv-dot { background: var(--ielts); border-color: var(--ielts); }
+.pv-row.now .pv-dot { background: var(--sat); border-color: var(--sat); }
+.pv-t { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-row.now .pv-t { font-weight: 700; }
+.pv-row.done .pv-t { color: #8d8d8d; text-decoration: line-through; }
+.pv-m { flex: none; font-size: 13px; color: #bdbdbd; }
+.pv-row.done .pv-m { color: #8d8d8d; }
+.pv-go { margin-top: 10px; border: 0; border-radius: 999px; min-height: 52px; background: var(--ielts); color: var(--ink); font: 800 16px var(--body); cursor: pointer; }
+.pv-go:disabled { opacity: 0.6; }
+.pv-rest { margin: 6px 0 0; color: #d9d6cf; font-size: 14.5px; }
+
+.pv-week { display: flex; flex-direction: column; gap: 10px; }
+.pv-days7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.pv-d { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--ink); }
+.pv-d small { font-size: 11.5px; font-weight: 700; color: var(--mut); }
+.pv-d span { width: 100%; max-width: 38px; aspect-ratio: 1; border-radius: 12px; background: #e6e2d8; box-sizing: border-box; }
+.pv-d.s-done span { background: var(--ink); }
+.pv-d.s-partial span { background: #b9c5ff; }
+.pv-d.s-missed span { background: #ffd4c9; }
+.pv-d.s-today span { background: var(--sat); }
+.pv-d.s-today small { color: var(--sat); }
+.pv-d.s-mock span { background: var(--milliy); }
+.pv-d.s-rest span, .pv-d.s-locked span { background: transparent; border: 1.5px dashed #c9c4b8; }
+.pv-note { margin: 0; text-align: center; font-size: 13px; color: var(--mut); }
