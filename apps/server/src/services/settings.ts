@@ -33,7 +33,13 @@ function defaultOf(def: SettingDef): Value {
 
 export async function loadSettings(force = false): Promise<void> {
   if (!force && Date.now() - loadedAt < TTL_MS) return;
-  if (loading) return loading;
+  if (loading) {
+    if (!force) return loading;
+    // majburiy yuklash: davom etayotgan yuklash yangi yozuvdan oldin o'qigan bo'lishi mumkin — tugashini kutib,
+    // qaytadan o'qiymiz (kutish paytida boshqa majburiy yuklash boshlangan bo'lsa — u allaqachon yangi)
+    await loading;
+    if (loading) return loading;
+  }
   loading = (async () => {
     try {
       const rows = await prisma.setting.findMany();
