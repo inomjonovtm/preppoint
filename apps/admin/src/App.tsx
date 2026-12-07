@@ -8,6 +8,7 @@ import { canLeave, leave, leaveTo } from './guard';
 import { Empty, Spinner } from './ui';
 import { LoginPage } from './pages/Login';
 import { DashboardPage } from './pages/Dashboard';
+import { PlanHealthPage } from './pages/PlanHealth';
 import { UsersPage } from './pages/Users';
 import { UserDetailPage } from './pages/UserDetail';
 import { PaymentsPage } from './pages/Payments';
@@ -50,6 +51,7 @@ const NAV: NavSec[] = [
     sec: '',
     items: [
       { to: '/dashboard', label: 'Dashboard', perm: 'analytics.read' },
+      { to: '/plan-health', label: 'AI reja', perm: 'users.read' },
       { to: '/users', label: 'Foydalanuvchilar', perm: 'users.read' },
       { to: '/payments', label: "To'lovlar", perm: 'users.read' },
       { to: '/support', label: 'Murojaatlar', perm: 'support.reply', badge: 'support' },
@@ -274,6 +276,7 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<Navigate to={home} replace />} />
         <Route path="dashboard" element={<Guard perm="analytics.read"><DashboardPage /></Guard>} />
+        <Route path="plan-health" element={<Guard perm="users.read"><PlanHealthPage /></Guard>} />
         <Route path="users" element={<Guard perm="users.read"><UsersPage /></Guard>} />
         <Route path="users/:id" element={<Guard perm="users.read"><UserDetailKeyed /></Guard>} />
         <Route path="payments" element={<Guard perm="users.read"><PaymentsPage /></Guard>} />

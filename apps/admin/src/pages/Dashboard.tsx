@@ -37,6 +37,19 @@ function QualityTiles() {
   );
 }
 
+/** «Faol reja»: qo'llab-quvvatlash/owner uchun «AI reja» sahifasiga havola (u yerda ismlar bor — users.read). */
+function PlanTile({ n }: { n: number }) {
+  const { can } = useAuth();
+  const body = (
+    <>
+      <span>Faol reja</span>
+      <b>{fmtNum(n)}</b>
+      <em>{can('users.read') ? "AI reja holati va orqada qolganlar →" : "maqsad qo'ygan"}</em>
+    </>
+  );
+  return can('users.read') ? <Link to="/plan-health" className="stat stat-link">{body}</Link> : <div className="stat">{body}</div>;
+}
+
 const MISSING: Record<string, string> = { diagnostic: 'daraja testi', mock: 'mock', practice: 'mashq' };
 
 export function DashboardPage() {
@@ -62,11 +75,7 @@ export function DashboardPage() {
                   <b>{fmtNum(d.activePro)}</b>
                   <em>{d.users ? ((d.activePro / d.users) * 100).toFixed(1) : 0}% foydalanuvchi</em>
                 </div>
-                <div className="stat">
-                  <span>Faol reja</span>
-                  <b>{fmtNum(d.activeGoals)}</b>
-                  <em>maqsad qo'ygan</em>
-                </div>
+                <PlanTile n={d.activeGoals} />
                 <div className="stat">
                   <span>7 kunda faol</span>
                   <b>{fmtNum(d.active7d)}</b>
