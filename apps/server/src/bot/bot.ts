@@ -20,6 +20,7 @@ import { REF_PAYLOAD, attachFromStart, showReferral } from './referral';
 import { clearSupportMode, handleSupportMessage, setupSupportGroup, showSupportHome, startSupportTopic, supportModeActive } from './support';
 import { addAppButton, addHomeButton, isLabel, menuItemOf, menuKeyboard, openAppKeyboard, t, upsertFromChat, upsertFromChatEx } from './ui';
 import { setupWebLogin, showWebLogin } from './webLogin';
+import { setupControl } from './control';
 import { LOGIN_PAYLOAD } from '../services/webLogin';
 
 export { appLink } from './common';
@@ -231,6 +232,7 @@ function setupHandlers(b: Bot) {
   });
 
   setupWebLogin(b);
+  setupControl(b);
   setupQuiz(b);
   setupSupportGroup(b);
 

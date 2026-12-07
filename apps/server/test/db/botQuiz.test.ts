@@ -326,3 +326,31 @@ describe('botda test yechish', () => {
 async function qid(testId: string, sort: number): Promise<string> {
   return (await prisma.question.findFirstOrThrow({ where: { sort, section: { testId } } })).id;
 }
+
+describe('nazorat tugmalari', () => {
+  async function goalWithToday(userId: string) {
+    const test = await botTest();
+    const goal = await prisma.goal.create({ data: { userId, examCode: 'sat', target: 1400, examDate: '2099-01-01', minutesPerDay: 40, studyDays: [1, 2, 3, 4, 5, 6, 7], reminderAt: '19:00', baseline: {}, proSince: tashkentToday() } });
+    for (const minutes of [25, 15, 10]) await prisma.planItem.create({ data: { goalId: goal.id, date: tashkentToday(), kind: 'practice', testId: test.id, minutes } });
+    return goal;
+  }
+
+  it("«20 daqiqa» — bugun ≤ 20 daqiqa qoladi; «Ertaga» — hammasi ertaga; begona maqsad — rad", async () => {
+    const { user } = await makeUser({ pro: true });
+    const tg = Number(user.telegramId);
+    const goal = await goalWithToday(user.id);
+    await bot.handleUpdate(cbq(tg, `ctl:s:${goal.id}`));
+    const left = await prisma.planItem.findMany({ where: { goalId: goal.id, date: tashkentToday() } });
+    expect(left.reduce((s, i) => s + i.minutes, 0)).toBeLessThanOrEqual(20);
+    expect(texts().at(-1)).toContain('daqiqalik qisqa reja');
+
+    await bot.handleUpdate(cbq(tg, `ctl:l:${goal.id}`));
+    expect(await prisma.planItem.count({ where: { goalId: goal.id, date: tashkentToday() } })).toBe(0);
+
+    const other = await makeUser({ pro: true });
+    const foreign = await goalWithToday(other.user.id);
+    await bot.handleUpdate(cbq(tg, `ctl:l:${foreign.id}`));
+    expect(await prisma.planItem.count({ where: { goalId: foreign.id, date: tashkentToday() } })).toBe(3);
+    expect(toasts().at(-1)).toContain('faol emas');
+  });
+});

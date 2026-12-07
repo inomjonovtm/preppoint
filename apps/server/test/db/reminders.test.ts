@@ -11,7 +11,7 @@ async function goalWithToday(opts: { studyDays?: number[]; status?: string; remi
   const { user } = await makeUser({ pro: true }); // reja va eslatmalar — faqat Pro
   await prisma.user.update({ where: { id: user.id }, data: { botStarted: true } });
   const goal = await prisma.goal.create({
-    data: { userId: user.id, examCode: 'sat', target: 1400, examDate: '2027-01-20', minutesPerDay: 40, studyDays: opts.studyDays ?? [1, 2, 3, 4, 5, 6], reminderAt: opts.reminderAt ?? '19:00', baseline: { type: 'unknown' }, proSince: '2026-12-01' },
+    data: { userId: user.id, examCode: 'sat', target: 1400, examDate: '2027-01-20', minutesPerDay: 40, studyDays: opts.studyDays ?? [1, 2, 3, 4, 5, 6], reminderAt: opts.reminderAt ?? '19:00', baseline: { type: 'unknown' }, proSince: '2026-12-05' },
   });
   await prisma.planItem.create({ data: { goalId: goal.id, date: opts.date ?? '2026-12-05', kind: 'practice', minutes: 15, status: opts.status ?? 'todo' } });
   return { user, goal };

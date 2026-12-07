@@ -7,6 +7,7 @@ import { notify } from './notifications';
 import { applyShiftMissed, todayList } from './plans';
 import { readSettings } from './users';
 import { track } from './events';
+import { goalStreak, planMessageAllowed } from './control';
 
 /**
  * Bot eslatmalari (worker har 5 daqiqada chaqiradi). Vaqtlar — Toshkent:
@@ -34,13 +35,15 @@ export async function dueReminders(now = new Date()): Promise<{ userId: string; 
   const wd = isoWeekday(today);
   const goals = await prisma.goal.findMany({
     where: { active: true, examDate: { gt: today }, studyDays: { has: wd }, user: { botStarted: true, botBlocked: false, isBanned: false } },
-    select: { id: true, userId: true, reminderAt: true, user: { select: { settings: true } } },
+    include: { user: { select: { settings: true } } },
   });
   const byUser = new Map<string, string[]>();
   for (const g of goals) {
     if (!inWindow(g.reminderAt) || !readSettings(g.user.settings).notifications.reminders) continue;
     const todo = await prisma.planItem.count({ where: { goalId: g.id, date: today, status: 'todo' } });
     if (!todo) continue;
+    // 2+ kun o'tkazilgan — oddiy eslatma o'rniga nazorat xabari (control.ts)
+    if (g.proSince && (await goalStreak(g, today)) >= 2) continue;
     byUser.set(g.userId, [...(byUser.get(g.userId) ?? []), g.id]);
   }
   const out: { userId: string; goalIds: string[] }[] = [];
@@ -51,11 +54,15 @@ export async function dueReminders(now = new Date()): Promise<{ userId: string; 
 export async function sendDailyReminders(now = new Date()): Promise<number> {
   const due = await dueReminders(now);
   for (const d of due) {
-    const items = (await todayList(d.userId, tashkentToday(now))) ?? [];
+    const today = tashkentToday(now);
+    const items = (await todayList(d.userId, today)) ?? [];
     if (!items.length) continue;
+    if (!(await planMessageAllowed(d.userId, 'morning', today))) continue;
     const list = items.map((i) => `• ${escapeHtml(i.title)} — ${i.minutes} daqiqa`).join('\n');
     const minutes = items.reduce((s, i) => s + i.minutes, 0);
-    await notify({ userId: d.userId, kind: 'reminder', text: 'reminder_today', params: { list, minutes }, openApp: { label: 'btn_open' } });
+    // kechki AI yozuvidagi murabbiy matni (bo'lsa) — xabar boshida
+    const coach = (await prisma.goalDay.findFirst({ where: { goalId: { in: d.goalIds }, date: today, coachText: { not: null } }, select: { coachText: true } }))?.coachText;
+    await notify({ userId: d.userId, kind: 'reminder', text: coach ? 'reminder_today_coach' : 'reminder_today', params: { list, minutes, ...(coach ? { coach } : {}) }, openApp: { label: 'btn_open' } });
     track(d.userId, 'reminder_sent', { kind: 'daily' });
   }
   return due.length;
@@ -79,6 +86,8 @@ async function mockMorning(now: Date): Promise<void> {
     if (!readSettings(i.goal.user.settings).notifications.reminders) continue;
     // tekin foydalanuvchining rejasi yopiq — mock eslatmasi ham yuborilmaydi
     if (!examProOf(i.goal.user, i.goal.user.examPasses, i.goal.examCode)) continue;
+    // mock kuni xabari — shu kunning ertalabki reja xabari (kunlik eslatma alohida ketmaydi)
+    if (!(await planMessageAllowed(i.goal.userId, 'morning', today))) continue;
     const title = i.testId ? (await prisma.test.findUnique({ where: { id: i.testId }, select: { title: true } }))?.title ?? "To'liq mock" : "To'liq mock";
     await notify({ userId: i.goal.userId, kind: 'reminder', text: 'reminder_mock', params: { title, minutes: i.minutes }, openApp: { label: 'btn_open' } }, { dedupeKey: `mock:${today}:${i.goal.userId}` });
   }
