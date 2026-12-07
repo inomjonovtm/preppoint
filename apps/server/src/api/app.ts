@@ -5,7 +5,8 @@ import { ZodError } from 'zod';
 import { config, originAllowed } from '../config';
 import { HttpError, rateLimited, unauthorized, forbidden } from '../lib/errors';
 import { hit } from '../lib/rateLimit';
-import { verifyUserToken } from '../auth/jwt';
+import { verifyUserToken, type UserToken } from '../auth/jwt';
+import { sessionAlive } from '../services/sessions';
 import { keys, redis } from '../redis';
 import { getBot } from '../bot/bot';
 import { prisma } from '../db';
@@ -18,6 +19,8 @@ import '../services/coachPlan';
 declare module 'fastify' {
   interface FastifyRequest {
     userId: string;
+    /** Tekshirilgan foydalanuvchi tokeni (sid — joriy sessiya, «Qurilmalar»). */
+    authToken: UserToken;
     adminId: string;
   }
 }
@@ -32,6 +35,9 @@ export async function requireUser(req: FastifyRequest, _reply: FastifyReply): Pr
   if (!p) throw unauthorized();
   req.userId = p.sub;
   if (!(await hit(p.sub, 'api'))) throw rateLimited();
+  // «Qurilmalar»dan chiqarilgan sessiya / «boshqa qurilmalardan chiqish»dan oldingi eski token
+  if (!(await sessionAlive(p))) throw unauthorized('Sessiya yakunlangan — qayta kiring');
+  req.authToken = p;
   const banned = await redis().exists(keys.ban(p.sub));
   const url = req.routeOptions.url ?? '';
   if (banned && !(BAN_ALLOWED.has(url) && req.method === 'GET')) throw forbidden('banned', 'Hisob bloklangan');

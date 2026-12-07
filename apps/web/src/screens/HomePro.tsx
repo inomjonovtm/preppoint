@@ -73,7 +73,7 @@ export function HomePro({ tg, name, streak, reviewDue }: { tg: TodayGoal; name: 
             <Link to="/ustoz" className="hm-tile lime" onClick={() => haptic('tap')}>
               <b>Ustoz Nur</b>
               <span>{tg.coach?.text ?? 'Savolingiz bormi? Yozing.'}</span>
-              <Nur size={56} />
+              <Nur size={56} onLime />
             </Link>
             <Link to="/review" className="hm-tile coral" onClick={() => haptic('tap')}>
               <b>Xatolarim</b>

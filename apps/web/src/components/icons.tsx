@@ -36,6 +36,8 @@ export const IcTrophy = ({ size }: P) => <Svg size={size}><path d="M8 4h8v5a4 4 
 export const IcCards = ({ size }: P) => <Svg size={size}><rect x="7" y="3" width="13" height="16" rx="2.5" /><path d="M4 7v12a2 2 0 0 0 2 2h9" /></Svg>;
 export const IcShare = ({ size }: P) => <Svg size={size}><path d="M21 3L10 14" /><path d="M21 3l-7 18-4-7-7-4z" /></Svg>;
 export const IcCopy = ({ size }: P) => <Svg size={size}><rect x="8" y="8" width="13" height="13" rx="2.5" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></Svg>;
+export const IcMobile = ({ size }: P) => <Svg size={size}><rect x="6" y="2.5" width="12" height="19" rx="2.5" /><path d="M11 18.5h2" /></Svg>;
+export const IcMonitor = ({ size }: P) => <Svg size={size}><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M9 20h6M12 16v4" /></Svg>;
 
 export function Chevron() {
   return (

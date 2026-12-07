@@ -76,3 +76,74 @@
 .dy-n { font: 800 24px var(--head); }
 .dy-items { display: flex; flex-direction: column; gap: 10px; }
 .dy-coach { margin: 0; background: var(--neu); border-radius: 20px; padding: 14px 16px; font-size: 14px; line-height: 1.45; }
+
+/* ── Reja v2 (2026-12-07 maketi): ustoz → bugun → maqsadgacha → yo'l ── */
+.pa-title { display: flex; flex-direction: column; gap: 2px; }
+.pa-title small { font-size: 13px; font-weight: 700; }
+.pa-pill { border: 0; border-radius: 999px; padding: 10px 14px; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; font: 700 13px var(--body); text-decoration: none; cursor: pointer; }
+.pa-pill.ink { background: var(--ink); color: #fff; }
+.pa-pill.soft { background: rgba(255, 255, 255, 0.6); color: var(--ink); }
+
+.pa-coach { background: var(--ielts); border-radius: 26px; padding: 16px; display: flex; gap: 12px; align-items: flex-start; }
+.pa-coach .us-nur { flex: none; }
+.pa-coach-b { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pa-coach-b b { font-size: 13px; }
+.pa-coach-b p { margin: 0; font-size: 15px; line-height: 1.45; }
+.pa-coach-a { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.pa-today { background: var(--ink); color: #fff; border-radius: 26px; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+.pa-today h2, .pa-card h2 { margin: 0; font: 800 22px var(--head); letter-spacing: -0.5px; }
+.pa-today-n { font-size: 13px; font-weight: 700; color: var(--ielts); }
+.pa-today-rest { margin: 0; color: #d9d6cf; font-size: 14.5px; line-height: 1.5; }
+.pa-bar { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+.pa-bar i { display: block; height: 100%; border-radius: 6px; background: var(--ielts); transition: width 0.4s var(--ease); }
+.pa-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pa-step { width: 100%; border: 0; text-align: left; font-family: var(--body); display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: rgba(255, 255, 255, 0.06); color: #fff; cursor: pointer; }
+.pa-step.now { background: #fff; color: var(--ink); padding: 12px; }
+.pa-step-n { width: 28px; height: 28px; flex: none; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.3); display: grid; place-items: center; font: 800 14px var(--head); }
+.pa-step.done .pa-step-n { background: var(--ielts); border-color: var(--ielts); }
+.pa-step.now .pa-step-n { background: var(--sat); border-color: var(--sat); color: #fff; }
+.pa-step-t { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.pa-step-t b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pa-step-t small { font-size: 12.5px; color: #b5b5b5; }
+.pa-step.now .pa-step-t small { color: var(--mut); }
+.pa-step.done .pa-step-t b { text-decoration: line-through; color: #9a9a9a; }
+.pa-step em { flex: none; font-style: normal; font-size: 12px; font-weight: 700; background: var(--accent-soft); color: var(--sat); padding: 5px 9px; border-radius: 999px; }
+.pa-go { border: 0; border-radius: 999px; min-height: 52px; padding: 0 18px; background: var(--ielts); color: var(--ink); display: flex; align-items: center; justify-content: center; gap: 8px; font: 800 15.5px var(--body); text-decoration: none; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pa-go:disabled { opacity: 0.6; }
+
+.pa-card { background: var(--card); border-radius: 26px; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+.pa-card h2 { font-size: 20px; }
+.pa-small { font-size: 13px; font-weight: 700; }
+.pa-goal-v { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.pa-goal-v > b { font: 800 40px/1 var(--head); letter-spacing: -1.5px; }
+.pa-goal-v span { font-size: 14px; color: var(--mut); padding-bottom: 4px; }
+.pa-goal-v span b { color: var(--ink); }
+.pa-goal-bar { position: relative; height: 12px; border-radius: 12px; background: var(--neu); }
+.pa-goal-bar i { display: block; height: 100%; border-radius: 12px; background: var(--sat); }
+.pa-goal-bar u { position: absolute; top: -6px; width: 3px; height: 24px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
+.pa-goal-l { display: flex; justify-content: space-between; font-size: 12.5px; }
+.pa-note { margin: 0; font-size: 13.5px; line-height: 1.45; color: #333; }
+
+.pa-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pa-stages > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pa-stages i { display: block; height: 8px; border-radius: 8px; background: var(--neu); overflow: hidden; }
+.pa-stages .past i { background: var(--ink); }
+.pa-stages u { display: block; height: 100%; border-radius: 8px; background: var(--sat); }
+.pa-stages span { font-size: 12px; font-weight: 700; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pa-stages .past span { color: var(--ink); }
+.pa-stages .now span { color: var(--sat); }
+.pa-here { display: flex; align-items: flex-start; gap: 8px; background: var(--accent-soft); border-radius: 16px; padding: 10px 12px; font-size: 13.5px; line-height: 1.4; }
+.pa-here i { width: 10px; height: 10px; border-radius: 50%; background: var(--sat); flex: none; margin-top: 4px; }
+.pa-week7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.pa-d { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--ink); }
+.pa-d small { font-size: 11.5px; font-weight: 700; color: var(--mut); }
+.pa-d span { width: 100%; max-width: 40px; aspect-ratio: 1; border-radius: 12px; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--neu); color: var(--mut); }
+.pa-d.s-done span { background: var(--ink); color: var(--ielts); }
+.pa-d.s-partial span { background: var(--accent-soft); color: var(--sat); }
+.pa-d.s-missed span { background: #ffe3dc; color: #b23a22; }
+.pa-d.s-today span { background: var(--sat); color: #fff; font-size: 11px; }
+.pa-d.s-today small { color: var(--sat); }
+.pa-d.s-mock span { background: var(--milliy); color: var(--ink); font-size: 10.5px; }
+.pa-d.s-locked span, .pa-d.s-rest span { background: #fff; border: 1.5px dashed #ccc; box-sizing: border-box; font-weight: 600; }
+.pa-all { align-self: flex-start; border: 0; border-radius: 999px; background: var(--bg); color: var(--ink); font: 700 13px var(--body); padding: 10px 14px; min-height: 40px; cursor: pointer; }

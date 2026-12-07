@@ -8,3 +8,4 @@ export * from './planner';
 export * from './rich';
 export * from './mastery';
 export * from './pace';
+export * from './devices';

@@ -26,6 +26,7 @@ import { Pro } from './screens/Pro';
 import { Review } from './screens/Review';
 import { Vocab, VocabSession } from './screens/Vocab';
 import { Support } from './screens/Support';
+import { Devices } from './screens/Devices';
 import { SpeakingHome, SpeakingSession } from './screens/Speaking';
 import { Shell } from './components/shell';
 
@@ -74,6 +75,7 @@ function Authed() {
           <Route path="/vocab" element={<Vocab />} />
           <Route path="/vocab/:deckId" element={<VocabSession />} />
           <Route path="/support" element={<Support />} />
+          <Route path="/devices" element={<Devices />} />
           <Route path="/speaking" element={<SpeakingHome />} />
         </Route>
         <Route path="/onboarding/*" element={<Onboarding />} />

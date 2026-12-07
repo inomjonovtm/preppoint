@@ -6,6 +6,11 @@ export interface UserToken {
   sub: string; // user id
   tg: string; // telegram id
   typ: 'user';
+  /** Sessiya id si (user_sessions) — «Qurilmalar»dan chiqarilsa token yaroqsiz. Eski tokenlarda yo'q. */
+  sid?: string;
+  /** Berilgan / tugash vaqti (sek, jsonwebtoken qo'yadi): sid'siz eski tokenlar «boshqa qurilmalardan chiqish» chegarasi bilan solishtiriladi. */
+  iat?: number;
+  exp?: number;
 }
 
 export interface AdminToken {
@@ -24,11 +29,12 @@ export interface AdminToken {
 export const WEB_JWT_TTL_SEC = 30 * 86400;
 
 /**
- * `ttlSec` — boshqa muddat (brauzer uchun WEB_JWT_TTL_SEC). Token holatsiz: «Chiqish» klientdagi tokenni o'chiradi,
- * server tomonda bekor qilish ro'yxati yo'q (muddati tugaguncha nusxasi amal qiladi).
+ * `ttlSec` — boshqa muddat (brauzer uchun WEB_JWT_TTL_SEC). `sid` — kirish sessiyasi (services/sessions.ts):
+ * requireUser har so'rovda sessiya bekor qilinmaganini tekshiradi («Qurilmalar» → «Chiqish»).
  */
-export function signUserToken(userId: string, telegramId: bigint | string, opts: { ttlSec?: number } = {}): string {
-  return jwt.sign({ sub: userId, tg: String(telegramId), typ: 'user' } satisfies UserToken, config.JWT_SECRET, {
+export function signUserToken(userId: string, telegramId: bigint | string, opts: { ttlSec?: number; sid?: string } = {}): string {
+  const payload: UserToken = { sub: userId, tg: String(telegramId), typ: 'user', ...(opts.sid ? { sid: opts.sid } : {}) };
+  return jwt.sign(payload, config.JWT_SECRET, {
     expiresIn: opts.ttlSec ?? config.JWT_TTL_SEC,
     algorithm: 'HS256',
   });

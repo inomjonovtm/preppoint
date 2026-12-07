@@ -6,7 +6,7 @@ import { useSession } from '../session';
 import { haptic, openLink, openTelegramLink } from '../telegram';
 import { EXAM_SHORT, SecHead, fmtDayStr, useApiErrorHandler, useBack, weekdayShort } from '../components/ui';
 import { ConfirmSheet, DateField, Sheet, TimeField, TimePicker } from '../components/controls';
-import { Chevron, IcBell, IcChat, IcClock, IcCopy, IcDoc, IcLock, IcPhone, IcPlus, IcShare, IcStar, IcStats } from '../components/icons';
+import { Chevron, IcBell, IcChat, IcClock, IcCopy, IcDoc, IcLock, IcMonitor, IcPhone, IcPlus, IcShare, IcStar, IcStats } from '../components/icons';
 import { useLoad, useMedia } from '../hooks';
 import { Portal } from '../components/learn';
 import { CenterCard } from '../components/center';
@@ -366,6 +366,14 @@ export function Profile() {
             <span className="val">Ulanmagan</span>
           </div>
         )}
+        <Link to="/devices" className="rowi" onClick={() => haptic('tap')}>
+          <span className="ii" aria-hidden><IcMonitor /></span>
+          <span>
+            <span className="tt">Qurilmalar</span>
+            <span className="ss">Hisobingizga kirilgan joylar</span>
+          </span>
+          <span className="val"><Chevron /></span>
+        </Link>
       </div>
     </>
   );

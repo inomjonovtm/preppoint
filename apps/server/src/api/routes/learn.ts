@@ -1,9 +1,10 @@
-import { chatState, runTurn, sendChat, startTurn, viewOf } from '../../services/tutorChat';
+import { PERSONAS, chatState, runTurn, sendChat, startTurn, viewOf } from '../../services/tutorChat';
+import { STT_MAX_BYTES, TTS_MAX_CHARS, setPersona, voiceStt, voiceTts } from '../../services/tutorVoice';
 import { markVocabDone } from '../../services/planDone';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { ReferralRes, ReviewAnswerRes, ReviewNextRes, ReviewSummary, TutorChatState, TutorRes, TutorStreamEvent, VocabDeckView, VocabGradeRes, VocabMyRes, VocabNextRes, VocabPracticeAnswerRes, VocabPracticeRes, VocabSummary } from '@marra/shared';
-import { badRequest, rateLimited } from '../../lib/errors';
+import type { ReferralRes, ReviewAnswerRes, ReviewNextRes, ReviewSummary, TutorChatState, TutorPersonaReq, TutorRes, TutorStreamEvent, TutorSttRes, VocabDeckView, VocabGradeRes, VocabMyRes, VocabNextRes, VocabPracticeAnswerRes, VocabPracticeRes, VocabSummary } from '@marra/shared';
+import { HttpError, badRequest, rateLimited } from '../../lib/errors';
 import { hit } from '../../lib/rateLimit';
 // xatolar daftari: modul yuklanganda yakunlash hook'i (onAttemptSubmitted) ro'yxatdan o'tadi
 import { answerReview, nextReview, reviewSummary } from '../../services/review';
@@ -16,6 +17,7 @@ import { answerVocabPractice, gradeVocab, vocabDecks, vocabMy, vocabNext, vocabP
  * O'quvchi funksiyalari (foydalanuvchi tokeni bilan):
  *  /review/summary, /review/next, /review/:cardId/answer — xatolar daftari
  *  /tutor — AI ustoz (Pro)
+ *  /tutor/chat, /tutor/chat/stream — Ustoz Nur chati; /tutor/persona — uslub; /tutor/voice/stt, /tutor/voice/tts — ovozli rejim
  *  /referral — taklif havolasi
  *  /questions/:id/report — savol shikoyati
  *  /vocab/decks, /vocab/decks/:id/next, /vocab/words/:wordId/grade — lug'at kartochkalari
@@ -28,6 +30,8 @@ const exam = z.enum(['sat', 'ielts', 'milliy', 'cefr']);
 /** Javob (savol turiga ko'ra satr, massiv yoki obyekt) — hajmi cheklanadi. */
 const ANSWER_MAX = 10_000;
 const answerZ = z.unknown().refine((v) => v === undefined || JSON.stringify(v).length <= ANSWER_MAX, 'Javob juda katta');
+/** Ovozli xabar turlari (MediaRecorder: Chrome/Android — webm, Firefox — ogg, Safari/iOS — mp4), «;codecs=…» bilan ham. */
+const AUDIO_CT = /^audio\/(webm|ogg|mp4|mpeg|x-m4a|aac)(\s*;.*)?$/i;
 
 export async function learnRoutes(app: FastifyInstance): Promise<void> {
   // ───────── Xatolar daftari ─────────
@@ -63,7 +67,7 @@ export async function learnRoutes(app: FastifyInstance): Promise<void> {
   app.post('/tutor/chat/stream', async (req, reply) => {
     if (!(await hit(req.userId, 'tutor'))) throw rateLimited();
     const b = z
-      .object({ exam: exam.optional(), text: z.string().trim().min(1).max(2000).optional(), answer: z.object({ quizId: id, value: answerZ }).optional() })
+      .object({ exam: exam.optional(), text: z.string().trim().min(1).max(2000).optional(), answer: z.object({ quizId: id, value: answerZ }).optional(), voice: z.boolean().optional() })
       .refine((x) => !!x.text !== !!x.answer, 'text yoki answer — bittasi')
       .parse(req.body ?? {});
     const turn = await startTurn(req.userId, b);
@@ -103,6 +107,32 @@ export async function learnRoutes(app: FastifyInstance): Promise<void> {
     if (!(await hit(req.userId, 'tutor'))) throw rateLimited();
     const { text } = z.object({ text: z.string().trim().min(1).max(1000) }).parse(req.body ?? {});
     return sendChat(req.userId, text);
+  });
+
+  /** Ustoz uslubi (do'stona / qattiqqo'l / murabbiy) — User.settings.tutorPersona. */
+  app.put('/tutor/persona', async (req): Promise<TutorPersonaReq> => {
+    const { persona } = z.object({ persona: z.enum(PERSONAS) }).parse(req.body ?? {});
+    return setPersona(req.userId, persona);
+  });
+
+  /**
+   * Ovozli rejim: STT — so'rov tanasi xom audio (≤ 3 MB, ~60 s) → { text }; bo'sh matn — 422. Audio tahlilchisi faqat
+   * shu ichki kontekstda. nginx: /api/tutor/voice/ — 3 MB.
+   */
+  await app.register(async (voice) => {
+    voice.addContentTypeParser(AUDIO_CT, { parseAs: 'buffer' }, (_req, body, done) => done(null, body));
+    voice.post('/tutor/voice/stt', { bodyLimit: STT_MAX_BYTES }, async (req): Promise<TutorSttRes> => {
+      if (!(await hit(req.userId, 'tutorStt'))) throw rateLimited();
+      if (!Buffer.isBuffer(req.body)) throw new HttpError(415, 'unsupported_media', 'Audio kerak (audio/webm, audio/ogg, audio/mp4, audio/mpeg)');
+      return voiceStt(req.userId, req.body, String(req.headers['content-type'] ?? 'audio/webm'));
+    });
+  });
+  /** TTS — { text } (1..1500) → audio/mpeg; uslub ovozi, bir xil matn ~1 soat keshda. */
+  app.post('/tutor/voice/tts', async (req, reply) => {
+    if (!(await hit(req.userId, 'tutorTts'))) throw rateLimited();
+    const { text } = z.object({ text: z.string().min(1).max(TTS_MAX_CHARS) }).parse(req.body ?? {});
+    const { audio, cached } = await voiceTts(req.userId, text);
+    return reply.header('content-type', 'audio/mpeg').header('cache-control', 'private, no-store').header('x-tts-cache', cached ? 'hit' : 'miss').send(audio);
   });
 
   app.get('/referral', async (req): Promise<ReferralRes> => referralInfo(req.userId));

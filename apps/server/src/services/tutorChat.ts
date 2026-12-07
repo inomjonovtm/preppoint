@@ -7,7 +7,10 @@
  *    xato bo'lsa «Xatolarim»ga tushadi va Claude natijani ko'rib izoh beradi.
  *  - Kontekst faqat shu foydalanuvchiniki: maqsad, qolgan kun, bugungi topshiriqlar, zaif mavzular, so'nggi xatolar va
  *    natijalar. O'quvchi matni teg ichida (prompt injection).
- *  - Limit: kuniga `tutor.chatPerDay` matnli xabar (kartadagi javob hisoblanmaydi); budjet: `tutor.monthlyBudgetUsd`.
+ *  - Limit: kuniga `tutor.chatPerDay` matnli xabar (kartadagi javob hisoblanmaydi); budjet: `tutor.monthlyBudgetUsd`
+ *    (chat va ovozli rejim xarajati birga — `TUTOR_USAGE`).
+ *  - Uslub (`persona`, User.settings.tutorPersona) va ovozli xabar (`voice`) — keshlangan SYSTEM blokidan keyin alohida
+ *    keshlanmagan system bloki (kesh prefiksi buzilmaydi). Ovozli rejim xizmati — tutorVoice.ts.
  */
 import type Anthropic from '@anthropic-ai/sdk';
 import type { Goal, Prisma, Question, TutorMessage } from '@prisma/client';
@@ -24,6 +27,7 @@ import {
   type QuestionType,
   type TutorChatMessage,
   type TutorChatState,
+  type TutorPersona,
   type TutorStreamEvent,
 } from '@marra/shared';
 import { prisma } from '../db';
@@ -108,19 +112,45 @@ async function usedToday(userId: string, today: string): Promise<number> {
   return prisma.tutorMessage.count({ where: { userId, role: 'user', kind: 'text', createdAt: { gte: tashkentDayStartOf(today) } } });
 }
 
-async function chatKey(): Promise<string | null> {
+/** Ustoz budjetiga kiradigan xarajatlar (`aiUsage.reviewId`): chat javoblari va ovozli rejim (STT/TTS). */
+export const TUTOR_USAGE = ['chat', 'voice'] as const;
+
+/** Anthropic kaliti — chat ishlay olsa (yoqilgan, kunlik limit > 0, kalit bor, oylik budjet ichida), aks holda null. */
+export async function chatKey(): Promise<string | null> {
   if (!settings.bool('ai.enabled') || settings.num('tutor.chatPerDay') <= 0) return null;
   const key = settings.str('ai.anthropicKey');
   if (!key) return null;
   const from = tashkentDayStartOf(`${tashkentMonth()}-01`);
-  const spent = (await prisma.aiUsage.aggregate({ where: { reviewId: 'chat', createdAt: { gte: from } }, _sum: { costUsd: true } }))._sum.costUsd ?? 0;
+  const spent = (await prisma.aiUsage.aggregate({ where: { reviewId: { in: [...TUTOR_USAGE] }, createdAt: { gte: from } }, _sum: { costUsd: true } }))._sum.costUsd ?? 0;
   return spent < settings.num('tutor.monthlyBudgetUsd') ? key : null;
 }
 
-/** Chat — Pro uchun (darvoza o'chirilgan yumshoq rejimda ham). */
-async function isPro(userId: string): Promise<boolean> {
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, premiumUntil: true, proUntil: true } });
-  return !!u && (await hasAnyPro(u));
+export const PERSONAS = ['friend', 'strict', 'coach'] as const satisfies readonly TutorPersona[];
+
+/** User.settings.tutorPersona (yo'q yoki noto'g'ri bo'lsa — 'friend'). */
+export function readPersona(raw: unknown): TutorPersona {
+  const p = (raw && typeof raw === 'object' ? (raw as { tutorPersona?: unknown }).tutorPersona : undefined) as TutorPersona | undefined;
+  return p && (PERSONAS as readonly string[]).includes(p) ? p : 'friend';
+}
+
+/** Javob matni uslubi (modelga, alohida system blokida). */
+const PERSONA_STYLE: Record<TutorPersona, string> = {
+  friend: 'Persona: a warm, friendly older-sibling tutor — encouraging and patient, casual and kind; praise effort and make mistakes feel normal.',
+  strict: 'Persona: a strict, demanding teacher — calm, brief and serious; no small talk or emojis; point out mistakes directly and insist on precision, while staying respectful.',
+  coach: 'Persona: an energetic, motivating coach — upbeat and goal-focused; tie every answer to their target score and days left, and push them to the next concrete step.',
+};
+const VOICE_STYLE =
+  'This reply will be read aloud (voice mode): answer in natural spoken style, about 80 words at most unless the student asks for more. No tables, headings, long lists, markdown or LaTeX — say formulas and symbols in words.';
+
+/** Keshlanmaydigan uslub bloki: persona (+ ovozli xabar bo'lsa — qisqa og'zaki javob). */
+export function styleBlock(persona: TutorPersona, voice = false): string {
+  return [PERSONA_STYLE[persona], 'It sets your tone; the rules above still apply.', voice ? VOICE_STYLE : ''].filter(Boolean).join('\n');
+}
+
+/** Pro (darvoza o'chirilgan yumshoq rejimda ham) va tanlangan uslub. */
+export async function tutorUser(userId: string): Promise<{ pro: boolean; persona: TutorPersona }> {
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, premiumUntil: true, proUntil: true, settings: true } });
+  return { pro: !!u && (await hasAnyPro(u)), persona: readPersona(u?.settings) };
 }
 
 const optionList = (q: Pick<Question, 'options'>): string[] => (Array.isArray(q.options) ? q.options.map((o) => String(o)) : []);
@@ -186,7 +216,11 @@ async function toViews(rows: TutorMessage[]): Promise<TutorChatMessage[]> {
 export async function chatState(userId: string, today = tashkentToday()): Promise<TutorChatState> {
   const rows = await prisma.tutorMessage.findMany({ where: { userId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 80 });
   const left = Math.max(0, settings.num('tutor.chatPerDay') - (await usedToday(userId, today)));
-  return { messages: await toViews(rows.reverse()), left, available: (await isPro(userId)) && !!(await chatKey()) };
+  const { pro, persona } = await tutorUser(userId);
+  const available = pro && !!(await chatKey());
+  // ovoz — OpenAI kaliti (STT va TTS uchun bitta), budjet chat bilan umumiy
+  const voice = available && !!settings.str('ai.sttKey');
+  return { messages: await toViews(rows.reverse()), left, available, voice: { stt: voice, tts: voice }, persona };
 }
 
 // ───────────────────────── Kontekst ─────────────────────────
@@ -317,26 +351,32 @@ export interface Turn {
   card: TutorMessage | null;
   /** Modelga yuboriladigan oxirgi xabar matni (kontekstsiz). */
   prompt: string;
+  persona: TutorPersona;
+  /** Xabar ovoz bilan yuborilgan — qisqa og'zaki javob. */
+  voice: boolean;
 }
 
 export interface TurnInput {
   exam?: ExamCode;
   text?: string;
   answer?: { quizId: string; value?: unknown };
+  voice?: boolean;
 }
 
 /** Tekshiruvlar va o'quvchi xabarini saqlash. Xato — HttpError (oqim boshlanmasdan, oddiy JSON javob). */
 export async function startTurn(userId: string, input: TurnInput, today = tashkentToday()): Promise<Turn> {
-  if (!(await isPro(userId))) throw new HttpError(402, 'pro_required', 'Pro kerak');
+  const { pro, persona } = await tutorUser(userId);
+  if (!pro) throw new HttpError(402, 'pro_required', 'Pro kerak');
   const key = await chatKey();
   if (!key) throw new HttpError(503, 'ai_unavailable', 'Ustoz hozircha dam olmoqda');
   const goal = await chatGoal(userId, input.exam);
+  const voice = !!input.voice;
   if (input.text !== undefined) {
     const text = input.text.trim();
     if (!text) throw badRequest("Xabar bo'sh");
     if ((await usedToday(userId, today)) >= settings.num('tutor.chatPerDay')) throw rateLimited();
     const userMessage = await prisma.tutorMessage.create({ data: { userId, role: 'user', kind: 'text', text } });
-    return { userId, goal, key, today, userMessage, card: null, prompt: `<student_message>\n${fenceText(text, ...TAGS)}\n</student_message>` };
+    return { userId, goal, key, today, userMessage, card: null, prompt: `<student_message>\n${fenceText(text, ...TAGS)}\n</student_message>`, persona, voice };
   }
   if (!input.answer) throw badRequest('text yoki answer kerak');
   const card = await prisma.tutorMessage.findFirst({ where: { id: input.answer.quizId, userId, kind: 'quiz' } });
@@ -379,7 +419,7 @@ export async function startTurn(userId: string, input: TurnInput, today = tashke
     .filter(Boolean)
     .join('\n');
   const fresh = await prisma.tutorMessage.findUniqueOrThrow({ where: { id: card.id } });
-  return { userId, goal, key, today, userMessage, card: fresh, prompt };
+  return { userId, goal, key, today, userMessage, card: fresh, prompt, persona, voice };
 }
 
 /** Kartaning yangilangan ko'rinishi (oqim boshida `card` hodisasi uchun). */
@@ -463,7 +503,11 @@ export async function runTurn(turn: Turn, emit: Emit, opts: { client?: AiClient;
           max_tokens: 4000,
           ...fallback,
           output_config: { effort: 'low' },
-          system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
+          // uslub — keshlangan SYSTEM'dan keyin alohida blok (kesh prefiksi o'zgarmaydi)
+          system: [
+            { type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } },
+            { type: 'text', text: styleBlock(turn.persona, turn.voice) },
+          ],
           tools: TOOLS,
           messages,
         },
@@ -579,7 +623,7 @@ export async function sendChat(userId: string, text: string, client?: AiClient, 
   try {
     const model = settings.str('coach.model') || 'claude-haiku-5-5';
     const out = await askJson(client ?? anthropicClient(turn.key), model, {
-      system: `${SYSTEM}\nNo tools are available in this reply: answer in text only.\nReturn only the JSON object required by the schema.`,
+      system: `${SYSTEM}\n${styleBlock(turn.persona)}\nNo tools are available in this reply: answer in text only.\nReturn only the JSON object required by the schema.`,
       schema: OLD_SCHEMA,
       parser: outZ,
       prompt,

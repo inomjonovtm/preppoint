@@ -705,6 +705,19 @@ export interface ResultView {
    * «taxminan B2») va eng zaif mavzu. Aniq ball, bo'limlar, tahlil va reja — Pro. Qulf bo'lmasa yoki o'chiq — null.
    */
   teaser?: { range: string | null; weakTopic: string | null } | null;
+  /** AI tahlil (keshdagisi, Pro). Hali yaratilmagan, tekin yoki qulf — null / yo'q. Yaratish: POST /attempts/:id/analysis. */
+  analysis?: AttemptAnalysis | null;
+}
+/**
+ * Yakunlangan urinishning AI tahlili (Ustoz Nur, Pro): umumiy xulosa, kuchli tomonlar, zaif joylar (mavzu, sabab,
+ * nima qilish kerak) va keyingi qadamlar. O'zbekcha, «siz» shaklida; bir marta yaratilib urinishda saqlanadi.
+ */
+export interface AttemptAnalysis {
+  summary: string;
+  strengths: string[];
+  weaknesses: { topic: string; why: string; action: string }[];
+  nextSteps: string[];
+  generatedAt: string;
 }
 export type AttemptRes = AttemptView | ResultView;
 export interface StatsRes {
@@ -808,16 +821,37 @@ export interface TutorChatMessage {
   quiz?: TutorQuizCard;
   test?: TutorTestCard;
 }
+/** Ustoz Nur uslubi: do'stona, qattiqqo'l, murabbiy. Javob matni va ovozi shunga moslashadi. */
+export type TutorPersona = 'friend' | 'strict' | 'coach';
 export interface TutorChatState {
   messages: TutorChatMessage[];
   left: number;
   available: boolean;
+  /** Ovozli rejim hozir ishlay oladimi: AI yoqilgan, OpenAI kaliti bor, ustoz mavjud, budjet ichida. */
+  voice: { stt: boolean; tts: boolean };
+  /** Foydalanuvchi tanlagan uslub (standart — 'friend'). */
+  persona: TutorPersona;
 }
 /** POST /tutor/chat/stream — matn yoki kartadagi javob. */
 export interface TutorStreamReq {
   exam?: ExamCode;
   text?: string;
   answer?: { quizId: string; value: unknown };
+  /** Xabar ovoz bilan yuborilgan — javob qisqa, og'zaki uslubda (jadval, uzun ro'yxatlarsiz). */
+  voice?: boolean;
+}
+/** PUT /tutor/persona — so'rov va javob. */
+export interface TutorPersonaReq {
+  persona: TutorPersona;
+}
+/** POST /tutor/voice/stt — so'rov tanasi audio (audio/webm|ogg|mp4|mpeg, ≤ 3 MB). Bo'sh matn — 422. */
+export interface TutorSttRes {
+  text: string;
+}
+/** POST /tutor/voice/tts — javob tanasi audio/mpeg. */
+export interface TutorTtsReq {
+  /** 1..1500 belgi; markdown/LaTeX belgilari serverda tozalanadi. */
+  text: string;
 }
 /**
  * Oqim hodisalari (SSE, `data: <json>`):

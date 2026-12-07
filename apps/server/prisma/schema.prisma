@@ -60,6 +60,7 @@ model User {
   vocabProgress    VocabProgress[]
   examPasses       ExamPass[]
   tutorMessages    TutorMessage[]
+  sessions         UserSession[]
 
   @@index([lastSeenAt])
   @@index([createdAt])
@@ -569,6 +570,8 @@ model Attempt {
   result      Json?
   /// Ketma-ket test holati (services/examFlow.ts → ExamProgress); standard — null
   progress    Json?
+  /// AI tahlil (services/testAnalysis.ts → AttemptAnalysis): bir marta yaratiladi, keyin keshdan; yo'q — null
+  aiAnalysis  Json?     @map("ai_analysis")
 
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   test      Test       @relation(fields: [testId], references: [id], onDelete: Cascade)
@@ -878,4 +881,25 @@ model TutorMessage {
 
   @@index([userId, createdAt])
   @@map("tutor_messages")
+}
+
+/// Kirish sessiyalari («Qurilmalar»): har token `sid` bilan shu yozuvga bog'lanadi; revokedAt — chiqarilgan
+model UserSession {
+  id         String    @id @default(cuid())
+  userId     String    @map("user_id")
+  /// telegram | web
+  kind       String
+  /// Qisqa qurilma matni: «Chrome · Windows», «Telegram · iOS»
+  label      String
+  /// Telegram platformasi (ios, android, tdesktop …) — brauzerda null
+  platform   String?
+  ip         String?
+  createdAt  DateTime  @default(now()) @map("created_at")
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at")
+  revokedAt  DateTime? @map("revoked_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_sessions")
 }

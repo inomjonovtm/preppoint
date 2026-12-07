@@ -197,7 +197,7 @@ function Similar({ s }: { s: NonNullable<TutorRes['similar']> }) {
 
 type TutorState = { s: 'loading' } | { s: 'done'; r: TutorRes } | { s: 'off' } | { s: 'error'; msg: string };
 
-function TutorSheet({ req, onClose }: { req: { questionId: string; attemptId?: string; cardId?: string; answer?: unknown }; onClose: () => void }) {
+function TutorSheet({ req, onClose, title = 'Nega xato qildim?' }: { req: { questionId: string; attemptId?: string; cardId?: string; answer?: unknown }; onClose: () => void; title?: string }) {
   const paywall = usePaywall();
   const [st, setSt] = useState<TutorState>({ s: 'loading' });
   const [round, setRound] = useState(0);
@@ -220,10 +220,10 @@ function TutorSheet({ req, onClose }: { req: { questionId: string; attemptId?: s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round]);
   return (
-    <Sheet onClose={onClose} label="Nega xato qildim?" wide>
+    <Sheet onClose={onClose} label={title} wide>
       <div className="tu-head">
         <span className="tu-tag ink">AI ustoz</span>
-        <div className="title">Nega xato qildim?</div>
+        <div className="title">{title}</div>
       </div>
       {st.s === 'loading' && (
         <div className="tu-load" role="status">
@@ -257,8 +257,11 @@ function TutorSheet({ req, onClose }: { req: { questionId: string; attemptId?: s
   );
 }
 
-/** «Nega xato qildim?» — Pro bo'lmasa qulf oynasi, aks holda AI ustoz oynasi. */
-export function TutorButton({ questionId, attemptId, cardId, answer, className }: { questionId: string; attemptId?: string; cardId?: string; answer?: unknown; className?: string }) {
+/**
+ * «Nega xato qildim?» — Pro bo'lmasa qulf oynasi, aks holda AI ustoz oynasi. `label` — tugma va oyna sarlavhasi
+ * (bo'sh javob: «Qanday yechiladi?», to'g'ri javob: «Nega to'g'ri?»); `link` — kichik matn tugmasi (to'g'ri javoblar uchun).
+ */
+export function TutorButton({ questionId, attemptId, cardId, answer, className, label = 'Nega xato qildim?', link = false }: { questionId: string; attemptId?: string; cardId?: string; answer?: unknown; className?: string; label?: string; link?: boolean }) {
   const { me } = useSession();
   const paywall = usePaywall();
   const [open, setOpen] = useState(false);
@@ -267,7 +270,7 @@ export function TutorButton({ questionId, attemptId, cardId, answer, className }
     <>
       <button
         type="button"
-        className={`tutor-btn${className ? ` ${className}` : ''}`}
+        className={`${link ? 'txt-btn' : 'tutor-btn'}${className ? ` ${className}` : ''}`}
         onClick={() => {
           haptic('tap');
           // imtihon bu yerda noma'lum: server savol imtihoni bo'yicha tekshiradi (402 → Pro sahifasi shu imtihon bilan)
@@ -275,11 +278,11 @@ export function TutorButton({ questionId, attemptId, cardId, answer, className }
           else setOpen(true);
         }}
       >
-        <span className="tu-spark" aria-hidden />
-        Nega xato qildim?
-        {!meHasAnyPro(me) && <span className="pill ink">Pro</span>}
+        {!link && <span className="tu-spark" aria-hidden />}
+        {label}
+        {!link && !meHasAnyPro(me) && <span className="pill ink">Pro</span>}
       </button>
-      {open && <TutorSheet req={req} onClose={() => setOpen(false)} />}
+      {open && <TutorSheet req={req} title={label} onClose={() => setOpen(false)} />}
     </>
   );
 }

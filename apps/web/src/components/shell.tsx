@@ -39,7 +39,7 @@ function Sidebar() {
         {item('/', 'Bosh sahifa', <IcHome />, p === '/')}
         {anyPro && item('/plan', 'Reja', <IcRoute />, ['/plan', '/day', '/tests', '/result', '/vocab', '/review'].some((x) => p.startsWith(x)))}
         {anyPro && item('/ustoz', 'AI ustoz', <IcSpark />, p.startsWith('/ustoz') || p.startsWith('/speaking'))}
-        {item('/profile', 'Profil', <IcUser />, p.startsWith('/profile') || p.startsWith('/stats') || p.startsWith('/support'))}
+        {item('/profile', 'Profil', <IcUser />, p.startsWith('/profile') || p.startsWith('/stats') || p.startsWith('/support') || p.startsWith('/devices'))}
       </nav>
       <div className="grow" />
       <FullscreenToggle />

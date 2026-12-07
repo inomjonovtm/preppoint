@@ -4,10 +4,11 @@
  *  - Ustoz chat ichida savol kartasi yuboradi: shu yerda yechiladi, javob tekshiriladi, izoh ko'rinadi, ustoz
  *    natijani izohlaydi. To'liq test kartasi — mavjud test oynasini ochadi.
  *  - Katta, o'zi kattalashadigan yozish maydoni; kompyuterda Enter — yuborish, Shift+Enter — yangi qator.
+ *  - Ovozli rejim (VoiceStage): jonli Nuqta, mikrofon, ustoz ovozi; rejim va ustoz xarakteri saqlanadi.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import type { AttemptView, ResultQuestion, TutorChatMessage, TutorChatState, TutorStreamEvent } from '@marra/shared';
+import type { AttemptView, ResultQuestion, TutorChatMessage, TutorChatState, TutorPersona, TutorStreamEvent } from '@marra/shared';
 import { api, apiStream } from '../../api';
 import { useLoad } from '../../hooks';
 import { useSession } from '../../session';
@@ -18,6 +19,8 @@ import { ImageZoom } from '../player/Media';
 import { Options as AnswerOptions, show as showAnswer } from '../Result';
 import { backTarget } from '../vocab/kit';
 import { applyEvent, beginTurn, isLive, openQuiz, type ChatList } from './chatState';
+import { Nur } from '../../components/nur';
+import { VoiceStage } from './VoiceStage';
 import '../player/player.css';
 import './ustozChat.css';
 
@@ -30,10 +33,21 @@ const isTouch = () => typeof window !== 'undefined' && window.matchMedia?.('(poi
 function Avatar() {
   return (
     <span className="uc-av" aria-hidden>
-      N
+      <Nur size={40} />
     </span>
   );
 }
+
+type ChatMode = 'voice' | 'text';
+const MODE_KEY = 'pp.ustozMode';
+const savedMode = (): ChatMode | null => {
+  try {
+    const v = localStorage.getItem(MODE_KEY);
+    return v === 'voice' || v === 'text' ? v : null;
+  } catch {
+    return null;
+  }
+};
 
 function SendIcon() {
   return (
@@ -154,10 +168,35 @@ export function UstozChat() {
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const ta = useRef<HTMLTextAreaElement>(null);
+  const [mode, setModeState] = useState<ChatMode | null>(savedMode);
+  const [persona, setPersona] = useState<TutorPersona>('friend');
+  const setMode = (m: ChatMode) => {
+    haptic('tap');
+    setModeState(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {
+      /* saqlash yopiq — faqat shu ochilishga */
+    }
+  };
 
   useEffect(() => {
-    if (s.data) setList({ msgs: s.data.messages, turnStart: s.data.messages.length, left: s.data.left });
+    if (!s.data) return;
+    setList({ msgs: s.data.messages, turnStart: s.data.messages.length, left: s.data.left });
+    if (s.data.persona) setPersona(s.data.persona);
+    // birinchi ochilish: ovoz ishlasa — ovozli rejim
+    setModeState((m) => m ?? (s.data?.voice?.stt ? 'voice' : 'text'));
   }, [s.data]);
+
+  const changePersona = (p: TutorPersona) => {
+    if (p === persona) return;
+    const prev = persona;
+    setPersona(p);
+    api('/tutor/persona', { method: 'PUT', body: { persona: p } }).catch((e) => {
+      setPersona(prev);
+      err.handle(e);
+    });
+  };
   useEffect(() => () => abort.current?.abort(), []);
 
   // pastga yopishish: o'quvchi yuqoriga aylantirmagan bo'lsa, yangi matn ko'rinib tursin
@@ -180,7 +219,7 @@ export function UstozChat() {
 
   const left = list?.left ?? 0;
   const run = useCallback(
-    async (body: { text?: string; answer?: { quizId: string; value: unknown } }) => {
+    async (body: { text?: string; answer?: { quizId: string; value: unknown }; voice?: boolean }) => {
       if (busy) return;
       haptic('tap');
       setBusy(true);
@@ -313,6 +352,13 @@ export function UstozChat() {
     );
 
   const ready = !!s.data?.available && !!list;
+  const voiceView = ready && mode === 'voice';
+  const renderCard = (m: TutorChatMessage) =>
+    m.kind === 'quiz' && m.quiz ? (
+      <QuizCard m={m} busy={busy} onAnswer={(quizId, value) => void run({ answer: { quizId, value } })} onZoom={(src, alt) => setZoom({ src, alt })} />
+    ) : m.kind === 'test' && m.test ? (
+      <TestCard m={m} busy={!!starting} onStart={(id) => void startTest(id)} />
+    ) : null;
   return (
     <div className="uc">
       <header className="uc-top">
@@ -330,13 +376,40 @@ export function UstozChat() {
               {busy ? 'yozmoqda…' : 'onlayn'}
             </small>
           </div>
+          {ready && (
+            <button type="button" className="uc-mode" aria-label={mode === 'voice' ? 'Matnli suhbatga o\'tish' : 'Ovozli suhbatga o\'tish'} onClick={() => setMode(mode === 'voice' ? 'text' : 'voice')}>
+              {mode === 'voice' ? 'Matn' : 'Ovoz'}
+            </button>
+          )}
           <span className="uc-exam">{EXAM_SHORT[exam]}</span>
         </div>
       </header>
 
-      {body}
+      {voiceView ? (
+        <VoiceStage
+          msgs={msgs}
+          busy={busy}
+          streaming={streamingText}
+          left={left}
+          voice={s.data?.voice ?? { stt: false, tts: false }}
+          persona={persona}
+          chips={chips}
+          onPersona={changePersona}
+          onAsk={(t) => {
+            if (!t.trim() || busy || left <= 0) return;
+            // ovoz ekranidan (mikrofon yoki tugma) — qisqa, og'zaki javob
+            void run({ text: t.trim(), voice: true });
+          }}
+          onStop={() => abort.current?.abort()}
+          onTyping={() => setMode('text')}
+          onError={(e) => err.handle(e)}
+          renderCard={renderCard}
+        />
+      ) : (
+        body
+      )}
 
-      {ready && (
+      {ready && !voiceView && (
         <footer className="uc-bottom">
           <div className="uc-col">
             {!busy && !pendingQuiz && left > 0 && (

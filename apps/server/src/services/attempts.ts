@@ -535,7 +535,14 @@ async function resultView(a: Attempt, t: FullTest, isPro: boolean): Promise<Resu
     locked: false,
     lockReason: null,
     teaser: null,
+    analysis: isPro ? analysisOf(a.aiAnalysis) : null,
   };
+}
+
+/** Saqlangan AI tahlil (services/testAnalysis.ts yozadi); buzuq yoki yo'q — null. */
+function analysisOf(v: unknown): ResultView['analysis'] {
+  const x = v as NonNullable<ResultView['analysis']> | null;
+  return x && typeof x === 'object' && typeof x.summary === 'string' && Array.isArray(x.strengths) && Array.isArray(x.weaknesses) && Array.isArray(x.nextSteps) ? x : null;
 }
 
 /** Urinish yakunlangach (AI baholash navbatga qo'yish va h.k.) — boshqa modullar ro'yxatdan o'tkazadi. */

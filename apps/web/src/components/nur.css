@@ -1,0 +1,21 @@
+/* Ustoz Nur — «Nuqta» (components/nur.tsx). Harakat faqat transform/opacity. */
+.nf { display: block; overflow: visible; }
+.nf-body { transform-box: fill-box; transform-origin: 50% 100%; }
+.nf-idle .nf-body, .nf-listen .nf-body, .nf-think .nf-body { animation: nfBreathe 3.2s ease-in-out infinite; }
+.nf-talk .nf-body:not(.nf-live) { animation: nfSquash 0.5s ease-in-out infinite; }
+.nf-live { transition: transform 60ms linear; }
+.nf-eye { transform-box: fill-box; transform-origin: center; animation: nfBlink 4.2s infinite; }
+.nf-think .nf-eyes { animation: nfLook 1.6s ease-in-out infinite; }
+.nf-mouth { transform-box: fill-box; transform-origin: center; animation: nfTalk 0.38s ease-in-out infinite; }
+.nf-ring { transform-box: fill-box; transform-origin: center; animation: nfRing 1.3s ease-out infinite; }
+
+@keyframes nfBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+@keyframes nfSquash { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(1.05, 0.95); } 60% { transform: scale(0.98, 1.03); } }
+@keyframes nfBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes nfLook { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(7px, -5px); } }
+@keyframes nfTalk { 0%, 100% { transform: scaleY(0.3); } 25% { transform: scaleY(1); } 55% { transform: scaleY(0.5); } 80% { transform: scaleY(0.9); } }
+@keyframes nfRing { 0% { transform: scale(0.92); opacity: 0.55; } 100% { transform: scale(1.35); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .nf *, .nf { animation: none !important; transition: none !important; }
+}

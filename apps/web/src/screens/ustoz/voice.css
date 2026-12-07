@@ -1,0 +1,43 @@
+/* Ustoz Nur — ovozli rejim (VoiceStage.tsx). Tekis yuzalar, kapsula tugmalar; soya yo'q. */
+.vs { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 640px; margin: 0 auto; padding: 8px 16px calc(14px + var(--tg-bottom)); box-sizing: border-box; }
+.vs-personas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; background: #fff; border-radius: 20px; padding: 5px; }
+.vs-personas button { border: 0; background: transparent; border-radius: 15px; padding: 8px 6px; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-family: var(--body); color: var(--ink); cursor: pointer; transition: background-color 0.2s; }
+.vs-personas button b { font-size: 13.5px; }
+.vs-personas button small { font-size: 11px; color: var(--mut); }
+.vs-personas button.on { background: var(--ink); color: #fff; }
+.vs-personas button.on small { color: #cfcfcf; }
+
+.vs-stage { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 0 6px; }
+.vs-face { width: min(62vw, 240px); aspect-ratio: 1; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; }
+.vs-face svg { width: 92%; height: 92%; }
+.vs-status { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--mut); }
+.vs-status i { width: 8px; height: 8px; border-radius: 50%; background: #b9b5ab; }
+.vs-status i.listen { background: var(--sat); }
+.vs-status i.think { background: var(--milliy); }
+.vs-status i.talk { background: var(--ielts-d); }
+
+.vs-caption { width: 100%; background: #fff; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; }
+.vs-caption > span { font-size: 12px; font-weight: 700; color: var(--mut); }
+.vs-caption p { margin: 0; font-size: 15.5px; line-height: 1.5; }
+.vs-text { font-size: 15.5px; line-height: 1.5; max-height: 34vh; overflow-y: auto; }
+.vs-play { align-self: flex-start; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: 700 13px var(--body); padding: 10px 16px; min-height: 40px; cursor: pointer; }
+.vs-play.ghost { background: var(--bg); color: var(--ink); }
+.vs-card { width: 100%; }
+.vs-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.vs-chips button { border: 0; border-radius: 999px; background: #fff; color: var(--ink); font: 700 13px var(--body); padding: 10px 14px; min-height: 40px; cursor: pointer; }
+.vs-note { width: 100%; box-sizing: border-box; background: #ffe3dc; border-radius: 16px; padding: 10px 14px; font-size: 13.5px; font-weight: 600; }
+
+.vs-controls { display: flex; align-items: center; justify-content: center; gap: 22px; padding-top: 10px; }
+.vs-side { width: 52px; height: 52px; border-radius: 50%; border: 0; background: #fff; color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+.vs-side:disabled { opacity: 0.4; cursor: default; }
+.vs-mic { position: relative; width: 84px; height: 84px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; display: grid; place-items: center; cursor: pointer; transition: background-color 0.2s, transform 0.15s var(--ease); }
+.vs-mic:active { transform: scale(0.96); }
+.vs-mic.rec { background: var(--sat); }
+.vs-mic:disabled { opacity: 0.45; cursor: default; }
+.vs-mic svg { position: relative; }
+.vs-mic.off { width: auto; height: 52px; border-radius: 999px; padding: 0 22px; font: 800 15px var(--body); }
+.vs-ring { position: absolute; inset: 0; border-radius: 50%; background: var(--sat); animation: vsRing 1.3s ease-out infinite; }
+.vs-hint { margin: 8px 0 0; text-align: center; font-size: 12.5px; color: var(--mut); }
+
+@keyframes vsRing { 0% { transform: scale(1); opacity: 0.5; } 100% { transform: scale(1.55); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .vs-ring { animation: none; } }

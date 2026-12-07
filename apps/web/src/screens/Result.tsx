@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState, type MouseEvent as RMouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent as RMouseEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { cefrLevel, cefrLevelLabel, type AiReviewView, type AttemptRes, type ExamCode, type ResultQuestion, type ResultView, type ScoreSection, type SkillReviewView } from '@marra/shared';
-import { api } from '../api';
+import { cefrLevel, cefrLevelLabel, type AiReviewView, type AttemptAnalysis, type AttemptRes, type ExamCode, type ResultQuestion, type ResultView, type ScoreSection, type SkillReviewView } from '@marra/shared';
+import { ApiError, PaywallError, api } from '../api';
 import { haptic } from '../telegram';
 import { ErrorBox, Rich, Spinner, fmtUzs, useBack, usePaywall } from '../components/ui';
 import { useLoad } from '../hooks';
 import { useSession } from '../session';
 import { ReportButton, TutorButton } from '../components/learn';
+import { Nur } from '../components/nur';
 import { ImageZoom } from './player/Media';
 import { isAnswered } from './player/Question';
 import './result.css';
@@ -16,6 +17,8 @@ const CRIT: Record<string, string> = { ta: 'Task Response', cc: 'Coherence', lr:
 const REASON: Record<string, string> = { free: "AI baholash Pro'da", off: "AI baholash vaqtincha o'chirilgan", no_key: 'AI baholash hali sozlanmagan', daily: 'Bugungi AI baholash limiti tugadi', budget: 'AI baholash vaqtincha mavjud emas' };
 const KIND: Record<ResultView['kind'], string> = { diagnostic: 'Daraja testi', mock: 'Mock', practice: 'Mashq' };
 const TRI: Record<string, string> = { true: 'True', false: 'False', not_given: 'Not Given', yes: 'Yes', no: 'No' };
+/** AI ustoz tushuntira oladigan savol turlari (server: services/tutor.ts AUTO). */
+const TUTOR_TYPES = new Set(['single', 'multi', 'tfng', 'ynng', 'short', 'matching']);
 
 /** Javobni qisqa matnga aylantirish (variant harfi, juftliklar, True/False…). */
 export function show(v: unknown, q: Pick<ResultQuestion, 'type'>): string {
@@ -176,6 +179,9 @@ function aiLine(ai: AiReviewView): string {
 function ReviewItem({ q, open, onToggle, attemptId, holistic, exam }: { q: ResultQuestion; open: boolean; onToggle: () => void; attemptId: string; holistic: boolean; exam: ExamCode }) {
   const st = statusOf(q);
   const hasRight = 'right' in q;
+  // xato yoki bo'sh savol — AI ustoz yopiq qatorda ham darhol ko'rinadi (ochish shart emas)
+  const tutorable = TUTOR_TYPES.has(q.type) && (st === 'no' || st === 'empty');
+  const tutorLabel = st === 'empty' ? 'Qanday yechiladi?' : 'Nega xato qildim?';
   const plain = (q.prompt ?? '').replace(/!\[[^\]]*\]\([^)]*\)/g, '[rasm]').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/[*|]/g, '').replace(/\s+/g, ' ').trim();
   return (
     <div className={`rs-item ${st}${open ? ' open' : ''}`}>
@@ -190,6 +196,11 @@ function ReviewItem({ q, open, onToggle, attemptId, holistic, exam }: { q: Resul
         </span>
         <span className="rs-chev" aria-hidden />
       </button>
+      {!open && tutorable && (
+        <div className="rs-quick">
+          <TutorButton questionId={q.id} attemptId={attemptId} label={tutorLabel} />
+        </div>
+      )}
       {open && (
         <div className="rs-body">
           <Rich className="rs-prompt" text={q.prompt ?? ''} />
@@ -212,7 +223,8 @@ function ReviewItem({ q, open, onToggle, attemptId, holistic, exam }: { q: Resul
           )}
           {q.ai && <Ai ai={q.ai} />}
           <div className="rs-tools">
-            {st === 'no' && <TutorButton questionId={q.id} attemptId={attemptId} />}
+            {tutorable && <TutorButton questionId={q.id} attemptId={attemptId} label={tutorLabel} />}
+            {st === 'ok' && TUTOR_TYPES.has(q.type) && <TutorButton questionId={q.id} attemptId={attemptId} label="Nega to'g'ri?" link className="rs-why" />}
             <ReportButton questionId={q.id} />
           </div>
         </div>
@@ -406,6 +418,138 @@ function SkillReview({ rv, exam }: { rv: SkillReviewView; exam: ExamCode }) {
   );
 }
 
+/** Yangi natija (shu kunda yakunlangan) — tahlil sahifa ochilganda o'zi so'raladi; eskisi — tugma bilan. */
+const FRESH_MS = 24 * 3600_000;
+
+type AnalysisState = { s: 'idle' } | { s: 'loading' } | { s: 'done'; a: AttemptAnalysis } | { s: 'off' } | { s: 'wait' } | { s: 'limit'; msg: string } | { s: 'error'; msg: string } | { s: 'paywall' };
+
+/**
+ * «AI tahlil» (Ustoz Nur, Pro): umumiy xulosa, kuchli tomonlar, e'tibor beriladigan mavzular va keyingi qadamlar.
+ * Keshdagisi natija bilan keladi (`r.analysis`); bo'lmasa POST /attempts/:id/analysis. AI o'chiq — qisqa izoh,
+ * tekin — Pro taklifi, Writing/Speaking baholanayotganda — kutadi.
+ */
+function AnalysisCard({ r, pending, wrong, onShowWrong }: { r: ResultView; pending: boolean; wrong: number; onShowWrong: () => void }) {
+  const paywall = usePaywall();
+  const { config } = useSession();
+  const aiOff = !!config.ai && !config.ai.writing;
+  const fresh = Date.now() - Date.parse(r.submittedAt) < FRESH_MS;
+  const [st, setSt] = useState<AnalysisState>(() => (r.analysis ? { s: 'done', a: r.analysis } : r.proLocked ? { s: 'paywall' } : aiOff ? { s: 'off' } : { s: 'idle' }));
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+  const run = () => {
+    setSt({ s: 'loading' });
+    api<AttemptAnalysis>(`/attempts/${r.attemptId}/analysis`, { method: 'POST' })
+      .then((a) => live.current && (haptic('success'), setSt({ s: 'done', a })))
+      .catch((e: unknown) => {
+        if (!live.current) return;
+        if (e instanceof PaywallError) setSt({ s: 'paywall' });
+        else if (e instanceof ApiError && (e.status === 503 || e.code === 'ai_unavailable')) setSt({ s: 'off' });
+        else if (e instanceof ApiError && e.status === 409) setSt({ s: 'wait' });
+        else if (e instanceof ApiError && e.status === 429) setSt({ s: 'limit', msg: e.message });
+        else setSt({ s: 'error', msg: e instanceof Error ? e.message : 'Aloqa xatosi' });
+      });
+  };
+  // yangi natija: Writing/Speaking baholangach (pending tugagach) o'zi boshlanadi
+  useEffect(() => {
+    if (pending || !fresh) return;
+    if (st.s === 'idle' || st.s === 'wait') run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending]);
+
+  if (st.s === 'off')
+    return (
+      <div className="ra-calm">
+        <Nur size={28} />
+        <span>AI tahlil hozircha ishlamayapti. Quyidagi xato savollarni izoh bilan ko'rib chiqing.</span>
+      </div>
+    );
+  return (
+    <section className={`ra ra-${st.s}`} aria-live="polite" aria-busy={st.s === 'loading'}>
+      <div className="ra-head">
+        <span className="ra-ava"><Nur size={40} /></span>
+        <div className="grow">
+          <div className="ra-t">AI tahlil</div>
+          <div className="small mut">Ustoz Nur · shu test bo'yicha</div>
+        </div>
+        {st.s === 'paywall' && <span className="pill ink">Pro</span>}
+      </div>
+
+      {st.s === 'paywall' && (
+        <>
+          <p className="ra-sum">Ustoz Nur natijangizni tahlil qilib beradi: qaysi mavzu sizni ushlab turibdi, nega xato qildingiz va ertadan nima qilish kerak.</p>
+          <button type="button" className="btn btn-lime ra-cta" onClick={() => paywall('tutor', r.examCode)}>Pro bilan tahlil olish</button>
+        </>
+      )}
+      {(st.s === 'idle' || st.s === 'wait') && (pending || st.s === 'wait') && (
+        <div className="ra-load"><span className="spinner sm" />Writing / Speaking baholangach Ustoz Nur natijani tahlil qiladi</div>
+      )}
+      {st.s === 'idle' && !pending && (
+        <>
+          <p className="ra-sum">Kuchli va zaif tomonlaringiz, xatolaringiz sababi va keyingi qadamlar — bir daqiqada.</p>
+          <button type="button" className="btn btn-ink ra-cta" onClick={() => (haptic('tap'), run())}>Tahlil qilish</button>
+        </>
+      )}
+      {st.s === 'loading' && (
+        <div className="ra-load-wrap" role="status">
+          <div className="ra-load"><span className="spinner sm" />Ustoz Nur natijangizni tahlil qilmoqda…</div>
+          <i className="sk" style={{ width: '94%' }} />
+          <i className="sk" style={{ width: '82%' }} />
+          <i className="sk" style={{ width: '58%' }} />
+        </div>
+      )}
+      {st.s === 'limit' && <div className="ra-load">{st.msg}</div>}
+      {st.s === 'error' && (
+        <div className="ra-err">
+          <span>{st.msg}</span>
+          <button type="button" className="btn btn-outline ra-cta" onClick={run}>Qayta urinish</button>
+        </div>
+      )}
+      {st.s === 'done' && (
+        <>
+          <p className="ra-sum">{st.a.summary}</p>
+          {st.a.strengths.length > 0 && (
+            <div className="ra-block">
+              <div className="ra-bt"><i className="ok" aria-hidden />Kuchli tomonlar</div>
+              <ul className="ra-list">{st.a.strengths.map((x, i) => <li key={i}>{x}</li>)}</ul>
+            </div>
+          )}
+          {st.a.weaknesses.length > 0 && (
+            <div className="ra-block">
+              <div className="ra-bt"><i className="no" aria-hidden />E'tibor bering</div>
+              <div className="ra-weak">
+                {st.a.weaknesses.map((w, i) => (
+                  <div key={i} className="ra-w">
+                    <b>{w.topic}</b>
+                    {w.why && <p>{w.why}</p>}
+                    {w.action && <p className="ra-do"><span>Nima qilish kerak</span>{w.action}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {st.a.nextSteps.length > 0 && (
+            <div className="ra-block">
+              <div className="ra-bt"><i className="go" aria-hidden />Keyingi qadamlar</div>
+              <ol className="ra-steps">{st.a.nextSteps.map((x, i) => <li key={i}><span className="tnum">{i + 1}</span>{x}</li>)}</ol>
+            </div>
+          )}
+        </>
+      )}
+      {wrong > 0 && st.s !== 'paywall' && (
+        <button type="button" className="ra-wrong" onClick={() => (haptic('select'), onShowWrong())}>
+          <span className="grow">Har bir xato savol bo'yicha AI tushuntirish</span>
+          <b className="tnum">{wrong}</b>
+        </button>
+      )}
+    </section>
+  );
+}
+
 /** Yopiq natija (tekin foydalanuvchining daraja testi): ballarsiz chiroyli teaser + Pro. */
 function LockedResult({ r }: { r: ResultView }) {
   const nav = useNavigate();
@@ -481,6 +625,7 @@ export function Result() {
   const [filter, setFilter] = useState<'all' | 'no' | 'ok' | 'empty'>('all');
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [zoom, setZoom] = useState<{ src: string; alt: string } | null>(null);
+  const answersRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!pending) return;
     const t = setTimeout(s.reload, 10_000);
@@ -529,6 +674,13 @@ export function Result() {
       return n;
     });
   const secs = r.score.sections;
+  // «AI tahlil» → xato (yoki bo'sh) savollar ro'yxati: har birida «Nega xato qildim?» darhol ko'rinadi
+  const showWrong = () => {
+    setFilter(counts.no > 0 ? 'no' : 'empty');
+    setOpen(new Set());
+    requestAnimationFrame(() => answersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+  const tutorWrong = r.questions.filter((q) => TUTOR_TYPES.has(q.type) && (statusOf(q) === 'no' || statusOf(q) === 'empty')).length;
 
   return (
     <div className="screen no-tab rs st" onClickCapture={zoomImg}>
@@ -542,6 +694,8 @@ export function Result() {
           {secs.map((x) => <SectionCard key={x.key} x={x} r={r} />)}
         </div>
       )}
+
+      <AnalysisCard key={r.attemptId} r={r} pending={pending} wrong={tutorWrong} onShowWrong={showWrong} />
 
       {auto.length > 0 && (
         <div className="kv kv3">
@@ -585,7 +739,7 @@ export function Result() {
           {reviews.map((x) => <SkillReview key={`${x.skill}.${x.rubric}`} rv={x} exam={r.examCode} />)}
         </div>
       )}
-      <div className="between" style={{ marginTop: 4 }}>
+      <div className="between" style={{ marginTop: 4 }} ref={answersRef}>
         <div className="h">Javoblar</div>
         {list.length > 0 && (
           <button className="pl-link rs-all" onClick={() => setOpen((o) => (o.size ? new Set() : new Set(list.map((q) => q.id))))}>{open.size ? 'Hammasini yopish' : 'Hammasini ochish'}</button>

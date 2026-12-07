@@ -66,6 +66,10 @@ export const RATE_LIMITS = {
   report: [20, 3600],
   /** AI ustoz so'rovi (kunlik limit alohida — ai.tutorDailyLimit). */
   tutor: [10, 60],
+  /** Ustoz Nur ovozli rejimi: ovozni matnga o'girish (har bir ovozli xabar). */
+  tutorStt: [60, 3600],
+  /** Ustoz Nur ovozli rejimi: javobni ovozda o'qish (keshdan qayta tinglash ham hisoblanadi). */
+  tutorTts: [120, 3600],
   /** AI Speaking imtihoni: boshlash va javob yuklash (kunlik limit alohida — ai.speakingPerDay). */
   speaking: [60, 3600],
   /** «Bog'lanish» — murojaat xabari (ilovadan). */

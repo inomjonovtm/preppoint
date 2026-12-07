@@ -1,5 +1,5 @@
 import type { AppConfig, AuthTelegramRes, Me, WebLoginPollRes, WebLoginStartRes } from '@marra/shared';
-import { initData } from './telegram';
+import { initData, tg } from './telegram';
 
 /**
  * API mijozi. Ikki rejim:
@@ -111,7 +111,7 @@ export const webLoginStart = () => raw<WebLoginStartRes>('/auth/web/start', { me
 export const webLoginPoll = (t: string, signal?: AbortSignal) => raw<WebLoginPollRes>(`/auth/web/poll?token=${encodeURIComponent(t)}`, { signal }, false);
 
 /**
- * Chiqish (brauzer): server holatsiz JWT — so'rov faqat hodisa uchun; token klientda o'chiriladi va sahifa
+ * Chiqish (brauzer): server shu sessiyani yopadi («Qurilmalar»dan yo'qoladi); token klientda o'chiriladi va sahifa
  * landing'ga qayta yuklanadi (xotiradagi barcha ma'lumot tozalanadi).
  */
 export async function logout(): Promise<void> {
@@ -127,9 +127,23 @@ export async function logout(): Promise<void> {
 export async function login(): Promise<AuthTelegramRes> {
   const data = authInitData();
   if (!data) throw new ApiError(401, 'no_telegram', 'Telegram orqali oching');
-  const r = await raw<AuthTelegramRes>('/auth/telegram', { method: 'POST', body: { initData: data } }, false);
+  // platform — «Qurilmalar»dagi nom uchun (Telegram · iOS)
+  const r = await raw<AuthTelegramRes>('/auth/telegram', { method: 'POST', body: { initData: data, platform: tg()?.platform } }, false);
   saveToken(r.token);
   return r;
+}
+
+/**
+ * Server shu qurilma uchun yangi token berdi («boshqa qurilmalardan chiqish» eski sessiyasiz tokenni almashtiradi):
+ * joriy rejimdagi joyga yoziladi, ilova qayta yuklanmaydi.
+ */
+export function adoptToken(t: string): void {
+  if (authInitData()) return saveToken(t);
+  try {
+    localStorage.setItem(WEB_KEY, t);
+  } catch {
+    /* noop */
+  }
 }
 
 /** So'rov tokeni: Telegram ichida — initData bilan olingan; brauzerda — bot orqali kirish tokeni. */
@@ -224,6 +238,37 @@ export async function apiStream<E>(path: string, body: unknown, onEvent: (e: E) 
       onEvent(ev);
     }
   }
+}
+
+/**
+ * Ikkilik so'rov yoki javob (ovozli ustoz: audio yuklash — STT, audio olish — TTS). Javob `Response` qaytadi
+ * (`.json()` yoki `.blob()`); xato — ApiError / PaywallError; 401 da Telegram ichida bir marta qayta kiriladi.
+ */
+export async function apiFetch(path: string, init: { body: BodyInit; contentType: string; signal?: AbortSignal }): Promise<Response> {
+  const open = () =>
+    fetch(`/api${path}`, {
+      method: 'POST',
+      headers: { 'content-type': init.contentType, ...(bearer() ? { authorization: `Bearer ${bearer()}` } : {}) },
+      body: init.body,
+      signal: init.signal,
+    });
+  let res = await open();
+  if (res.status === 401 && authInitData()) {
+    await login();
+    res = await open();
+  }
+  if (!res.ok) {
+    let data: { error?: string; message?: string; details?: unknown } | null = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    if (res.status === 401 && !authInitData() && webToken()) setWebToken(null);
+    const Cls = res.status === 402 ? PaywallError : ApiError;
+    throw new Cls(res.status, data?.error ?? 'error', data?.message ?? "Aloqa xatosi. Qayta urinib ko'ring", data?.details);
+  }
+  return res;
 }
 
 export const getConfig = () => raw<AppConfig>('/config', {}, false);

@@ -17,6 +17,7 @@ import { notFound } from '../../lib/errors';
 import { aiStatus } from '../../services/ai/budget';
 import { verifyUserToken } from '../../auth/jwt';
 import { attachReferrer } from '../../services/referral';
+import { cleanPlatform, openTelegramSession } from '../../services/sessions';
 import { prisma } from '../../db';
 
 /** Ilova xatosi hisoboti: hajm cheklangan; stack saqlashda qisqartiriladi. */
@@ -75,7 +76,8 @@ export async function publicRoutes(app: FastifyInstance) {
     // IP bo'yicha cheklov yumshoq: bitta operator NAT'i ortida minglab foydalanuvchi bo'lishi mumkin.
     // Qat'iy cheklov — tekshirilgan Telegram foydalanuvchi id si bo'yicha (pastda).
     if (!(await hit(`authip:${req.ip}`, 'authIp'))) throw rateLimited();
-    const { initData } = z.object({ initData: z.string().min(1).max(4096) }).parse(req.body);
+    // platform — Telegram.WebApp.platform (ixtiyoriy, «Qurilmalar»dagi nom uchun; noto'g'ri qiymat kirishni to'xtatmaydi)
+    const { initData, platform } = z.object({ initData: z.string().min(1).max(4096), platform: z.unknown().optional() }).parse(req.body);
 
     let parsed: ParsedInitData;
     const dev = config.DEV_AUTH && initData.startsWith('dev:') ? parseDevInitData(initData) : null;
@@ -95,9 +97,11 @@ export async function publicRoutes(app: FastifyInstance) {
     // taklif havolasi (startapp=ref_<kod>): attachReferrer o'zi faqat yangi hisobni (24 soat, maqsadsiz) bog'laydi
     if (parsed.startParam?.startsWith('ref_')) await attachReferrer(user.id, parsed.startParam).catch((err) => req.log.warn({ err }, 'attach referrer failed'));
     track(user.id, 'session', { startParam: parsed.startParam ?? '' });
+    // «Qurilmalar»: shu qurilmaning Telegram sessiyasi qayta ishlatiladi (har ochilishda yangi qator emas)
+    const sid = await openTelegramSession(user.id, { platform: cleanPlatform(platform), ua: String(req.headers['user-agent'] ?? ''), ip: req.ip });
     // Bloklangan foydalanuvchi ham token oladi: klient blok ekranini ko'rsatadi, boshqa yo'llar 403 qaytaradi.
     return {
-      token: signUserToken(user.id, user.telegramId),
+      token: signUserToken(user.id, user.telegramId, { sid }),
       expiresIn: config.JWT_TTL_SEC,
       user: await toMe(user),
       isNew,

@@ -105,6 +105,7 @@ export const SETTINGS: SettingDef[] = [
   { key: 'coach.ai', group: 'ai', label: 'Murabbiy matnini AI yozadi', type: 'boolean', default: true, help: "O'chiq yoki kalit yo'q — shablon matn (reja baribir har kecha tuziladi)" },
   { key: 'tutor.chatPerDay', group: 'ai', label: 'AI ustoz chati: kuniga xabar', type: 'number', default: 30, min: 0, max: 500, help: "Foydalanuvchi bo'yicha, Toshkent kuni. 0 — chat o'chiq" },
   { key: 'tutor.monthlyBudgetUsd', group: 'ai', label: 'AI ustoz chati: oylik budjet ($)', type: 'number', default: 10, min: 0, max: 1000, help: "Tugasa — chat vaqtincha ishlamaydi. Murabbiy va baholash budjetiga tegmaydi" },
+  { key: 'tutor.voices', group: 'ai', label: 'AI ustoz ovozi (JSON: uslub → ovoz)', type: 'json', default: '{"friend":"coral","strict":"onyx","coach":"nova"}', help: "Ovozli rejim: friend — do'stona, strict — qattiqqo'l, coach — murabbiy. OpenAI kaliti va TTS modeli yuqoridan. Ovozlar: alloy, ash, ballad, coral, echo, fable, nova, onyx, sage, shimmer, verse" },
   { key: 'coach.model', group: 'ai', label: 'Murabbiy matni modeli', type: 'text', default: 'claude-haiku-5-5', help: "Arzon model yetarli (2–3 gap). Baholash modelidan alohida" },
   { key: 'coach.monthlyBudgetUsd', group: 'ai', label: 'Murabbiy matni: oylik budjet ($)', type: 'number', default: 5, min: 0, max: 1000, help: "Tugasa — shablon matn. Writing/Speaking baholash budjetiga tegmaydi" },
   { key: 'ai.anthropicKey', group: 'ai', label: 'Anthropic API kaliti', type: 'secret', default: '', help: 'console.anthropic.com → API keys' },

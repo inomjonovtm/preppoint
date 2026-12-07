@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { EXAM_CODES, addDaysStr, formatScore, isExamCode, tashkentToday, type AttemptRes, type ExamCode, type ResultView, type StatsRes, type SubjectView, type TestCard } from '@marra/shared';
+import { EXAM_CODES, addDaysStr, formatScore, isExamCode, tashkentToday, type AttemptAnalysis, type AttemptRes, type ExamCode, type ResultView, type StatsRes, type SubjectView, type TestCard } from '@marra/shared';
 import { prisma } from '../../db';
 import { badRequest, notFound, rateLimited } from '../../lib/errors';
 import { hit } from '../../lib/rateLimit';
@@ -8,6 +8,8 @@ import { getAttempt, nextSection, saveAnswers, startAttempt, submitAttempt } fro
 import { steerOf } from '../../services/goals';
 import { saveSpeaking } from '../../services/media';
 import '../../services/ai/review';
+// AI tahlil: yakunlash hook'i review'dan keyin ro'yxatdan o'tadi (Writing/Speaking navbati ko'rinsin)
+import { attemptAnalysis } from '../../services/testAnalysis';
 import { activeExamPasses, examProOf, hasExamPro } from '../../services/subscription';
 import { scoreOf } from '../../services/goalSummary';
 import { testDifficulties, testScope } from '../../services/plans';
@@ -110,6 +112,13 @@ export async function testRoutes(app: FastifyInstance) {
   });
 
   app.post('/attempts/:id/submit', async (req): Promise<ResultView> => submitAttempt(idZ.parse(req.params).id, req.userId));
+
+  /** AI tahlil (Pro): keshdagisi yoki yangi — AttemptAnalysis. 402 Pro yo'q / qulf natija, 409 Writing/Speaking baholanmoqda, 503 AI o'chiq. */
+  app.post('/attempts/:id/analysis', async (req): Promise<AttemptAnalysis> => {
+    const { id } = idZ.parse(req.params);
+    if (!(await hit(req.userId, 'tutor'))) throw rateLimited();
+    return attemptAnalysis(id, req.userId);
+  });
 
   app.get('/stats', async (req): Promise<StatsRes> => {
     const { goalId } = z.object({ goalId: z.string().min(1).max(40).optional() }).parse(req.query);
