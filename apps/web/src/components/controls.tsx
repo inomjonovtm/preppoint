@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { isoWeekday } from '@marra/shared';
-import { haptic } from '../telegram';
+import { backButton, haptic } from '../telegram';
 import { MONTH_NAMES, weekdayShort } from './ui';
 import './controls.css';
 
@@ -32,11 +32,14 @@ export function Sheet({ onClose, label, children, className, wide }: { onClose: 
       close.current();
     };
     window.addEventListener('keydown', onKey, true);
+    // Telegram «Orqaga» — avval oynani yopadi (sahifa orqaga ketmaydi)
+    const offBack = backButton(() => close.current());
     const html = document.documentElement;
     const lock = html.style.overflow;
     html.style.overflow = 'hidden';
     return () => {
       window.removeEventListener('keydown', onKey, true);
+      offBack();
       html.style.overflow = lock;
       zTop -= 2;
       prev?.focus?.({ preventScroll: true });

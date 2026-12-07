@@ -2,6 +2,7 @@
  * Telegram Mini App ko'prigi (telegram-web-app.js). Brauzerda (Telegram'siz) ham xatosiz ishlaydi:
  * hamma chaqiruvlar mavjudligini tekshiradi.
  */
+import { createBackStack } from './backStack';
 
 interface TgButton {
   show(): void;
@@ -151,19 +152,15 @@ export function setupTelegram(): void {
 }
 
 /** Telegram «Orqaga» tugmasi; brauzerda — hech narsa (sahifadagi tugma ishlatiladi). */
-export function backButton(onBack: (() => void) | null): () => void {
+// eng ustidagi handler ishlaydi: sahifa → ustidagi oyna (backStack.ts)
+const backStack = createBackStack(() => {
   const w = tg();
-  if (!w || !w.isVersionAtLeast('6.1')) return () => undefined;
-  if (!onBack) {
-    w.BackButton.hide();
-    return () => undefined;
-  }
-  w.BackButton.onClick(onBack);
-  w.BackButton.show();
-  return () => {
-    w.BackButton.offClick(onBack);
-    w.BackButton.hide();
-  };
+  return w && w.isVersionAtLeast('6.1') ? w.BackButton : null;
+});
+
+/** Telegram «Orqaga»: handler (yoki null — yashirin) qo'yadi; qaytgan funksiya olib tashlaydi. */
+export function backButton(onBack: (() => void) | null): () => void {
+  return backStack.push(onBack);
 }
 
 export function haptic(kind: 'tap' | 'success' | 'error' | 'select' = 'tap'): void {

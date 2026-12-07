@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GoalSummary } from '@marra/shared';
-import { DEFAULT_SCHEDULE, daysLabel, examRows, scheduleFrom } from '../src/components/examRows';
+import { DEFAULT_SCHEDULE, daysLabel, examRows, readyToAdd, scheduleFrom } from '../src/components/examRows';
 
 const goal = (examCode: 'sat' | 'ielts' | 'cefr', over: Partial<GoalSummary> = {}) =>
   ({ id: `g-${examCode}`, examCode, target: 1400, examDate: '2027-03-12', daysLeft: 95, minutesPerDay: 60, studyDays: [1, 3, 5], reminderAt: '07:30', ...over }) as GoalSummary;
@@ -45,5 +45,15 @@ describe('kunlar yozuvi', () => {
     expect(daysLabel([7, 1, 2, 3, 4, 5, 6])).toBe('har kuni');
     expect(daysLabel([5, 1, 3])).toBe('Du, Ch, Ju');
     expect(daysLabel([2, 3])).toBe('Se, Ch');
+  });
+});
+
+describe("to'lovdan keyingi qadam", () => {
+  it("shu imtihon Pro'si bor, maqsad yo'q — qo'shishga tayyor", () => {
+    expect(readyToAdd({ goals: [goal('sat')], isPro: false, proExams: [{ exam: 'ielts' }] as never }, 'ielts')).toBe(true);
+  });
+  it("maqsad allaqachon bor yoki Pro yo'q — yo'q", () => {
+    expect(readyToAdd({ goals: [goal('ielts')], isPro: true, proExams: [] }, 'ielts')).toBe(false);
+    expect(readyToAdd({ goals: [goal('sat')], isPro: false, proExams: [] }, 'cefr')).toBe(false);
   });
 });

@@ -24,6 +24,11 @@ export function examRows(me: Pick<Me, 'goals' | 'isPro' | 'proExams'>): ExamRow[
   });
 }
 
+/** To'lovdan keyin: shu imtihon Pro'si bor, maqsadi hali yo'q — «X'ni qo'shish» qadamini ko'rsatish. */
+export function readyToAdd(me: Pick<Me, 'goals' | 'isPro' | 'proExams'>, exam: ExamCode): boolean {
+  return meHasExamPro(me, exam) && !me.goals.some((g) => g.examCode === exam);
+}
+
 export type Minutes = 20 | 40 | 60 | 90;
 export interface Schedule {
   minutesPerDay: Minutes;

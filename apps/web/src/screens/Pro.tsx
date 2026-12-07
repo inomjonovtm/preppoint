@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { PRO_EXAMS, PRO_EXAM_TITLE, discountedPrice, isProExam, type CheckoutRes, type CreateInvoiceRes, type ExamProStatus, type OrderStatusRes, type PayProvider, type PlanId, type PremiumPlansRes, type ProExam } from '@marra/shared';
 import './pro.css';
 import { api } from '../api';
@@ -7,6 +7,7 @@ import { useSession } from '../session';
 import { haptic, inTelegram, openInvoice, openLink } from '../telegram';
 import { BackLink, ErrorBox, SecHead, Spinner, fmtDayStr, fmtUzs, useApiErrorHandler, useBack } from '../components/ui';
 import { useLoad } from '../hooks';
+import { readyToAdd } from '../components/examRows';
 
 const PROVIDER: Record<PayProvider, string> = { payme: 'Payme', click: 'Click', uzum: 'Uzum', stars: 'Telegram Stars' };
 const FEATURES: Record<string, string> = {
@@ -39,7 +40,7 @@ const writePending = (id: string | null) => {
 
 export function Pro() {
   useBack(-1);
-  const { refresh, exam: curExam } = useSession();
+  const { me, refresh, exam: curExam } = useSession();
   const { handle, toast, show } = useApiErrorHandler();
   // Pro imtihon bo'yicha sotiladi: ?exam= (402 dan kelganda) yoki joriy maqsad imtihoni
   const [params] = useSearchParams();
@@ -163,6 +164,16 @@ export function Pro() {
       <BackLink />
       <div className="pro-grid no-rise">
         <div className="pro-col st">
+          {/* to'lovdan keyin (yoki keyinroq kirganda): shu imtihon Pro'si bor, maqsadi yo'q — keyingi qadam */}
+          {readyToAdd(me, exam) && (
+            <div className="pro-next">
+              <b>{title} Pro faol</b>
+              <span>Endi {title}'ni qo'shing — maqsad va sanani tanlaysiz, 1 daqiqa.</span>
+              <Link className="btn btn-ink" to={`/add-exam/${exam}`} replace onClick={() => haptic('tap')}>
+                {title}'ni qo'shish
+              </Link>
+            </div>
+          )}
           <div className="pro-hero">
             <h1 className="t">PrepPoint <i>Pro</i></h1>
             <p>Imtihon sanasigacha to'liq reja, cheksiz mock testlar, har bir javobga izoh va AI baholash.</p>
