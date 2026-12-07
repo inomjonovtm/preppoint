@@ -170,15 +170,7 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--head); }
 .sb-link svg { width: 18px; height: 18px; flex: none; }
 .sb-link:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
 .sb-link.on { color: var(--ink); background: #fff; }
-.sb-link:focus-visible, .sb-exam:focus-visible, .sb-pro:focus-visible, .sb-logo:focus-visible { outline: 3px solid var(--ielts); outline-offset: 2px; }
-.sb-exams { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
-.sb-exam { position: relative; border: 0; height: 54px; border-radius: 12px; display: flex; align-items: flex-end; padding: 8px; font: 800 13px var(--head); letter-spacing: -0.3px; cursor: pointer; outline: 2px solid transparent; outline-offset: 2px; transition: outline-color 0.2s, transform 0.2s var(--ease); }
-.sb-exam:hover { transform: translateY(-2px); }
-.sb-exam.sat { background: var(--sat); color: #fff; }
-.sb-exam.ielts { background: var(--ielts); color: #111; }
-.sb-exam.milliy { background: var(--milliy); color: #111; }
-.sb-exam.on { outline-color: #fff; }
-.sb-plus { position: absolute; top: 5px; right: 8px; font: 700 15px var(--body); line-height: 1; }
+.sb-link:focus-visible, .sb-pro:focus-visible, .sb-logo:focus-visible { outline: 3px solid var(--ielts); outline-offset: 2px; }
 .sb-pro { display: block; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; padding: 12px 14px; font-size: 13px; color: rgba(255, 255, 255, 0.75); text-decoration: none; transition: background-color 0.2s; }
 .sb-pro:hover { background: rgba(255, 255, 255, 0.06); }
 .sb-pro b { display: block; color: #fff; font-size: 14px; margin-bottom: 2px; }
@@ -449,7 +441,7 @@ button.rowi:focus-visible, a.rowi:focus-visible { outline: 3px solid var(--sat);
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
   .spinner { animation-duration: 0.8s !important; animation-iteration-count: infinite !important; }
-  .btn:active, .chip:active, .row-card:active, .task:active, .tcard:active, .rowi:active, .hero:active, .goal-c:active, .add-goal:active, .plan:active, .sb-link:active, .sb-exam:hover { transform: none !important; }
+  .btn:active, .chip:active, .row-card:active, .task:active, .tcard:active, .rowi:active, .hero:active, .goal-c:active, .add-goal:active, .plan:active, .sb-link:active { transform: none !important; }
 }
 
 /* ───────────── Xato sahifasi (ErrorBoundary) ───────────── */
@@ -461,9 +453,6 @@ button.rowi:focus-visible, a.rowi:focus-visible { outline: 3px solid var(--sat);
 /* ───────────── CEFR Multilevel: qora (#111) blok, oq matn; qora menyuda — oq blok, qora matn ───────────── */
 :root[data-exam='cefr'] { --accent: var(--ink); --on-accent: #ffffff; --dot: var(--ink); --accent-soft: var(--neu); --accent-ink: var(--ink); }
 .chip.cefr.on { background: var(--ink); color: #fff; }
-.sb-exams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.sb-exam { height: 46px; }
-.sb-exam.cefr { background: #fff; color: #111; }
 .lvl-chip { font: 800 18px var(--head); font-style: normal; letter-spacing: -0.3px; background: #fff; color: #111; border-radius: 999px; padding: 5px 14px; align-self: center; line-height: 1.1; }
 :root[data-exam='ielts'] .lvl-chip, :root[data-exam='milliy'] .lvl-chip { background: #111; color: #fff; }
 @media (min-width: 1024px) { .hero .lvl-chip { font-size: 22px; padding: 6px 16px; } }
@@ -481,18 +470,6 @@ button.rowi:focus-visible, a.rowi:focus-visible { outline: 3px solid var(--sat);
 .sb-fs:focus-visible { outline: 2px solid var(--ielts); outline-offset: 2px; }
 
 /* ───────────── Sodda ilova (docs/mockups/simple-v3.html, 2-qism): har ekranda bitta asosiy harakat ───────────── */
-/* Chap menyu: imtihonlar — tinch qatorlar (rangli nuqta), tanlangani oq */
-.sb-cap { font: 700 11px var(--body); letter-spacing: 0.6px; text-transform: uppercase; color: rgba(255, 255, 255, 0.42); padding: 0 12px 6px; }
-.sb-exams { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-bottom: 12px; }
-.sb-exam, .sb-exam.sat, .sb-exam.ielts, .sb-exam.milliy, .sb-exam.cefr { height: 40px; align-items: center; gap: 8px; padding: 0 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); color: rgba(255, 255, 255, 0.72); font: 700 13px var(--body); letter-spacing: 0; outline: 0; }
-.sb-exam:hover { transform: none; background: rgba(255, 255, 255, 0.1); color: #fff; }
-.sb-exam.on { background: #fff; color: var(--ink); }
-.sb-exam i { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--sat); }
-.sb-exam.ielts i { background: var(--ielts); }
-.sb-exam.milliy i { background: var(--milliy); }
-.sb-exam.cefr i { background: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.6); }
-.sb-exam.cefr.on i { background: var(--ink); }
-.sb-plus { position: static; margin-left: auto; font: 600 14px var(--body); opacity: 0.6; }
 
 /* Sahifa kengligi: keng ekranda ham tinch, o'qish oson */
 @media (min-width: 1024px) {

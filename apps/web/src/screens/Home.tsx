@@ -15,7 +15,8 @@ import { useLoad } from '../hooks';
 import { reviewMinutes, useReviewSummary } from '../components/learn';
 import './coach.css';
 import { HomePro } from './HomePro';
-import { ExamChip } from '../components/examSwitch';
+import { ExamChip, ExamSheet, useExamPick } from '../components/examSwitch';
+import { examRows } from '../components/examRows';
 
 /** Vazifa sababi (AI reja) — qisqa yorliq. */
 function reasonLabel(r: PlanReason): string | null {
@@ -105,6 +106,8 @@ export function Home() {
   const review = useReviewSummary();
   const today = tashkentToday();
   const [starting, setStarting] = useState(false);
+  const [examSheet, setExamSheet] = useState(false);
+  const pickExam = useExamPick();
 
   const examGoals = (s.data?.goals ?? []).filter((g) => g.goal.examCode === exam);
   const cur: TodayGoal | null = examGoals[0] ?? null;
@@ -165,7 +168,7 @@ export function Home() {
         <small>Boshlash uchun</small>
         <h2>Yo'nalish tanlang</h2>
         <p>SAT, IELTS yoki CEFR — maqsad ball va imtihon sanasini kiriting. 2 daqiqa.</p>
-        <Link className="btn" to="/onboarding" onClick={() => haptic('tap')}>Yo'nalish tanlash</Link>
+        <button type="button" className="btn" onClick={() => (haptic('tap'), setExamSheet(true))}>Yo'nalish tanlash</button>
       </div>
     );
   } else if (s.data && !cur) {
@@ -174,7 +177,7 @@ export function Home() {
         <small>{EXAM_LONG[exam]}</small>
         <h2>Bu imtihon uchun maqsad yo'q</h2>
         <p>Maqsad va imtihon sanasini kiriting — shu imtihon bo'yicha kunlik reja tuziladi.</p>
-        <Link className="btn" to={`/add-exam/${exam}`} onClick={() => haptic('tap')}>Maqsad qo'shish</Link>
+        <button type="button" className="btn" onClick={() => (haptic('tap'), pickExam(examRows(me).find((r) => r.exam === exam) ?? examRows(me)[0]))}>Maqsad qo'shish</button>
       </div>
     );
   } else if (cur && goal && cur.locked) {
@@ -320,6 +323,7 @@ export function Home() {
       )}
       {toast}
       {err.toast}
+      {examSheet && <ExamSheet onClose={() => setExamSheet(false)} />}
     </div>
   );
 }

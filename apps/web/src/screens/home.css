@@ -2,9 +2,8 @@
 .hm-head { display: flex; align-items: center; gap: 12px; }
 .hm-ava { flex: none; width: 46px; height: 46px; border-radius: 999px; background: var(--ielts); display: grid; place-items: center; font: 800 20px var(--head); color: #111; }
 .hm-hi { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.hm-hi b { font: 800 22px var(--head); letter-spacing: -0.4px; }
+.hm-hi b { font: 800 22px var(--head); letter-spacing: -0.4px; overflow-wrap: anywhere; }
 .hm-hi small { font-size: 12px; color: var(--mut); }
-.hm-chip { font-size: 13px; font-weight: 700; background: var(--card); padding: 7px 11px; border-radius: 999px; white-space: nowrap; }
 
 .hm-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .hm-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }

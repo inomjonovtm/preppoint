@@ -83,7 +83,7 @@ export function ExamChip({ dark }: { dark?: boolean }) {
   const goal = me.goals.find((g) => g.examCode === exam) ?? null;
   return (
     <>
-      <button type="button" className={`xs-chip ${exam}${dark ? ' dark' : ''}`} aria-haspopup="dialog" onClick={() => (haptic('tap'), setOpen(true))}>
+      <button type="button" className={`xs-chip ${exam}${dark ? ' dark' : ''}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => (haptic('tap'), setOpen(true))}>
         <i className="xs-dot" aria-hidden />
         <span className="xs-chip-t">
           <small>Imtihon</small>

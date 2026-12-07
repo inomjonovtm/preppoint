@@ -135,12 +135,10 @@ export function Path() {
           <button type="button" role="tab" aria-selected={view === 'skills'} onClick={() => setSp({ view: 'skills' }, { replace: true })}>Ko'nikmalar</button>
         </div>
       </div>
-      {goal && (
-        <div className="pa-exam">
-          <ExamChip />
-        </div>
-      )}
-      {!goal && <p className="mut">Avval maqsad qo'shing.</p>}
+      <div className="pa-exam">
+        <ExamChip />
+      </div>
+      {!goal && <p className="mut">Bu imtihon uchun maqsad yo'q — yuqoridagi tugmadan qo'shing.</p>}
       {/* shu imtihon Pro'si yo'q (boshqa imtihon Pro'si bor) — to'lov oynasi */}
       {p.paywall && goal && <Navigate to={`/unlock/${goal.id}`} replace />}
       {p.error && !p.paywall && <ErrorBox error={p.error} retry={p.reload} />}

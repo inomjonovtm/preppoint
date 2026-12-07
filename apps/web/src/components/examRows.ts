@@ -43,7 +43,7 @@ export function scheduleFrom(goals: GoalSummary[], current: ExamCode): Schedule 
   return { minutesPerDay, studyDays, reminderAt };
 }
 
-const WEEK = ['', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sha', 'Ya'];
+const WEEK = ['', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 
 /** Ketma-ket kunlar — oraliq («Du–Sha»), har kuni — «har kuni», aks holda ro'yxat. */
 export function daysLabel(days: number[]): string {

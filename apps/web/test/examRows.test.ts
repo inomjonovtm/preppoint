@@ -41,7 +41,7 @@ describe('yangi imtihon jadvali joriy rejadan', () => {
 
 describe('kunlar yozuvi', () => {
   it('oraliq, har kuni va ro\'yxat', () => {
-    expect(daysLabel([1, 2, 3, 4, 5, 6])).toBe('Du–Sha');
+    expect(daysLabel([1, 2, 3, 4, 5, 6])).toBe('Du–Sh');
     expect(daysLabel([7, 1, 2, 3, 4, 5, 6])).toBe('har kuni');
     expect(daysLabel([5, 1, 3])).toBe('Du, Ch, Ju');
     expect(daysLabel([2, 3])).toBe('Se, Ch');

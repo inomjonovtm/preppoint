@@ -12,7 +12,8 @@ import { useSession } from '../session';
 import { haptic } from '../telegram';
 import { BackLink, MONTH_NAMES, fmtDayStr, useApiErrorHandler, useBack } from '../components/ui';
 import { Calendar, Sheet, Slider } from '../components/controls';
-import { daysLabel, scheduleFrom } from '../components/examRows';
+import { daysLabel, examRows, scheduleFrom } from '../components/examRows';
+import { backTarget } from './vocab/kit';
 import './onboarding/onboarding.css';
 import './addExam.css';
 
@@ -37,7 +38,33 @@ export function AddExam() {
   // shu imtihon maqsadi allaqachon bor — o'sha imtihonga o'tamiz
   const existing = me.goals.find((g) => g.examCode === raw);
   if (existing) return <SwitchTo exam={raw} setExam={setExam} />;
+  // shu imtihon Pro'si kerak — formani to'ldirib, oxirida 402 olishdan oldin aytamiz
+  if (examRows(me).find((r) => r.exam === raw)?.state === 'pro') return <NeedPro exam={raw} />;
   return <AddExamForm key={raw} exam={raw} current={current} refresh={refresh} setExam={setExam} />;
+}
+
+function NeedPro({ exam }: { exam: Exam }) {
+  const back = backTarget('/');
+  useBack(back);
+  const nav = useNavigate();
+  return (
+    <div className="screen no-tab ob ax">
+      <BackLink to={back} />
+      <div className="ob-body">
+        <header className="ob-h">
+          <small>Yangi imtihon</small>
+          <h1>{NAME[exam]} uchun Pro kerak</h1>
+          <p>Har imtihonning o'z rejasi bor. {NAME[exam]}'ni qo'shish uchun {NAME[exam]} Pro'sini oling — keyin shu sahifaga qaytib, maqsad va sanani tanlaysiz.</p>
+        </header>
+        <div className="ob-foot">
+          {/* push (replace emas): to'lovdan keyin «Orqaga» — shu sahifaga, Pro bo'lgach forma ochiladi */}
+          <button type="button" className="btn btn-ink btn-block ob-cta" onClick={() => (haptic('tap'), nav(`/pro?exam=${exam}`))}>
+            {NAME[exam]} Pro olish
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function SwitchTo({ exam, setExam }: { exam: Exam; setExam: (e: Exam) => void }) {
@@ -46,7 +73,8 @@ function SwitchTo({ exam, setExam }: { exam: Exam; setExam: (e: Exam) => void })
 }
 
 function AddExamForm({ exam, current, refresh, setExam }: { exam: Exam; current: string; refresh: () => Promise<unknown>; setExam: (e: Exam) => void }) {
-  useBack(-1);
+  const back = backTarget('/');
+  useBack(back);
   const nav = useNavigate();
   const { me } = useSession();
   const { handle, toast } = useApiErrorHandler();
@@ -84,7 +112,8 @@ function AddExamForm({ exam, current, refresh, setExam }: { exam: Exam; current:
         .slice(0, 4),
     [dates, today],
   );
-  const custom = !!examDate && !marks.has(examDate);
+  // ro'yxatdagi 4 ta sanadan boshqasi (kalendardan tanlangan rasmiy sana ham) — «Boshqa sana» qatorida ko'rinadi
+  const custom = !!examDate && !official.some((x) => x.date === examDate);
 
   const submit = async () => {
     if (!examDate || busy) return;
@@ -108,7 +137,8 @@ function AddExamForm({ exam, current, refresh, setExam }: { exam: Exam; current:
       nav('/', { replace: true });
     } catch (e) {
       if (e instanceof ApiError && e.status === 402) {
-        nav(`/pro?exam=${exam}`, { replace: true });
+        // push: to'lovdan keyin «Orqaga» shu formaga qaytaradi
+        nav(`/pro?exam=${exam}`);
         return;
       }
       handle(e);
@@ -119,7 +149,7 @@ function AddExamForm({ exam, current, refresh, setExam }: { exam: Exam; current:
   const sat = typeof target === 'number' ? target : 1400;
   return (
     <div className="screen no-tab ob ax">
-      <BackLink />
+      <BackLink to={back} />
       <div className="ob-body">
         <header className="ob-h">
           <small>Yangi imtihon</small>
@@ -178,7 +208,8 @@ function AddExamForm({ exam, current, refresh, setExam }: { exam: Exam; current:
         )}
 
         <div className="ob-sub-h">Imtihon sanasi</div>
-        <div className="stack8" role="radiogroup" aria-label="Imtihon sanasi">
+        <div className="stack8">
+          <div className="stack8" role="radiogroup" aria-label="Rasmiy imtihon sanalari">
           {official.map((x) => (
             <button key={x.date} type="button" role="radio" aria-checked={examDate === x.date} className={`opt ob-date${examDate === x.date ? ' on' : ''}`} onClick={() => (haptic('select'), setExamDate(x.date))}>
               <span>
@@ -188,7 +219,8 @@ function AddExamForm({ exam, current, refresh, setExam }: { exam: Exam; current:
               <span className="radio" />
             </button>
           ))}
-          <button type="button" role="radio" aria-checked={custom} className={`opt ob-date${custom ? ' on' : ''}`} onClick={() => (haptic('select'), setCalOpen(true))}>
+          </div>
+          <button type="button" aria-haspopup="dialog" className={`opt ob-date${custom ? ' on' : ''}`} onClick={() => (haptic('select'), setCalOpen(true))}>
             <span>
               <b>{custom && examDate ? longDay(examDate) : official.length ? 'Boshqa sana' : 'Sanani tanlash'}</b>
               <small>{custom && examDate ? `${diffDays(today, examDate)} kun qoldi · o'zgartirish` : 'Kalendardan tanlash'}</small>
@@ -208,7 +240,7 @@ function AddExamForm({ exam, current, refresh, setExam }: { exam: Exam; current:
 
         <div className="ax-sched">
           <b>Kuniga {schedule.minutesPerDay} daqiqa · {daysLabel(schedule.studyDays)} · {schedule.reminderAt}</b>
-          <small>Joriy rejangizdan olindi — Profilda o'zgartirish mumkin</small>
+          <small>{me.goals.length ? "Joriy rejangizdan olindi — Profilda o'zgartirish mumkin" : "Standart jadval — Profilda o'zgartirish mumkin"}</small>
         </div>
 
         <div className="ob-foot">
