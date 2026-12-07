@@ -44,7 +44,7 @@ function PlanTile({ n }: { n: number }) {
     <>
       <span>Faol reja</span>
       <b>{fmtNum(n)}</b>
-      <em>{can('users.read') ? "AI reja holati va orqada qolganlar →" : "maqsad qo'ygan"}</em>
+      <em>{can('users.read') ? "maqsad qo'ygan · Pro rejalar holati →" : "maqsad qo'ygan"}</em>
     </>
   );
   return can('users.read') ? <Link to="/plan-health" className="stat stat-link">{body}</Link> : <div className="stat">{body}</div>;

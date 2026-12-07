@@ -83,6 +83,28 @@ describe('admin: AI reja holati', () => {
     expect(r.body.funnel).toEqual({ days: 30, signups: 3, diagnostics: 2, paid: 1 });
   });
 
+  it("voronka: daraja testisiz to'laganlar «testdan keyin to'lov»ga kirmaydi (100% dan oshmaydi)", async () => {
+    const { user: direct } = await makeUser();
+    await prisma.payment.create({ data: { userId: direct.id, provider: 'payme', providerTxId: 'payme:t2', plan: 'monthly', amount: 34900, currency: 'UZS', status: 'paid', rawPayload: {} } });
+    const r = await api(app, 'GET', '/api/admin/plan-health', await admin('owner'));
+    expect(r.body.funnel).toEqual({ days: 30, signups: 1, diagnostics: 0, paid: 0 });
+  });
+
+  it("xato/nofaol kechki belgilar va Pro'dan oldingi hisobotlar hisobga olinmaydi; bugungi xatolar alohida sanaladi", async () => {
+    // kecha orqada (4 kun), bugun kechasi ish xato bilan tugagan — o'quvchi ro'yxatdan tushib qolmasin
+    const lazy = await proGoal({ name: 'Lola', status: 'behind', missed: 4, date: addDaysStr(today, -1) });
+    await prisma.goalDay.create({ data: { goalId: lazy.goal.id, date: today, planDonePct: 100, status: 'error' } });
+    // Pro qayta boshlangan: proSince bugun, eski davrdagi «orqada» hisobot ko'rinmasin
+    const back = await proGoal({ name: 'Qaytgan', status: 'behind', missed: 6, date: addDaysStr(today, -1) });
+    await prisma.goal.update({ where: { id: back.goal.id }, data: { proSince: today } });
+    const r = await api(app, 'GET', '/api/admin/plan-health', await admin('owner'));
+    expect(r.body.rows.map((x: { name: string }) => x.name)).toEqual(['Lola']);
+    expect(r.body.rows[0]).toMatchObject({ missedStreak: 4, asOf: addDaysStr(today, -1) });
+    expect(r.body.stats).toMatchObject({ activePro: 2, reported: 1, behind: 1, onTrack: 0, nightlyDone: 0, failedTonight: 1 });
+    expect(r.body.coach).toEqual({ ai: 0, template: 0 });
+    expect(r.body.rowsTotal).toBe(1);
+  });
+
   it("ism-familiyalar bor — kontent admini ko'rmaydi (403), qo'llab-quvvatlash ko'radi", async () => {
     expect((await api(app, 'GET', '/api/admin/plan-health', await admin('content'))).status).toBe(403);
     expect((await api(app, 'GET', '/api/admin/plan-health', await admin('support'))).status).toBe(200);

@@ -569,6 +569,8 @@ export interface AdminPlanHealth {
     missed3: number;
     /** Bugun kechasi hisobot yozilgan maqsadlar. */
     nightlyDone: number;
+    /** Bugun kechasi xato bilan tugagan maqsadlar (keyingi kecha qayta urinadi). */
+    failedTonight: number;
     /** Bugungi oxirgi hisobot vaqti (ISO). */
     nightlyAt: string | null;
   };
@@ -579,7 +581,9 @@ export interface AdminPlanHealth {
     month: { chat: number; coach: number; speaking: number; tutor: number; generator: number; grading: number; total: number };
     budget: { total: number; chat: number; coach: number };
   };
+  /** Eng ko'pi 100 qator; jami orqada qolganlar soni. */
   rows: AdminPlanHealthRow[];
+  rowsTotal: number;
 }
 
 /** Markaz paneli «Orqada qolganlar»: rejadan orqada yoki 2+ kun dars qilmagan o'quvchilar. */

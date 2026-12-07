@@ -6,21 +6,14 @@ import { EXAMS, addDaysStr, tashkentDayStartOf, tashkentMonth, tashkentToday, ty
 import { prisma } from '../db';
 import { settings } from './settings';
 
+/** Sur'at holatlari (coachPlan.PACE_STATUSES bilan bir xil; kechki xato/nofaol belgilar — 'error' | 'inactive' — bunga kirmaydi). */
+const PACE = ['ahead', 'on_track', 'behind'];
 const ROWS_LIMIT = 100;
 const FUNNEL_DAYS = 30;
 const cents = (n: number) => Math.round(n * 100) / 100;
-
-/** AiUsage.reviewId → xarajat turi. */
-export function usageKind(reviewId: string): keyof AdminPlanHealth['ai']['month'] {
-  if (reviewId === 'chat') return 'chat';
-  if (reviewId === 'coach') return 'coach';
-  if (reviewId.startsWith('speaking:')) return 'speaking';
-  if (reviewId.startsWith('tutor:')) return 'tutor';
-  if (reviewId.startsWith('gen:')) return 'generator';
-  return 'grading';
-}
-
 const fmtScore = (exam: string, v: number) => (exam === 'ielts' ? v.toFixed(1) : String(Math.round(v)));
+
+type LatestDay = { goalId: string; date: string; planDonePct: number; status: string; missedStreak: number; predicted: number | null };
 
 export async function planHealth(now = new Date()): Promise<AdminPlanHealth> {
   const today = tashkentToday(now);
@@ -29,15 +22,28 @@ export async function planHealth(now = new Date()): Promise<AdminPlanHealth> {
     select: { id: true, userId: true, examCode: true, target: true, examDate: true, user: { select: { firstName: true, username: true } } },
   });
   const ids = goals.map((g) => g.id);
-  const days = ids.length
-    ? await prisma.goalDay.findMany({ where: { goalId: { in: ids }, date: { lte: today } }, orderBy: [{ goalId: 'asc' }, { date: 'desc' }], distinct: ['goalId'] })
-    : [];
-  const dayOf = new Map(days.map((d) => [d.goalId, d]));
-  const tonight = days.filter((d) => d.date === today);
+  // Har maqsadning eng oxirgi haqiqiy hisoboti (xato/nofaol belgilar va joriy Pro davridan oldingilar emas) —
+  // DISTINCT ON bazada, faqat kerakli ustunlar (mastery/changes JSON yuklanmaydi)
+  const [latest, tonight] = ids.length
+    ? await Promise.all([
+        prisma.$queryRaw<LatestDay[]>`
+          SELECT DISTINCT ON (d.goal_id) d.goal_id AS "goalId", d.date, d.plan_done_pct AS "planDonePct", d.status,
+                 d.missed_streak AS "missedStreak", d.predicted
+          FROM goal_days d JOIN goals g ON g.id = d.goal_id
+          WHERE d.goal_id = ANY(${ids}) AND d.date <= ${today} AND d.date >= g.pro_since
+            AND d.status = ANY(${PACE})
+          ORDER BY d.goal_id, d.date DESC`,
+        prisma.goalDay.findMany({ where: { goalId: { in: ids }, date: today }, select: { status: true, coachSource: true, createdAt: true } }),
+      ])
+    : [[], []];
+  const dayOf = new Map(latest.map((d) => [d.goalId, d]));
+  const isPace = (s: string) => PACE.includes(s);
+  const tonightOk = tonight.filter((d) => isPace(d.status));
+  const flaggedDay = (d: LatestDay) => d.status === 'behind' || d.missedStreak >= 2;
 
   const flagged = goals.filter((g) => {
     const d = dayOf.get(g.id);
-    return d && (d.status === 'behind' || d.missedStreak >= 2);
+    return !!d && flaggedDay(d);
   });
   const members = flagged.length
     ? await prisma.centerMember.findMany({ where: { userId: { in: flagged.map((g) => g.userId) }, status: 'approved' }, include: { center: { select: { name: true } } } })
@@ -65,40 +71,52 @@ export async function planHealth(now = new Date()): Promise<AdminPlanHealth> {
   });
   rows.sort((a, b) => b.missedStreak - a.missedStreak || a.donePct - b.donePct || a.name.localeCompare(b.name));
 
-  const behind = days.filter((d) => d.status === 'behind' || d.missedStreak >= 2).length;
-  const nightlyAt = tonight.reduce<Date | null>((a, d) => (!a || d.createdAt > a ? d.createdAt : a), null);
+  const nightlyAt = tonightOk.reduce<Date | null>((a, d) => (!a || d.createdAt > a ? d.createdAt : a), null);
 
-  // Voronka: oxirgi 30 kunda ro'yxatdan o'tganlar → ulardan daraja testini topshirganlar → to'laganlar
+  // Voronka: oxirgi 30 kunda ro'yxatdan o'tganlar → ulardan daraja testini topshirganlar → ulardan to'laganlar
   const since = tashkentDayStartOf(addDaysStr(today, -(FUNNEL_DAYS - 1)));
   const cohort = { createdAt: { gte: since } };
+  const diag = { attempts: { some: { kind: 'diagnostic', status: 'submitted' } } };
+  const monthFrom = tashkentDayStartOf(`${tashkentMonth(now)}-01`);
   const [signups, diagnostics, paid, usage] = await Promise.all([
     prisma.user.count({ where: cohort }),
-    prisma.user.count({ where: { ...cohort, attempts: { some: { kind: 'diagnostic', status: 'submitted' } } } }),
-    prisma.user.count({ where: { ...cohort, payments: { some: { status: 'paid' } } } }),
-    prisma.aiUsage.groupBy({ by: ['reviewId'], where: { createdAt: { gte: tashkentDayStartOf(`${tashkentMonth(now)}-01`) } }, _sum: { costUsd: true } }),
+    prisma.user.count({ where: { ...cohort, ...diag } }),
+    prisma.user.count({ where: { ...cohort, ...diag, payments: { some: { status: 'paid' } } } }),
+    // xarajat turlari bazada guruhlanadi (har sharh/sessiya alohida guruh bo'lib ketmaydi)
+    prisma.$queryRaw<{ kind: keyof AdminPlanHealth['ai']['month']; cost: number }[]>`
+      SELECT CASE WHEN review_id = 'chat' THEN 'chat'
+                  WHEN review_id = 'coach' THEN 'coach'
+                  WHEN review_id LIKE 'speaking:%' THEN 'speaking'
+                  WHEN review_id LIKE 'tutor:%' THEN 'tutor'
+                  WHEN review_id LIKE 'gen:%' THEN 'generator'
+                  ELSE 'grading' END AS kind,
+             COALESCE(SUM(cost_usd), 0)::float8 AS cost
+      FROM ai_usage WHERE created_at >= ${monthFrom} GROUP BY 1`,
   ]);
   const month = { chat: 0, coach: 0, speaking: 0, tutor: 0, generator: 0, grading: 0, total: 0 };
   for (const u of usage) {
-    const c = u._sum.costUsd ?? 0;
-    month[usageKind(u.reviewId)] += c;
-    month.total += c;
+    month[u.kind] += Number(u.cost);
+    month.total += Number(u.cost);
   }
   for (const k of Object.keys(month) as (keyof typeof month)[]) month[k] = cents(month[k]);
 
+  const behind = latest.filter(flaggedDay).length;
   return {
     today,
     stats: {
       activePro: goals.length,
-      reported: days.length,
-      onTrack: days.length - behind,
+      reported: latest.length,
+      onTrack: latest.length - behind,
       behind,
-      missed3: days.filter((d) => d.missedStreak >= 3).length,
-      nightlyDone: tonight.length,
+      missed3: latest.filter((d) => d.missedStreak >= 3).length,
+      nightlyDone: tonightOk.length,
+      failedTonight: tonight.filter((d) => d.status === 'error').length,
       nightlyAt: nightlyAt?.toISOString() ?? null,
     },
-    coach: { ai: tonight.filter((d) => d.coachSource === 'ai').length, template: tonight.filter((d) => d.coachSource !== 'ai').length },
+    coach: { ai: tonightOk.filter((d) => d.coachSource === 'ai').length, template: tonightOk.filter((d) => d.coachSource !== 'ai').length },
     funnel: { days: FUNNEL_DAYS, signups, diagnostics, paid },
     ai: { month, budget: { total: settings.num('ai.monthlyBudgetUsd'), chat: settings.num('tutor.monthlyBudgetUsd'), coach: settings.num('coach.monthlyBudgetUsd') } },
     rows: rows.slice(0, ROWS_LIMIT),
+    rowsTotal: rows.length,
   };
 }

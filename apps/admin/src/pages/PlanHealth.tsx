@@ -123,7 +123,10 @@ export function PlanHealthPage() {
                   <div className="meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={covered} aria-label="Bugungi hisobot qamrovi">
                     <i style={{ width: `${covered}%` }} />
                   </div>
-                  <em>{st.nightlyDone} / {st.activePro} reja · {st.nightlyAt ? `oxirgisi ${fmtDate(st.nightlyAt)}` : 'bugun hali yozilmagan'}</em>
+                  <em>
+                    {st.nightlyDone} / {st.activePro} reja · {st.nightlyAt ? `oxirgisi ${fmtDate(st.nightlyAt)}` : 'bugun hali yozilmagan'}
+                    {st.failedTonight > 0 && <span className="txt-bad"> · {st.failedTonight} tasi xato (ertaga qayta)</span>}
+                  </em>
                 </div>
                 <div className="stat">
                   <span>Murabbiy matni bugun</span>
@@ -152,7 +155,7 @@ export function PlanHealthPage() {
 
               <Card
                 title="Orqada qolganlar"
-                sub="Kechki hisobot bo'yicha: rejadan orqada yoki 2+ kun dars qilmagan. Markaz a'zolari markaz panelida ham ko'rinadi."
+                sub={`Kechki hisobot bo'yicha: rejadan orqada yoki 2+ kun dars qilmagan. Markaz a'zolari markaz panelida ham ko'rinadi.${d.rowsTotal > d.rows.length ? ` Eng og'ir ${d.rows.length} tasi ko'rsatilgan (jami ${d.rowsTotal}).` : ''}`}
                 flush
                 actions={
                   <Segmented<Filter>
