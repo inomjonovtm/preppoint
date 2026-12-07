@@ -5,6 +5,8 @@
 
 .lp { --tx2: #3d3a34; --mut2: #67635b; background: var(--bg); color: var(--ink); overflow-x: clip; min-height: 100vh; }
 .lp *, .lp *::before, .lp *::after { min-width: 0; }
+/* /ru: Bricolage va DM Sans'da kirill yo'q — so'z o'rtasida shrift almashmasin, ruscha sahifa butunlay Onest'da */
+.lp:lang(ru) { --head: 'Onest Variable', system-ui, sans-serif; --body: 'Onest Variable', system-ui, sans-serif; font-family: var(--body); }
 .lp-wrap { max-width: 1180px; margin: 0 auto; padding: 0 max(4vw, 16px); }
 .lp a { text-decoration: none; }
 .lp :focus-visible { outline: 3px solid var(--sat); outline-offset: 3px; border-radius: 12px; }

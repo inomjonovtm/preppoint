@@ -79,7 +79,7 @@ function privacy(): string {
 
 5. Uzatish. Ma'lumotlarni sotmaymiz. To'lovlarni to'lov tizimlarining o'zi qayta ishlaydi (${payList().join(', ')}); karta ma'lumotlari ularning sahifasida kiritiladi va bizga kelmaydi. Ma'lumotlar faqat qonun talabi bilan davlat organlariga berilishi mumkin.
 
-6. Huquqlaringiz. Ma'lumotlaringizni ko'rish, tuzatish yoki hisobni o'chirishni so'rash uchun yozing: ${contact()}.${metricaId() ? "\n\n7. Analitika. Saytning ochiq sahifalarida (bosh sahifa, imtihon sahifalari) tashriflar statistikasi uchun Yandex Metrica ishlatiladi: brauzeringizga cookie yoziladi, sahifa manzili va qurilma turi yuboriladi. Ism, telefon va javoblaringiz yuborilmaydi; Telegram ilovasi ichida analitika yo'q." : ''}`;
+6. Huquqlaringiz. Ma'lumotlaringizni ko'rish, tuzatish yoki hisobni o'chirishni so'rash uchun yozing: ${contact()}.${metricaId() ? "\n\n7. Analitika. Saytning ochiq sahifalarida (bosh sahifa, imtihon sahifalari) tashriflar statistikasi uchun Yandex Metrica ishlatiladi: brauzeringizga cookie yoziladi; IP manzil, sahifa manzili, qaysi saytdan kelganingiz, qurilma turi va sahifadagi bosishlar yuboriladi. Ism, telefon va javoblaringiz yuborilmaydi; Telegram ilovasi ichida analitika yo'q." : ''}`;
 }
 
 export function legalDoc(doc: string): { title: string; body: string; updated: string } | null {

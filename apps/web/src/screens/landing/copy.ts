@@ -110,6 +110,7 @@ export interface LCopy {
     proCta: string;
     note: (p: PayInfo) => string;
     offer: string;
+    noteEnd: string;
   };
   faq: { kicker: string; title: string; items: (o: PayInfo & { bot: string }) => [string, string][] };
   final: { title: string; p: string };
@@ -306,8 +307,9 @@ export const UZ: LCopy = {
       "Bot eslatmalari va o'quv markaziga hisobot",
     ],
     proCta: 'Pro bilan boshlash',
-    note: (p) => `To'lov: ${p.methods.length ? list(p.methods) : "mahalliy to'lov tizimlari"}${p.stars ? ' va Telegram Stars' : ''}. Obuna yoqilmasa yoki texnik xato bo'lsa, 14 kun ichida pul qaytariladi — `,
+    note: (p) => `To'lov: ${p.methods.length ? list(p.methods) : "mahalliy to'lov tizimlari"}${p.stars ? ' va Telegram Stars' : ''}. Obuna yoqilmasa yoki texnik xato bo'lsa, 14 kun ichida botdagi /paysupport'ga yozing — pul siz to'lagan usulda qaytariladi (`,
     offer: 'ommaviy oferta',
+    noteEnd: ').',
   },
   faq: {
     kicker: 'Savollar',
@@ -318,7 +320,7 @@ export const UZ: LCopy = {
       ["Kunni o'tkazib yuborsam nima bo'ladi?", "Bajarilmagan mashqlar keyingi kunlarga taqsimlanadi va reja qayta hisoblanadi. Bot eslatma yuboradi; o'quv markaziga a'zo bo'lsangiz, markaz ham ko'radi."],
       ['Ustoz Nur nima qila oladi?', "Qoida va strategiyani tushuntiradi, xatolaringizni tahlil qiladi va mashq beradi — rejangiz va zaif mavzularingizni bilgan holda. Speaking'da imtihonchi savolni ovoz bilan beradi, javobingiz IELTS yoki CEFR mezonlari bo'yicha baholanadi. AI bahosi taxminiy va rasmiy natija o'rnini bosmaydi."],
       ['Saytga qanday kiraman? Parol kerakmi?', `Parol yo'q. «Kirish»ni bosing — Telegram'da @${bot} ochiladi, qurilmangizni tekshirib «Tasdiqlash»ni bosasiz va sayt o'zi kiradi. Kompyuterda QR kodni telefon bilan skanerlash ham mumkin. Xuddi shu hisob Telegram ichida ham ishlaydi.`],
-      ["Qanday to'lash mumkin? Pul qaytariladimi?", `${methods.length ? `${list(methods)} orqali so'mda` : "Mahalliy to'lov tizimlari orqali so'mda"}${stars ? ', Telegram ichida esa Telegram Stars bilan ham' : ''}. Pro bir necha soniyada yoqiladi. Obuna yoqilmasa yoki texnik xato bo'lsa, 14 kun ichida botdagi /paysupport orqali pul qaytariladi.`],
+      ["Qanday to'lash mumkin? Pul qaytariladimi?", `${methods.length ? `${list(methods)} orqali so'mda` : "Mahalliy to'lov tizimlari orqali so'mda"}${stars ? ', Telegram ichida esa Telegram Stars bilan ham' : ''}. Pro bir necha soniyada yoqiladi. Obuna yoqilmasa yoki texnik xato bo'lsa, 14 kun ichida botdagi /paysupport'ga yozing — pul siz to'lagan usulda qaytariladi.`],
       ['Imtihon sanasini qayerdan bilaman?', "Yo'nalishni tanlaganingizda rasmiy imtihon sanalari taqvimda belgilangan bo'ladi. Sanani tanlaysiz — reja aynan shu kungacha tuziladi."],
       ["O'quv markazlari uchun ham bormi?", "Ha. O'quvchilar ilovada markazga qo'shiladi; markaz panelida har birining rejasi va orqada qolganlar ko'rinadi; 3+ kun dars qilmaganlar bo'lsa, har kuni ertalab Telegram'da xabar keladi. Hamkorlik uchun «Hamkor bo'lish» orqali yozing."],
     ],
@@ -385,7 +387,7 @@ export const RU: LCopy = {
     tg: 'Начать в Telegram',
     browser: 'Войти в браузере',
     small: 'Тест уровня бесплатно · план обновляется каждую ночь · Устоз Нур отвечает на вопросы',
-    cards: { ai: 'Наставник', aiSub: 'AI · Устоз Нур' },
+    cards: { ai: 'Ментор', aiSub: 'AI · Устоз Нур' },
     planTitle: 'Задание на сегодня',
     planDay: '23-й день',
     today: [
@@ -439,7 +441,7 @@ export const RU: LCopy = {
     title: 'Устоз Нур знает ваш план и ваши ошибки',
     p: 'Задайте любой вопрос — он просто объяснит правило, приведёт в пример вчерашнюю ошибку и сразу даст упражнение. Ответы — с учётом вашего плана, слабых тем и последних ошибок.',
     tools: [
-      ['ink', 'Экзаменатор Speaking', 'Голосом Part 1–3, балл по 4 критериям'],
+      ['ink', 'Экзаменатор Speaking', 'Part 1–3 голосом, балл по 4 критериям'],
       ['lime', 'Проверка Writing', 'Band, ошибки и улучшенный вариант'],
       ['coral', 'Мои ошибки', 'AI объясняет каждую ошибку'],
       ['blue', 'Чат', 'Правила, стратегия, значения слов'],
@@ -511,7 +513,7 @@ export const RU: LCopy = {
     sum: 'сум',
     per: ['мес', 'год'],
     month: '30 дней',
-    year: (s) => (s > 0 ? `экономия ${s}% против помесячной` : '365 дней'),
+    year: (s) => (s > 0 ? `экономия ${s}% по сравнению с помесячной оплатой` : '365 дней'),
     proList: [
       'AI-план до даты экзамена, обновляется каждую ночь',
       'Ежедневное задание: словарь, listening, тест, speaking',
@@ -520,8 +522,9 @@ export const RU: LCopy = {
       'Напоминания бота и отчёт учебному центру',
     ],
     proCta: 'Начать с Pro',
-    note: (p) => `Оплата: ${p.methods.length ? list(p.methods) : 'местные платёжные системы'}${p.stars ? ' и Telegram Stars' : ''}. Если подписка не включилась или произошла техническая ошибка, деньги вернём в течение 14 дней — `,
+    note: (p) => `Оплата: ${p.methods.length ? list(p.methods) : 'местные платёжные системы'}${p.stars ? ' и Telegram Stars' : ''}. Если подписка не включилась или произошла техническая ошибка, напишите в /paysupport в боте в течение 14 дней — вернём деньги тем же способом (`,
     offer: 'публичная оферта',
+    noteEnd: ').',
   },
   faq: {
     kicker: 'Вопросы',
@@ -532,8 +535,8 @@ export const RU: LCopy = {
       ['Что будет, если пропустить день?', 'Невыполненные задания распределяются на следующие дни, план пересчитывается. Бот пришлёт напоминание; если вы учитесь в учебном центре, центр тоже это увидит.'],
       ['Что умеет Устоз Нур?', 'Объясняет правила и стратегии, разбирает ваши ошибки и даёт упражнения — зная ваш план и слабые темы. В Speaking экзаменатор задаёт вопросы голосом, ответ оценивается по критериям IELTS или CEFR. Оценка AI примерная и не заменяет официальный результат.'],
       ['На каком языке приложение?', 'Интерфейс приложения и бот — на узбекском языке. Задания SAT и IELTS — на английском, как на настоящем экзамене.'],
-      ['Как войти? Нужен пароль?', `Пароль не нужен. Нажмите «Войти» — в Telegram откроется @${bot}, проверьте устройство и нажмите «Tasdiqlash» — сайт войдёт сам. На компьютере можно отсканировать QR-код телефоном. Тот же аккаунт работает и внутри Telegram.`],
-      ['Как оплатить? Можно вернуть деньги?', `${methods.length ? `${list(methods)} — в сумах` : 'Местными платёжными системами в сумах'}${stars ? ', внутри Telegram — также Telegram Stars' : ''}. Pro включается за несколько секунд. Если подписка не включилась или произошла техническая ошибка, деньги вернут в течение 14 дней через /paysupport в боте.`],
+      ['Как войти? Нужен пароль?', `Пароль не нужен. Нажмите «Войти» — в Telegram откроется @${bot}, проверьте устройство и нажмите «Tasdiqlash» — вход выполнится автоматически. На компьютере можно отсканировать QR-код телефоном. Тот же аккаунт работает и внутри Telegram.`],
+      ['Как оплатить? Можно вернуть деньги?', `${methods.length ? `${list(methods)} — в сумах` : 'Местными платёжными системами в сумах'}${stars ? ', внутри Telegram — также Telegram Stars' : ''}. Pro включается за несколько секунд. Если подписка не включилась или произошла техническая ошибка, напишите в /paysupport в боте в течение 14 дней — вернём деньги тем же способом.`],
       ['Есть ли решение для учебных центров?', 'Да. Ученики присоединяются к центру в приложении; в панели центра видны планы каждого и отстающие, а если кто-то не занимался 3+ дня — каждое утро приходит сообщение в Telegram. Для партнёрства нажмите «Стать партнёром».'],
     ],
   },
@@ -555,11 +558,11 @@ export const RU: LCopy = {
     docs: 'Документы',
     offer: 'Публичная оферта',
     privacy: 'Политика конфиденциальности',
-    tm: 'SAT — товарный знак College Board, IELTS — British Council, IDP и Cambridge. PrepPoint с ними не связан; вопросы в приложении подготовлены для практики.',
+    tm: 'SAT — товарный знак College Board, IELTS — товарные знаки British Council, IDP и Cambridge. PrepPoint с ними не связан; вопросы в приложении подготовлены для практики.',
   },
   dialog: {
     title: 'Вход через Telegram',
-    sub: 'Пароль не нужен. Нажмите в боте «Tasdiqlash» — сайт войдёт сам.',
+    sub: 'Пароль не нужен. Нажмите в боте «Tasdiqlash» — вход выполнится автоматически.',
     preparing: 'Готовим ссылку…',
     steps: [(bot) => `В Telegram откроется @${bot}`, 'Проверьте, что это ваше устройство', 'Нажмите «Tasdiqlash»'],
     confirm: 'Подтвердить в Telegram',

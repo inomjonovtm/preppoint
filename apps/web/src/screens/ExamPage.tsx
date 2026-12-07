@@ -11,6 +11,7 @@ import { FinalCta, Faq, LandingShell, Pricing, SecHead, type V } from './landing
 export type ExamSlug = 'sat' | 'ielts' | 'cefr';
 
 interface ExamInfo {
+  short: string;
   tag: string;
   head: { w: string; mark?: boolean }[];
   lead: string;
@@ -28,6 +29,7 @@ interface ExamInfo {
 
 export const EXAM_PAGES: Record<ExamSlug, ExamInfo> = {
   sat: {
+    short: 'SAT',
     tag: 'Digital SAT',
     head: [{ w: "SAT'ga" }, { w: 'AI', mark: true }, { w: 'reja', mark: true }, { w: 'bilan' }, { w: 'tayyorlan.' }],
     lead: "Reading & Writing va Math, 400–1600 ball. Daraja testi bepul — keyin AI imtihon kunigacha kunlik reja tuzadi va har kecha natijangizga qarab yangilaydi.",
@@ -66,10 +68,11 @@ export const EXAM_PAGES: Record<ExamSlug, ExamInfo> = {
     final: "SAT'ga bugun boshlang — daraja testi bepul.",
   },
   ielts: {
+    short: 'IELTS',
     tag: 'IELTS Academic · General Training',
     head: [{ w: "IELTS'ga" }, { w: 'AI', mark: true }, { w: 'reja', mark: true }, { w: 'bilan' }, { w: 'tayyorlan.' }],
     lead: "Listening, Reading, Writing va Speaking — band 0–9. Daraja testi bepul; keyin AI har kuni nima qilishni aytadi, Speaking'ni ovoz bilan so'raydi va Writing'ni baholaydi.",
-    total: '≈ 2 soat 45 daqiqa + Speaking',
+    total: '2 soat 30 daqiqa + Speaking',
     parts: [
       ['Listening', '30 daq', '40 savol'],
       ['Reading', '60 daq', '40 savol'],
@@ -106,6 +109,7 @@ export const EXAM_PAGES: Record<ExamSlug, ExamInfo> = {
     final: "IELTS'ga bugun boshlang — daraja testi bepul.",
   },
   cefr: {
+    short: 'CEFR Multilevel',
     tag: 'CEFR Multilevel · milliy sertifikat',
     head: [{ w: 'Milliy' }, { w: 'sertifikatga' }, { w: 'AI', mark: true }, { w: 'reja', mark: true }, { w: 'bilan.' }],
     lead: "Ingliz tili CEFR Multilevel: Listening, Reading, Writing va Speaking, 0–75 ball. Daraja testi bepul — keyin AI B2 yoki C1 uchun kunlik reja tuzadi.",
@@ -114,7 +118,7 @@ export const EXAM_PAGES: Record<ExamSlug, ExamInfo> = {
       ['Listening · 6 qism', '45 daq', '35 savol'],
       ['Reading · 5 qism', '60 daq', '35 savol'],
       ['Writing · 2 qism', '60 daq', '3 topshiriq'],
-      ['Speaking', '≈ 15 daq', '8 savol'],
+      ['Speaking', 'alohida', '8 savol'],
     ],
     scale: '0–75 · B1 38+ · B2 51+ · C1 65+',
     note: "Yozma qism bir kunda, Speaking alohida o'tadi.",
@@ -198,11 +202,11 @@ export function ExamPage({ exam }: { exam: ExamSlug }) {
           </section>
 
           <section id="reja" className="lp-sec lp-wrap" aria-labelledby="lp-xplan-t">
-            <SecHead id="lp-xplan-t" kicker="AI reja" title={`${e.tag.split(' · ')[0]}: imtihon kunigacha to'rt bosqich`}>
+            <SecHead id="lp-xplan-t" kicker="AI reja" title={`${e.short}: imtihon kunigacha to'rt bosqich`}>
               Maqsad ballni tanlaysiz — reja shunga qarab tuziladi va har kecha natijangizga qarab qayta hisoblanadi.
             </SecHead>
-            <div className="lp-targets lp-rv" data-rv="up" aria-label="Maqsad misollari">
-              {e.targets.map((x) => <span key={x}>{x}</span>)}
+            <div className="lp-targets lp-rv" data-rv="up" role="list" aria-label="Maqsad misollari">
+              {e.targets.map((x) => <span key={x} role="listitem">{x}</span>)}
             </div>
             <ol className="lp-xstages">
               {e.stages.map(([h, p], i) => (
@@ -238,7 +242,7 @@ export function ExamPage({ exam }: { exam: ExamSlug }) {
           </section>
 
           <Pricing cfg={s.cfg} pay={s.pay} onLogin={s.openLogin} />
-          <Faq kicker="Savollar" title={`${e.tag.split(' · ')[0]} bo'yicha savollar`} items={e.faq} />
+          <Faq kicker="Savollar" title={`${e.short} bo'yicha savollar`} items={e.faq} />
           <FinalCta title={e.final} p="25–30 daqiqada darajangizni bilib olasiz. Pro bilan AI imtihoningizgacha yo'l tuzadi." tgStart={s.tgStart} onLogin={s.openLogin} />
         </>
       )}

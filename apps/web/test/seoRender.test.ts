@@ -20,6 +20,9 @@ describe("har yo'l uchun HTML (havola ko'rinishi va qidiruv)", () => {
     expect(out).toContain('<link rel="alternate" hreflang="ru" href="https://preppoint.uz/ru" />');
     expect(out).toContain('<link rel="alternate" hreflang="x-default" href="https://preppoint.uz/" />');
     expect(ld(out)['@graph'].map((n) => n['@type'])).toEqual(['Organization', 'WebSite']);
+    expect((ld(out)['@graph'][1] as { inLanguage?: string }).inLanguage).toBe('ru');
+    expect(out).toContain('<meta property="og:image:alt" content="PrepPoint: подготовка к экзамену по AI-плану" />');
+    expect(out).toMatch(/<noscript>[\s\S]*Включите JavaScript[\s\S]*<\/noscript>/);
   });
 
   it("imtihon sahifasi: o'z sarlavhasi, apostrof va & qochiriladi, hreflang yo'q", () => {
@@ -35,5 +38,7 @@ describe("har yo'l uchun HTML (havola ko'rinishi va qidiruv)", () => {
     expect(ld(out)['@graph'].map((n) => n['@type'])).toEqual(['Organization', 'WebSite', 'FAQPage']);
     expect(out).toContain('<link rel="canonical" href="https://preppoint.uz/" />');
     expect(out).toContain('hreflang="ru"');
+    // ulashish kartasi (og/twitter) — index.html'dagi qisqa qo'lda yozilgan matn o'zgarmaydi
+    expect(out).toContain('<meta property="og:title" content="PrepPoint — imtihonga AI reja bilan tayyorlan" />');
   });
 });

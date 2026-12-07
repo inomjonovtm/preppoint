@@ -101,6 +101,11 @@ export function WebLoginDialog({ next, onClose, openBot = false, t = UZ.dialog }
           setPhase({ s: 'done' });
           // bir render ichida: token (App → ilova) va kerakli sahifa
           setWebToken(r.token);
+          // ochiq sahifalar analitikasi yuklangan bo'lsa — to'liq qayta yuklash: ilova ichida hisoblagich ishlamasin
+          if (window.ym) {
+            window.location.replace(waiting.next || '/');
+            return;
+          }
           nav(waiting.next || '/', { replace: true });
           return;
         }

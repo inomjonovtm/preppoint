@@ -11,6 +11,8 @@ import { trackPublicPage } from '../../analytics';
 import { Logo, LogoMark } from '../../components/logo';
 import { TgIcon, WebLoginDialog, hasPendingLogin } from '../WebLogin';
 import { UZ, type LCopy, type PayInfo } from './copy';
+import { ORIGIN, ROUTE_META } from '../../seo';
+import '@fontsource-variable/onest';
 import '../landing.css';
 
 export type V = CSSProperties & Record<`--${string}`, string | number>;
@@ -152,23 +154,23 @@ export function SecHead({ id, kicker, title, children, light }: { id: string; ki
 
 // ── sahifa meta-ma'lumotlari (qidiruv tizimlari JS'dan keyingi DOM'ni o'qiydi) ──
 
-const ORIGIN = 'https://preppoint.uz';
 
 function usePageMeta(title: string, description: string, path: string, lang: string) {
   useEffect(() => {
     const head = document.head;
     const meta = head.querySelector<HTMLMetaElement>('meta[name="description"]');
     const canon = head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    const prev = { title: document.title, desc: meta?.content, canon: canon?.href, lang: document.documentElement.lang };
     document.title = title;
     if (meta) meta.content = description;
     if (canon) canon.href = `${ORIGIN}${path}`;
     document.documentElement.lang = lang;
+    // chiqishda (masalan, kirgandan keyin ilova) — ilovaning o'zbekcha standart qiymatlari, oldingi sahifaniki emas
     return () => {
-      document.title = prev.title;
-      if (meta && prev.desc !== undefined) meta.content = prev.desc;
-      if (canon && prev.canon) canon.href = prev.canon;
-      document.documentElement.lang = prev.lang;
+      const home = ROUTE_META['/'];
+      document.title = home.title;
+      if (meta) meta.content = home.description;
+      if (canon) canon.href = `${ORIGIN}/`;
+      document.documentElement.lang = 'uz';
     };
   }, [title, description, path, lang]);
 }
@@ -216,7 +218,8 @@ export function LandingShell({ t, path, description, home, nav, title, children 
   // analitika (admin'da ID kiritilgan bo'lsa): har ochiq sahifa — bitta ko'rish
   const metrica = cfg?.analytics?.yandexMetrica ?? null;
   useEffect(() => {
-    trackPublicPage(metrica, `${location.origin}${path}`);
+    // so'rov qatori bilan: UTM va yclid (reklama/Telegram kampaniyalari) yo'qolmasin
+    trackPublicPage(metrica, `${location.origin}${path}${location.search}`);
   }, [metrica, path]);
   usePageMeta(title, description, path, t.lang);
   useReveal(root, path);
@@ -366,7 +369,8 @@ export function Pricing({ cfg, pay, onLogin }: { cfg: AppConfig | null; pay: Pay
       </div>
       <p className="lp-price-note">
         {t.note(pay)}
-        <a href="/legal/offer">{t.offer}</a>.
+        <a href="/legal/offer">{t.offer}</a>
+        {t.noteEnd}
       </p>
     </section>
   );

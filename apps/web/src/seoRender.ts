@@ -5,6 +5,14 @@
  */
 import { ORIGIN, type RouteMeta } from './seo';
 
+const RU_NOSCRIPT = `<noscript>
+      <main style="max-width: 640px; margin: 48px auto; padding: 0 20px; font-family: system-ui, sans-serif; color: #111; line-height: 1.55">
+        <h1>PrepPoint — подготовка к экзамену по AI-плану</h1>
+        <p>SAT, IELTS и CEFR Multilevel: бесплатный тест уровня, AI-план до даты экзамена, ежедневные задания, пробные тесты и Устоз Нур.</p>
+        <p>Включите JavaScript или откройте в Telegram: <a href="https://t.me/marrauzbot">@marrauzbot</a>.</p>
+      </main>
+    </noscript>`;
+
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function setMeta(html: string, attr: 'name' | 'property', key: string, value: string): string {
@@ -19,12 +27,19 @@ export function renderRoute(html: string, path: string, meta: RouteMeta): string
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(meta.title)}</title>`)
     .replace(/<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${url}" />`);
   out = setMeta(out, 'name', 'description', meta.description);
-  out = setMeta(out, 'property', 'og:title', meta.title);
-  out = setMeta(out, 'property', 'og:description', meta.description);
   out = setMeta(out, 'property', 'og:url', url);
   out = setMeta(out, 'property', 'og:locale', meta.lang === 'ru' ? 'ru_RU' : 'uz_UZ');
-  out = setMeta(out, 'name', 'twitter:title', meta.title);
-  out = setMeta(out, 'name', 'twitter:description', meta.description);
+  // `/` ning ulashish kartasi — index.html'dagi qisqa qo'lda yozilgan matn (Telegram/ijtimoiy tarmoq ko'rinishi)
+  if (path !== '/') {
+    out = setMeta(out, 'property', 'og:title', meta.title);
+    out = setMeta(out, 'property', 'og:description', meta.description);
+    out = setMeta(out, 'name', 'twitter:title', meta.title);
+    out = setMeta(out, 'name', 'twitter:description', meta.description);
+  }
+  if (meta.lang === 'ru') {
+    out = setMeta(out, 'property', 'og:image:alt', 'PrepPoint: подготовка к экзамену по AI-плану');
+    out = out.replace(/<noscript>[\s\S]*?<\/noscript>/, RU_NOSCRIPT);
+  }
   if (meta.home) {
     const alt = [
       `<link rel="alternate" hreflang="uz" href="${ORIGIN}/" />`,
@@ -35,8 +50,10 @@ export function renderRoute(html: string, path: string, meta: RouteMeta): string
   }
   if (path !== '/') {
     out = out.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/, (_m, open: string, body: string, close: string) => {
-      const data = JSON.parse(body) as { '@graph': { '@type': string }[] };
-      data['@graph'] = data['@graph'].filter((n) => n['@type'] !== 'FAQPage');
+      const data = JSON.parse(body) as { '@graph': ({ '@type': string } & Record<string, unknown>)[] };
+      data['@graph'] = data['@graph']
+        .filter((n) => n['@type'] !== 'FAQPage')
+        .map((n) => (n['@type'] === 'WebSite' ? { ...n, inLanguage: meta.lang } : n));
       return `${open}\n      ${JSON.stringify(data)}\n    ${close}`;
     });
   }
