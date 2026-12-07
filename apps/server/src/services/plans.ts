@@ -1,4 +1,4 @@
-import { EXAMS, addDaysStr, buildPlan, isoWeekday, missedStreak, paceStatus, planDonePct, shiftMissed, tashkentToday, type PaceItem, type PaceStatus, type PlanReason, type TodayGoal, type PlanItemDraft, type PlanItemState, type PlanItemView, type PlanPractice, type PlanRes, type TodayRes, type TopicMastery } from '@marra/shared';
+import { EXAMS, addDaysStr, buildPlan, isoWeekday, missedStreak, paceStatus, planDonePct, shiftMissed, tashkentToday, type PaceItem, type PlanReason, type TodayGoal, type PlanItemDraft, type PlanItemState, type PlanItemView, type PlanPractice, type PlanRes, type TodayRes, type TopicMastery } from '@marra/shared';
 import { Prisma, type Goal, type PlanItem } from '@prisma/client';
 import { goalMastery, PRODUCTIVE_SKILLS } from './goalMastery';
 import { coachTemplate } from './coach';
@@ -96,7 +96,9 @@ export async function regeneratePlan(goalId: string, today = tashkentToday()): P
     prisma.planItem.findMany({ where: { goalId, date: { gte: start }, status: 'todo', source: { not: 'plan' } }, select: { date: true, minutes: true } }),
   ]);
   const drafts = buildPlan({ ...ctx.input, today: start, rampFrom: goal.proSince ?? start, reserved: kept });
-  await prisma.$transaction([prisma.planItem.deleteMany({ where: replaceable }), prisma.planItem.createMany({ data: drafts.map((d) => toRow(goalId, d)) })]);
+  // boshlangan (davom etayotgan urinishli) vazifa o'chirilmaydi — topshirilganda shu elementga yoziladi
+  const started = (await prisma.attempt.findMany({ where: { planItemId: { not: null }, status: 'in_progress', goalId }, select: { planItemId: true } })).map((a) => a.planItemId!);
+  await prisma.$transaction([prisma.planItem.deleteMany({ where: { ...replaceable, id: { notIn: started } } }), prisma.planItem.createMany({ data: drafts.map((d) => toRow(goalId, d)) })]);
 }
 
 /**
@@ -139,7 +141,11 @@ export async function ensureProStart(goalId: string, today = tashkentToday()): P
   const pro = await hasExamPro(goal.user, goal.examCode);
   if (pro && !goal.proSince) {
     const claimed = await prisma.goal.updateMany({ where: { id: goalId, proSince: null }, data: { proSince: today } });
-    if (claimed.count) await regeneratePlan(goalId, today);
+    if (claimed.count) {
+      // Pro uzilishidan qolgan o'tgan vazifalar — o'tkazilgan, nusxasiz (yangi reja bugundan)
+      await prisma.planItem.updateMany({ where: { goalId, date: { lt: today }, status: 'todo' }, data: { status: 'missed' } });
+      await regeneratePlan(goalId, today);
+    }
   } else if (!pro && goal.proSince) {
     await prisma.goal.update({ where: { id: goalId }, data: { proSince: null } });
   }
@@ -240,16 +246,15 @@ export async function todayView(userId: string, today = tashkentToday()): Promis
  * Murabbiy va sur'at: bugungi kechki yozuvdan (`GoalDay`); hali bo'lmasa — jonli hisob va shablon matn (AI chaqirilmaydi).
  */
 async function goalPulse(goal: Goal, today: string, predicted: number | null, todayItems: PlanItem[], title: (i: PlanItem) => string): Promise<Pick<TodayGoal, 'coach' | 'pace'>> {
-  const day = await prisma.goalDay.findUnique({ where: { goalId_date: { goalId: goal.id, date: today } } });
-  if (day && day.status !== 'inactive')
-    return { coach: day.coachText ? { text: day.coachText } : null, pace: { donePct: day.planDonePct, status: day.status as PaceStatus, missedStreak: day.missedStreak } };
+  // sur'at — har doim jonli (bugun bajarilgan vazifa darhol hisobga olinadi); murabbiy matni — kechki yozuvdan
+  const day = await prisma.goalDay.findUnique({ where: { goalId_date: { goalId: goal.id, date: today } }, select: { coachText: true } });
   const items = await prisma.planItem.findMany({ where: { goalId: goal.id }, select: { date: true, status: true } });
   const donePct = planDonePct(items as PaceItem[], goal.proSince, today);
   const streak = missedStreak(items as PaceItem[], goal.studyDays, today, goal.proSince);
   const span = (EXAMS.find((e) => e.code === goal.examCode)?.scale.max ?? 1) - (EXAMS.find((e) => e.code === goal.examCode)?.scale.min ?? 0);
   const status = paceStatus({ donePct, streak, predicted, target: goal.target, scaleSpan: span });
   const weak = todayItems.map((i) => ({ i, r: i.reason as PlanReason | null })).filter((x) => x.r?.code === 'weak' && x.r.pct !== undefined).sort((a, b) => a.r!.pct! - b.r!.pct!)[0];
-  const text = coachTemplate({ name: '', streak, ...(weak ? { focus: { topic: title(weak.i), pct: weak.r!.pct! } } : {}) });
+  const text = day?.coachText ?? coachTemplate({ name: '', streak, ...(weak ? { focus: { topic: title(weak.i), pct: weak.r!.pct! } } : {}) });
   return { coach: { text }, pace: { donePct, status, missedStreak: streak } };
 }
 

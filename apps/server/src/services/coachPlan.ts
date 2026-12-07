@@ -15,6 +15,9 @@ import { ensureProStart, rebuildWindow, testDifficulties, testScope } from './pl
 const NIGHT_FROM = '00:30';
 const NIGHT_UNTIL = '05:00';
 const BATCH = 50;
+/** Bitta tick ichida ishlash vaqti (worker har 5 daqiqada chaqiradi). */
+const TICK_BUDGET_MS = 4 * 60_000;
+export const PACE_STATUSES = ['ahead', 'on_track', 'behind'];
 
 const scaleSpan = (exam: string) => {
   const s = EXAMS.find((e) => e.code === exam)?.scale;
@@ -71,7 +74,7 @@ export async function nightlyGoal(goalId: string, today = tashkentToday()): Prom
   const status = paceStatus({ donePct, streak, predicted, target: goal.target, scaleSpan: scaleSpan(goal.examCode) });
 
   // yuklama: 3+ kun o'tkazilsa oshadi, 7 kun ketma-ket rejada bo'lsa kamayadi
-  const recent = await prisma.goalDay.findMany({ where: { goalId }, orderBy: { date: 'desc' }, take: 7, select: { status: true } });
+  const recent = await prisma.goalDay.findMany({ where: { goalId, status: { in: PACE_STATUSES } }, orderBy: { date: 'desc' }, take: 60, select: { status: true } });
   let onTrackDays = status === 'behind' ? 0 : 1;
   for (const r of recent) {
     if (r.status === 'behind') break;
@@ -106,23 +109,33 @@ export async function nightlyGoal(goalId: string, today = tashkentToday()): Prom
 }
 
 /** Worker: Toshkent 00:30–05:00 oralig'ida bugungi yozuvi yo'q faol maqsadlarni 50 tadan qayta ishlaydi. */
-export async function nightlyTick(now = new Date()): Promise<number> {
+export async function nightlyTick(now = new Date(), budgetMs = TICK_BUDGET_MS): Promise<number> {
   const clock = tashkentClock(now);
   if (clock < NIGHT_FROM || clock >= NIGHT_UNTIL) return 0;
   const today = tashkentToday(now);
-  const goals = await prisma.goal.findMany({
-    where: { active: true, examDate: { gt: today }, days: { none: { date: today } }, user: { isBanned: false } },
-    select: { id: true },
-    take: BATCH,
-  });
+  const started = Date.now();
+  // faqat Pro maqsadlar: proSince bor (Pro tugagan bo'lsa nightlyGoal tozalaydi) yoki Pro bor, hali ochilmagan
+  const where: Prisma.GoalWhereInput = {
+    active: true,
+    examDate: { gt: today },
+    days: { none: { date: today } },
+    user: { isBanned: false },
+    OR: [{ proSince: { not: null } }, { user: { OR: [{ proUntil: { gt: now } }, { premiumUntil: { gt: now } }, { examPasses: { some: { until: { gt: now } } } }] } }],
+  };
   let n = 0;
-  for (const g of goals) {
-    try {
-      if (await nightlyGoal(g.id, today)) n++;
-      // Pro'siz maqsad ham bugun qayta tanlanmasin
-      else await prisma.goalDay.upsert({ where: { goalId_date: { goalId: g.id, date: today } }, create: { goalId: g.id, date: today, planDonePct: 100, status: 'inactive' }, update: {} });
-    } catch (err) {
-      log.warn({ err, goalId: g.id }, 'nightly plan failed');
+  while (Date.now() - started < budgetMs) {
+    const goals = await prisma.goal.findMany({ where, select: { id: true }, orderBy: { id: 'asc' }, take: BATCH });
+    if (!goals.length) break;
+    for (const g of goals) {
+      try {
+        if (await nightlyGoal(g.id, today)) n++;
+        // Pro'siz bo'lib chiqdi — bugun qayta tanlanmasin
+        else await prisma.goalDay.upsert({ where: { goalId_date: { goalId: g.id, date: today } }, create: { goalId: g.id, date: today, planDonePct: 100, status: 'inactive' }, update: {} });
+      } catch (err) {
+        log.warn({ err, goalId: g.id }, 'nightly plan failed');
+        // xato belgisi: shu kecha qayta tanlanmaydi (boshqalarni to'smasin)
+        await prisma.goalDay.upsert({ where: { goalId_date: { goalId: g.id, date: today } }, create: { goalId: g.id, date: today, planDonePct: 100, status: 'error' }, update: {} }).catch(() => undefined);
+      }
     }
   }
   return n;

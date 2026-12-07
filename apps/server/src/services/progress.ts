@@ -4,7 +4,8 @@
  */
 import { addDaysStr, isoWeekday, tashkentToday, type ProgressRes, type TopicMastery } from '@marra/shared';
 import { prisma } from '../db';
-import { notFound } from '../lib/errors';
+import { HttpError, notFound } from '../lib/errors';
+import { hasExamPro } from './subscription';
 import { goalMastery, goalTopics } from './goalMastery';
 
 type MasteryJson = Record<string, TopicMastery>;
@@ -12,9 +13,12 @@ type MasteryJson = Record<string, TopicMastery>;
 export async function progressView(userId: string, goalId: string, today = tashkentToday()): Promise<ProgressRes> {
   const goal = await prisma.goal.findFirst({ where: { id: goalId, userId, active: true } });
   if (!goal) throw notFound('Maqsad topilmadi');
+  // darvoza «kamida bitta Pro» ni tekshiradi; mavzular foizi — aynan shu imtihon Pro'si
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, premiumUntil: true, proUntil: true } });
+  if (!(await hasExamPro(user, goal.examCode))) throw new HttpError(402, 'pro_required', 'Pro kerak', { exam: goal.examCode });
   const [latest, old, recent, topics] = await Promise.all([
-    prisma.goalDay.findFirst({ where: { goalId, status: { not: 'inactive' } }, orderBy: { date: 'desc' } }),
-    prisma.goalDay.findFirst({ where: { goalId, status: { not: 'inactive' }, date: { lte: addDaysStr(today, -14) } }, orderBy: { date: 'desc' }, select: { mastery: true } }),
+    prisma.goalDay.findFirst({ where: { goalId, status: { in: ['ahead', 'on_track', 'behind'] } }, orderBy: { date: 'desc' } }),
+    prisma.goalDay.findFirst({ where: { goalId, status: { in: ['ahead', 'on_track', 'behind'] }, date: { lte: addDaysStr(today, -14) } }, orderBy: { date: 'desc' }, select: { mastery: true } }),
     prisma.goalDay.findMany({ where: { goalId, date: { gt: addDaysStr(today, -7) } }, orderBy: { date: 'desc' }, select: { date: true, changes: true } }),
     goalTopics(goal),
   ]);

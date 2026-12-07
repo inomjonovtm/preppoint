@@ -29,6 +29,7 @@ import { addDays, escapeHtml } from '../lib/util';
 import { anyProOf, grantBonusDays, proUntilOf } from './subscription';
 import { notify, renderText } from './notifications';
 import { botSender, goalStreak, planMessageAllowed, type ControlSender } from './control';
+import { readSettings } from './users';
 import { botUsername } from './settings';
 import { keys, redis } from '../redis';
 import { log } from '../lib/log';
@@ -407,6 +408,8 @@ export async function centerBehind(centerId: string, today = tashkentToday()): P
 export async function nudgeMember(centerId: string, memberId: string, send: ControlSender = botSender, today = tashkentToday()): Promise<void> {
   const m = await centerMemberOf(centerId, memberId);
   if (m.status !== 'approved') throw new HttpError(409, 'not_approved', "O'quvchi tasdiqlanmagan");
+  const u = await prisma.user.findUniqueOrThrow({ where: { id: m.userId }, select: { settings: true } });
+  if (!readSettings(u.settings).notifications.reminders) throw new HttpError(409, 'notifications_off', "O'quvchi eslatmalarni o'chirib qo'ygan");
   const fresh = (await redis().set(keys.remind('center-nudge', `${memberId}:${today}`), '1', 'EX', NUDGE_TTL, 'NX')) === 'OK';
   if (!fresh || !(await planMessageAllowed(m.userId, 'center', today))) throw new HttpError(429, 'rate_limited', "Bugun eslatma yuborilgan");
   const center = await prisma.learningCenter.findUniqueOrThrow({ where: { id: centerId }, select: { name: true } });
@@ -451,9 +454,10 @@ export async function centerDigestTick(now = new Date(), send: DigestSender = bo
   for (const c of centers) {
     const admins = await prisma.adminUser.findMany({ where: { centerId: c.id, role: 'center', isActive: true, telegramId: { not: null } }, select: { telegramId: true } });
     if (!admins.length) continue;
+    // markaz kuniga bir marta tekshiriladi (og'ir hisob har 5 daqiqada qaytarilmasin)
+    if ((await redis().set(keys.remind('center-digest', `${c.id}:${today}`), '1', 'EX', NUDGE_TTL, 'NX')) !== 'OK') continue;
     const rows = (await centerBehind(c.id, today)).rows.filter((r) => r.missedStreak >= 3);
     if (!rows.length) continue;
-    if ((await redis().set(keys.remind('center-digest', `${c.id}:${today}`), '1', 'EX', NUDGE_TTL, 'NX')) !== 'OK') continue;
     const list = rows.slice(0, 15).map((r) => `• ${escapeHtml(r.name)}${r.group ? ` (${escapeHtml(r.group)})` : ''} — ${r.missedStreak} kun`).join('\n');
     const more = rows.length > 15 ? `\n… va yana ${rows.length - 15} ta` : '';
     const text = `📋 <b>${escapeHtml(c.name)}</b>: 3 va undan ko'p kun dars qilmaganlar — ${rows.length}\n\n${list}${more}\n\nBatafsil: admin panel → «Orqada qolganlar».`;

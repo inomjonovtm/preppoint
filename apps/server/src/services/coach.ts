@@ -4,6 +4,7 @@
  * kirishda bo'lishi shart (raqam o'ylab topilsa — shablon).
  */
 import { z } from 'zod';
+import { tashkentDayStartOf, tashkentMonth } from '@marra/shared';
 import { prisma } from '../db';
 import { log } from '../lib/log';
 import { anthropicClient, askJson, claudeCost, type AiClient } from './ai/anthropic';
@@ -54,6 +55,10 @@ async function aiAllowed(): Promise<string | null> {
   const key = settings.str('ai.anthropicKey');
   if (!key) return null;
   if ((await monthSpend()) >= settings.num('ai.monthlyBudgetUsd')) return null;
+  // murabbiyning o'z oylik budjeti (baholash budjetini yemasin)
+  const from = tashkentDayStartOf(`${tashkentMonth()}-01`);
+  const coachSpend = (await prisma.aiUsage.aggregate({ where: { reviewId: 'coach', createdAt: { gte: from } }, _sum: { costUsd: true } }))._sum.costUsd ?? 0;
+  if (coachSpend >= settings.num('coach.monthlyBudgetUsd')) return null;
   return key;
 }
 
@@ -63,7 +68,7 @@ export async function coachText(f: CoachFacts, client?: AiClient, userId?: strin
   if (!key) return { text: template, source: 'template' };
   const factsText = JSON.stringify(f);
   try {
-    const model = settings.str('ai.model') || 'claude-opus-5-5';
+    const model = settings.str('coach.model') || 'claude-haiku-5-5';
     const out = await askJson(client ?? anthropicClient(key), model, { system: SYSTEM, schema: SCHEMA, parser: outZ, prompt: `<facts>\n${factsText}\n</facts>\n\nDraft for reference (you may rephrase): ${template}`, maxTokens: 400, timeoutMs: 20_000 });
     if (userId) await prisma.aiUsage.create({ data: { userId, reviewId: 'coach', model: out.model, inputTokens: out.usage.input, outputTokens: out.usage.output, costUsd: claudeCost(out.model, out.usage) } });
     const text = out.result.text.trim();

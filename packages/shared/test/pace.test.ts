@@ -62,7 +62,9 @@ describe('yuklama oshishi', () => {
   });
   it("7 kun rejada — 0.1 ga kamayadi, 1 dan pastga tushmaydi", () => {
     expect(nextLoadBoost({ current: 1.3, streak: 0, missedMinutes: 0, remainingMinutes: 1000, onTrackDays: 7 })).toBeCloseTo(1.2, 5);
-    expect(nextLoadBoost({ current: 1.05, streak: 0, missedMinutes: 0, remainingMinutes: 1000, onTrackDays: 9 })).toBe(1);
+    expect(nextLoadBoost({ current: 1.05, streak: 0, missedMinutes: 0, remainingMinutes: 1000, onTrackDays: 14 })).toBe(1);
+    // 8, 9 … 13-kunlar — o'zgarmaydi (har kecha kamaymaydi)
+    expect(nextLoadBoost({ current: 1.2, streak: 0, missedMinutes: 0, remainingMinutes: 1000, onTrackDays: 9 })).toBe(1.2);
   });
   it("qolgan daqiqa 0 — cap", () => expect(nextLoadBoost({ current: 1, streak: 4, missedMinutes: 60, remainingMinutes: 0, onTrackDays: 0 })).toBe(BOOST_CAP));
 });

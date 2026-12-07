@@ -7,7 +7,7 @@ import { notify } from './notifications';
 import { applyShiftMissed, todayList } from './plans';
 import { readSettings } from './users';
 import { track } from './events';
-import { goalStreak, planMessageAllowed } from './control';
+import { controlKindFor, goalStreak, planMessageAllowed } from './control';
 
 /**
  * Bot eslatmalari (worker har 5 daqiqada chaqiradi). Vaqtlar — Toshkent:
@@ -42,8 +42,8 @@ export async function dueReminders(now = new Date()): Promise<{ userId: string; 
     if (!inWindow(g.reminderAt) || !readSettings(g.user.settings).notifications.reminders) continue;
     const todo = await prisma.planItem.count({ where: { goalId: g.id, date: today, status: 'todo' } });
     if (!todo) continue;
-    // 2+ kun o'tkazilgan — oddiy eslatma o'rniga nazorat xabari (control.ts)
-    if (g.proSince && (await goalStreak(g, today)) >= 2) continue;
+    // nazorat xabari ketadigan kun (2, 3, 6, 9… kun o'tkazilgan) — oddiy eslatma o'rniga o'sha (control.ts)
+    if (g.proSince && controlKindFor(await goalStreak(g, today))) continue;
     byUser.set(g.userId, [...(byUser.get(g.userId) ?? []), g.id]);
   }
   const out: { userId: string; goalIds: string[] }[] = [];

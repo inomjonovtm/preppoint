@@ -102,6 +102,8 @@ export const SETTINGS: SettingDef[] = [
 
   { key: 'ai.enabled', group: 'ai', label: 'AI baholash yoqilgan', type: 'boolean', default: true },
   { key: 'coach.ai', group: 'ai', label: 'Murabbiy matnini AI yozadi', type: 'boolean', default: true, help: "O'chiq yoki kalit yo'q — shablon matn (reja baribir har kecha tuziladi)" },
+  { key: 'coach.model', group: 'ai', label: 'Murabbiy matni modeli', type: 'text', default: 'claude-haiku-5-5', help: "Arzon model yetarli (2–3 gap). Baholash modelidan alohida" },
+  { key: 'coach.monthlyBudgetUsd', group: 'ai', label: 'Murabbiy matni: oylik budjet ($)', type: 'number', default: 5, min: 0, max: 1000, help: "Tugasa — shablon matn. Writing/Speaking baholash budjetiga tegmaydi" },
   { key: 'ai.anthropicKey', group: 'ai', label: 'Anthropic API kaliti', type: 'secret', default: '', help: 'console.anthropic.com → API keys' },
   { key: 'ai.model', group: 'ai', label: 'Claude modeli', type: 'text', default: 'claude-opus-5-5', help: 'Arzonroq: claude-sonnet-5-5 ($2 / $10 1M token uchun); standart Opus 5.5 — $4 / $20' },
   { key: 'ai.sttKey', group: 'ai', label: "OpenAI API kaliti (ovozni matnga o'girish)", type: 'secret', default: '', help: "Bo'sh bo'lsa Speaking baholanmaydi" },

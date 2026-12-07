@@ -52,10 +52,17 @@ export const botSender: ControlSender = async (m) => {
 
 /** Bugungi ketma-ket o'tkazilgan o'qish kunlari: kechki yozuvdan, bo'lmasa jonli hisob. */
 export async function goalStreak(goal: Goal, today: string): Promise<number> {
+  // bugun biror vazifa bajarilgan — zanjir uzildi (kechki yozuv 00:30 dagi holat)
+  if (await prisma.planItem.count({ where: { goalId: goal.id, date: today, status: 'done' } })) return 0;
   const day = await prisma.goalDay.findUnique({ where: { goalId_date: { goalId: goal.id, date: today } }, select: { missedStreak: true, status: true } });
-  if (day && day.status !== 'inactive') return day.missedStreak;
+  if (day && ['ahead', 'on_track', 'behind'].includes(day.status)) return day.missedStreak;
   const items = await prisma.planItem.findMany({ where: { goalId: goal.id }, select: { date: true, status: true } });
   return missedStreak(items as PaceItem[], goal.studyDays, today, goal.proSince);
+}
+
+/** Shu zanjirda bugun nazorat xabari ketadimi: 2 — qisqa variant, 3 — eskalatsiya, 6, 9… — takror; aks holda null. */
+export function controlKindFor(streak: number): 'nudge' | 'escalate' | 'repeat' | null {
+  return streak === 2 ? 'nudge' : streak === 3 ? 'escalate' : streak >= 4 && (streak - 3) % 3 === 0 ? 'repeat' : null;
 }
 
 const shortButtons = (goalId: string) => [
@@ -84,7 +91,7 @@ export async function controlTick(now = new Date(), send: ControlSender = botSen
     if (!inWindow(goal.reminderAt) || !readSettings(goal.user.settings).notifications.reminders) continue;
     if (!examProOf(goal.user, await activeExamPasses(goal.userId), goal.examCode)) continue;
     const streak = await goalStreak(goal, today);
-    const kind = streak === 2 ? 'nudge' : streak === 3 ? 'escalate' : streak >= 4 && (streak - 3) % 3 === 0 ? 'repeat' : null;
+    const kind = controlKindFor(streak);
     if (!kind) continue;
     if (!(await once(keys.remind('ctl', `${goal.id}:${today}`)))) continue;
     if (!(await planMessageAllowed(goal.userId, 'control', today))) continue;

@@ -58,7 +58,7 @@ export function paceStatus(i: { donePct: number; streak: number; predicted: numb
 }
 
 /**
- * Yuklama: 3+ kun o'tkazilsa — `1 + o'tkazilgan daqiqa / qolgan daqiqa` (kamaymaydi, ≤ 1.5); 7+ kun rejada — 0.1 ga
+ * Yuklama: 3+ kun o'tkazilsa — `1 + o'tkazilgan daqiqa / qolgan daqiqa` (kamaymaydi, ≤ 1.5); har 7 kun rejada — 0.1 ga
  * kamayadi (≥ 1); aks holda o'zgarmaydi.
  */
 export function nextLoadBoost(i: { current: number; streak: number; missedMinutes: number; remainingMinutes: number; onTrackDays: number }): number {
@@ -66,6 +66,7 @@ export function nextLoadBoost(i: { current: number; streak: number; missedMinute
     const want = i.remainingMinutes > 0 ? 1 + i.missedMinutes / i.remainingMinutes : BOOST_CAP;
     return Math.min(BOOST_CAP, Math.max(i.current, Math.round(want * 100) / 100));
   }
-  if (i.onTrackDays >= 7) return Math.max(1, Math.round((i.current - 0.1) * 100) / 100);
+  // har 7 kun ketma-ket rejada — bir marta (7, 14, 21…-kunlarda)
+  if (i.onTrackDays > 0 && i.onTrackDays % 7 === 0) return Math.max(1, Math.round((i.current - 0.1) * 100) / 100);
   return i.current;
 }
