@@ -371,6 +371,9 @@ function setupHandlers(b: Bot) {
       if (item === 'results') return showResults(ctx, user);
       if (item === 'pro') return sendPro(ctx);
       if (item === 'support') return showSupportHome(ctx, user);
+      if (item === 'ustoz') return sendUstoz(ctx, user);
+      // inline web_app tugma — Mini App initData bilan ochiladi (pastki klaviaturadagi web_app tugma uni bermaydi)
+      if (item === 'app') return void (await ctx.reply(t('open_app'), { parse_mode: 'HTML', reply_markup: openAppKeyboard('/') }));
       return sendHelp(ctx);
     }
     if (await awaitsShortAnswer(user)) {

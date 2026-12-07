@@ -1,6 +1,8 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AUTH_EVENT, authMode } from './api';
+import { openTelegramLink, tg } from './telegram';
+import { LogoMark } from './components/logo';
 import { Landing } from './screens/Landing';
 import { ExamPage, type ExamSlug } from './screens/ExamPage';
 
@@ -31,6 +33,25 @@ function Public() {
   return <Landing />;
 }
 
+/** Telegram ichida, lekin initData yo'q (masalan, eski pastki klaviaturadagi web_app tugma): landing emas — qayta ochish. */
+const tgWithoutInit = (): boolean => {
+  const w = tg();
+  return !!w && !w.initData;
+};
+
+function TgReopen() {
+  return (
+    <div className="screen no-tab tg-reopen">
+      <LogoMark size={56} />
+      <h1 className="title">Ilovani qayta oching</h1>
+      <p className="mut">Telegram ilovani hisobingiz ma'lumotisiz ochdi. Pastdagi tugmani bosing yoki botdagi «Ochish» tugmasidan foydalaning.</p>
+      <button type="button" className="btn btn-primary btn-block" onClick={() => openTelegramLink('https://t.me/marrauzbot?startapp')}>
+        PrepPoint'ni ochish
+      </button>
+    </div>
+  );
+}
+
 export function App() {
   // Telegram (initData) → Mini App; brauzer: saqlangan sessiya → ilova, aks holda — ochiq sahifa.
   // Kirish/chiqish (`pp:auth`) va boshqa oynadagi o'zgarish (storage) qayta tanlaydi.
@@ -44,7 +65,7 @@ export function App() {
       window.removeEventListener('storage', f);
     };
   }, []);
-  if (mode === 'anon') return <Public />;
+  if (mode === 'anon') return tgWithoutInit() ? <TgReopen /> : <Public />;
   // kalit: chiqib qayta kirganda sessiya noldan yuklanadi
   return (
     <Suspense fallback={<Loading />}>

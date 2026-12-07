@@ -25,6 +25,7 @@ const uz = {
   phone_later: 'Mayli. Raqamni istalgan vaqtda /start orqali yuborishingiz mumkin.',
   phone_not_yours: "⚠️ Faqat o'zingizning raqamingizni yuboring — pastdagi tugma orqali.",
   next_steps: "🚀 <b>Boshlaymiz</b>\n\n1️⃣ Ilovada yo'nalish va imtihon sanasini belgilang\n2️⃣ Bepul daraja testini topshiring — shu yerda yoki ilovada\n3️⃣ 💎 Pro bilan natija va shaxsiy reja oching",
+  open_app: "📱 Ilovani ochish uchun pastdagi tugmani bosing.",
   menu_text: "🏠 <b>Asosiy menyu</b>\n\nKerakli bo'limni pastdagi tugmalardan tanlang.",
 
   // ── Brauzerda kirish (parolsiz: sayt → bot → «Tasdiqlash»; bot/webLogin.ts) ──

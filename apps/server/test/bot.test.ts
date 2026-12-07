@@ -185,7 +185,9 @@ describe("/start va telefon raqami", () => {
     // klaviaturani yopib qo'ygan yoki boshqa qurilmadan kirgan foydalanuvchi bo'limlarni yo'qotmasin
     expect(kbs.flatMap((r) => r.keyboard!.flat()).some((b) => b.request_contact)).toBe(false);
     // tekin foydalanuvchi menyusi (qattiq paywall): reja, takrorlash, natijalar Pro devoriga olib borardi — yo'q
-    expect(kbs.flatMap((r) => r.keyboard!.flat()).map((b) => b.text)).toEqual(['📚 Bepul daraja testi', '💎 Pro', "📞 Bog'lanish", '❓ Yordam']);
+    expect(kbs.flatMap((r) => r.keyboard!.flat()).map((b) => b.text)).toEqual(['📚 Bepul daraja testi', '📱 Ilovani ochish', '💎 Pro', "📞 Bog'lanish", '❓ Yordam']);
+    // pastki klaviaturada web_app tugma yo'q (u Mini App'ni initData'siz ochadi)
+    expect(kbs.flatMap((r) => r.keyboard!.flat()).some((b) => 'web_app' in b)).toBe(false);
     expect(sentTexts().at(-1)).toContain('Xush kelibsiz');
   });
 
@@ -252,6 +254,8 @@ describe('pastki menyu yozuvlari', () => {
   it("yangi (emoji'li) va eski (emoji'siz) yozuvlar bir bo'limga olib boradi", () => {
     expect(menuItemOf('📚 Test ishlash')).toBe('test');
     expect(menuItemOf('📚 Bepul daraja testi')).toBe('test');
+    expect(menuItemOf('📱 Ilovani ochish')).toBe('app');
+    expect(menuItemOf('🤖 Ustoz Nur')).toBe('ustoz');
     expect(menuItemOf('Test ishlash')).toBe('test');
     expect(menuItemOf('🔁 Takrorlash')).toBe('review');
     expect(menuItemOf('Takrorlash (3)')).toBe('review');

@@ -10,7 +10,8 @@
     var p = location.pathname.replace(/\/+$/, '') || '/';
     var pages = { '/': 1, '/ru': 1, '/sat': 1, '/ielts': 1, '/cefr': 1 };
     var w = window.Telegram && window.Telegram.WebApp;
-    var app = !!(w && w.initData) || /[?&]dev=\d/.test(location.search);
+    // Telegram ichida (initData bo'lmasa ham — platforma ma'lum): landing ko'rinmasin, main.tsx o'zi hal qiladi
+    var app = !!(w && (w.initData || (w.platform && w.platform !== 'unknown'))) || /[?&]dev=\d/.test(location.search);
     if (!app) {
       try {
         app = !!localStorage.getItem('pp.webToken') || !!sessionStorage.getItem('marra.dev');

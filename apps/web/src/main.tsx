@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/dm-sans';
 import './styles.css';
-import { setupTelegram } from './telegram';
+import { setupTelegram, tg } from './telegram';
 import { ErrorBoundary, installErrorReporting } from './errors';
 import { authMode } from './api';
 import { prerenderPathOf } from './prerenderPaths';
@@ -31,7 +31,8 @@ const tree = (
 const root = document.getElementById('root')!;
 const pre = root.dataset.pre;
 const here = prerenderPathOf(location.pathname);
-if (pre && here === pre && authMode() === 'anon') {
+// Telegram ichida (initData'siz ham) hydrate yo'q: App u yerda landing emas, boshqa ekran chizadi
+if (pre && here === pre && authMode() === 'anon' && !tg()) {
   document.documentElement.classList.remove('pp-cr');
   hydrateRoot(root, tree);
 } else {

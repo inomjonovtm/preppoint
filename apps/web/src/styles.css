@@ -610,3 +610,8 @@ button.rowi:focus-visible, a.rowi:focus-visible { outline: 3px solid var(--sat);
   .s-row:active, .s-switch button:active { transform: none !important; }
 }
 .s-sheet-list { background: var(--bg); max-height: 60vh; overflow-y: auto; }
+
+/* Telegram ichida initData'siz ochilgan ilova — qayta ochish (App.tsx TgReopen) */
+.tg-reopen { justify-content: center; align-items: center; text-align: center; gap: 16px; }
+.tg-reopen p { margin: 0; max-width: 360px; line-height: 1.5; }
+.tg-reopen .btn { max-width: 360px; }

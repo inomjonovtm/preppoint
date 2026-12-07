@@ -341,6 +341,7 @@ describe("Bog'lanish: jamoa guruhi", () => {
     h.supportChat = '';
     const mk = (email: string, role: string, telegramId: bigint, isActive = true) =>
       prisma.adminUser.create({ data: { email, name: role, role, passwordHash: 'x', totpSecret: 'x', telegramId, isActive } });
+    await prisma.adminUser.deleteMany({ where: { email: { endsWith: '-dm@test.uz' } } });
     await mk('owner-dm@test.uz', 'owner', 9_100_001n);
     await mk('support-dm@test.uz', 'support', 9_100_002n);
     await mk('center-dm@test.uz', 'center', 9_100_003n);
