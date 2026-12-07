@@ -1,23 +1,42 @@
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/dm-sans';
-import 'katex/dist/katex.min.css';
 import './styles.css';
 import { setupTelegram } from './telegram';
 import { ErrorBoundary, installErrorReporting } from './errors';
+import { authMode } from './api';
+import { prerenderPathOf } from './prerenderPaths';
 import { App } from './App';
 
 installErrorReporting();
 setupTelegram();
 
-createRoot(document.getElementById('root')!).render(
+const tree = (
   <StrictMode>
     <ErrorBoundary>
       <BrowserRouter>
         <App />
       </BrowserRouter>
     </ErrorBoundary>
-  </StrictMode>,
+  </StrictMode>
 );
+
+/**
+ * Ochiq sahifalarning HTML'i build vaqtida tayyorlangan (prerender.tsx; `data-pre` — qaysi yo'l uchun). Kirmagan
+ * foydalanuvchi o'sha manzilda bo'lsa — hydrate (animatsiyalar qaytadan boshlanmaydi). Aks holda (Telegram, kirgan,
+ * boshqa manzil) tayyor HTML olib tashlanadi va ilova noldan chiziladi; pp-boot.js uni oldindan yashirgan.
+ */
+const root = document.getElementById('root')!;
+const pre = root.dataset.pre;
+const here = prerenderPathOf(location.pathname);
+if (pre && here === pre && authMode() === 'anon') {
+  document.documentElement.classList.remove('pp-cr');
+  hydrateRoot(root, tree);
+} else {
+  root.textContent = '';
+  delete root.dataset.pre;
+  document.documentElement.classList.remove('pp-cr');
+  createRoot(root).render(tree);
+}

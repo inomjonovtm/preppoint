@@ -58,6 +58,9 @@
       }
     </script>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Telegram yoki kirgan foydalanuvchi: tayyor landing HTML'i ko'rinmasin (public/pp-boot.js, main.tsx) -->
+    <style>.pp-cr #root > * { display: none; }</style>
+    <script src="/pp-boot.js"></script>
   </head>
   <body>
     <div id="root"></div>

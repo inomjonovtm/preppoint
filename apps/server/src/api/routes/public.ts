@@ -26,6 +26,15 @@ const clientErrorZ = z.object({
 });
 const STACK_KEEP = 4000;
 
+/**
+ * AI qismlarining holati (budjet hisobga olinmaydi — u oy oxirida vaqtincha tugashi mumkin, va'da emas):
+ * Ustoz Nur va Writing — Anthropic kaliti; Speaking — qo'shimcha nutqni matnga o'giruvchi (STT) kaliti.
+ */
+export function aiStatus(): NonNullable<AppConfig['ai']> {
+  const on = settings.bool('ai.enabled') && !!settings.str('ai.anthropicKey');
+  return { tutor: on && settings.num('tutor.chatPerDay') > 0, writing: on, speaking: on && !!settings.str('ai.sttKey') };
+}
+
 /** Kirishsiz yo'llar: ilova sozlamalari va Telegram orqali kirish. */
 export async function publicRoutes(app: FastifyInstance) {
   app.get('/config', async (): Promise<AppConfig> => {
@@ -42,6 +51,7 @@ export async function publicRoutes(app: FastifyInstance) {
       payMethods: enabledProviders(),
       free: { mocksPerMonth: settings.num('free.mocksPerMonth'), planDays: settings.num('free.planDays'), practicePerDay: settings.num('free.practicePerDay') },
       analytics: { yandexMetrica: metricaId() },
+      ai: aiStatus(),
     };
   });
 

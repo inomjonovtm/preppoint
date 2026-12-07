@@ -32,6 +32,7 @@ export { createStarsInvoice, refundStars, setStarSubscriptionCanceled, stopStars
  * PrepPoint boti (faqat shaxsiy chat):
  *  /start — salom, telefon raqami (faqat o'z kontakti, «Keyinroq» mumkin), pastki menyu;
  *    ?start=test_<id> | result_<id> | dq_<post>_<harf> | ref_<kod> | tests | plan | results | review | pro |
+ *    support (bog'lanish bo'limi) | markaz (o'quv markazi murojaati — saytdagi «Hamkor bo'lish») |
  *    login_<token> (brauzerda kirish — bot/webLogin.ts);
  *  /test — botda test yechish (bot/quiz.ts); /takrorlash — xatolar daftari (bot/review.ts); /reja — bugungi reja;
  *  /natijalar — so'nggi natijalar; /taklif — taklif havolasi (bot/referral.ts); /pro — obuna; /yordam;

@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
+import type { AppConfig } from '@marra/shared';
 import { Nur } from '../components/nur';
 import { ROUTE_META } from '../seo';
 import { TgIcon } from './WebLogin';
 import { RU, UZ, type Lang } from './landing/copy';
-import { Check, CountUp, FinalCta, Faq, LandingShell, Pricing, SecHead, useInView, useLoop, useT, type V } from './landing/shell';
+import { Check, CountUp, FinalCta, Faq, LandingShell, Pricing, SecHead, Soon, ToolCard, aiOff, useInView, useLoop, useT, type V } from './landing/shell';
 
 /**
  * PrepPoint bosh sahifasi (brauzerda, kirmagan foydalanuvchi): `/` — o'zbekcha, `/ru` — ruscha. Mahsulot: bepul daraja
@@ -22,12 +23,12 @@ export function Landing({ lang = 'uz' }: { lang?: Lang }) {
           <ExamStrip />
           <Steps />
           <PlanPath reduced={s.reduced} />
-          <Tutor reduced={s.reduced} />
+          <Tutor reduced={s.reduced} cfg={s.cfg} />
           <Mocks reduced={s.reduced} />
-          <Speaking reduced={s.reduced} />
+          <Speaking reduced={s.reduced} cfg={s.cfg} />
           <Memory reduced={s.reduced} />
           <Numbers />
-          <Centers href={s.support} />
+          <Centers href={s.partner} />
           <Pricing cfg={s.cfg} pay={s.pay} onLogin={s.openLogin} />
           <Faq kicker={t.faq.kicker} title={t.faq.title} items={t.faq.items({ ...s.pay, bot: s.bot })} />
           <FinalCta title={t.final.title} p={t.final.p} tgStart={s.tgStart} onLogin={s.openLogin} />
@@ -251,7 +252,7 @@ function PlanPath({ reduced }: { reduced: boolean }) {
 // birinchi ikki xabar doim ko'rinadi (quti bo'sh turmaydi); keyingilari navbat bilan, Nur oldidan «yozmoqda»
 const TYPING: [number, number][] = [[0.26, 0.46]];
 
-function Tutor({ reduced }: { reduced: boolean }) {
+function Tutor({ reduced, cfg }: { reduced: boolean; cfg: AppConfig | null }) {
   const t = useT().tutor;
   const ref = useRef<HTMLDivElement>(null);
   const on = useInView(ref, 0.35);
@@ -295,13 +296,10 @@ function Tutor({ reduced }: { reduced: boolean }) {
         </div>
       </div>
       <div className="lp-demo-copy">
-        <SecHead id="lp-tutor-t" kicker={t.kicker} title={t.title}>{t.p}</SecHead>
+        <SecHead id="lp-tutor-t" kicker={t.kicker} title={t.title} badge={aiOff(cfg, 'tutor') ? <Soon /> : undefined}>{t.p}</SecHead>
         <div className="lp-tools">
-          {t.tools.map(([c, name, s], i) => (
-            <div key={name} className={`lp-tool ${c} lp-rv`} data-rv="up" style={{ '--i': i } as V}>
-              <b>{name}</b>
-              <span>{s}</span>
-            </div>
+          {t.tools.map(([c, name, s, k], i) => (
+            <ToolCard key={name} c={c} name={name} sub={s} i={i} off={aiOff(cfg, k)} />
           ))}
         </div>
       </div>
@@ -388,13 +386,13 @@ const CRIT: [string, number][] = [
   ['Pronunciation', 7],
 ];
 
-function Speaking({ reduced }: { reduced: boolean }) {
+function Speaking({ reduced, cfg }: { reduced: boolean; cfg: AppConfig | null }) {
   const t = useT().speaking;
   return (
     <section id="imkoniyatlar" className="lp-sec lp-wrap" aria-labelledby="lp-ai-t">
       <div className="lp-lime">
         <div className="lp-lime-copy">
-          <SecHead id="lp-ai-t" kicker={t.kicker} title={t.title}>{t.p}</SecHead>
+          <SecHead id="lp-ai-t" kicker={t.kicker} title={t.title} badge={aiOff(cfg, 'speaking') ? <Soon /> : undefined}>{t.p}</SecHead>
           <ul className="lp-ticks dark lp-rv" data-rv="left">
             {t.ticks.map((x) => <li key={x}>{x}</li>)}
           </ul>
@@ -529,6 +527,7 @@ function Centers({ href }: { href: string }) {
         <div className="lp-panel lp-rv" data-rv="right" aria-hidden="true">
           <div className="lp-panel-h">
             <b>{t.panel}</b>
+            <em className="lp-sample">{t.sample}</em>
             <span>{t.panelSub}</span>
           </div>
           <div className="lp-panel-kpi">

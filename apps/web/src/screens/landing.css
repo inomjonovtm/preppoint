@@ -105,11 +105,16 @@
 .lp-sh h2 { font: 800 clamp(30px, 4.4vw, 52px)/1.04 var(--head); letter-spacing: -0.03em; margin: 14px 0 0; }
 .lp-sh p { font-size: 18px; line-height: 1.55; color: var(--tx2); margin: 14px 0 0; max-width: 620px; }
 .lp-sh.light .lp-kicker { background: #fff; color: var(--ink); }
+/* «Tez orada»: AI qismi hali ishlamayotganda (kalit yo'q) */
+.lp-soon { display: inline-block; vertical-align: middle; font: 700 11.5px/1 var(--body); letter-spacing: 0; padding: 5px 9px; border-radius: 99px; background: var(--ink); color: #fff; margin-left: 8px; white-space: nowrap; }
+.lp-tool.ink .lp-soon, .lp-plan-c.pro .lp-soon { background: #fff; color: var(--ink); }
+.lp-sh .lp-soon { padding: 7px 11px; font-size: 12.5px; }
 .lp-sh.light h2 { color: #fff; }
 .lp-sh.light p { color: #d9d6cf; }
 
 /* ochilish turlari (IntersectionObserver → .in), har biri o'zgacha */
-.lp-rv { opacity: 0; transition: opacity 0.8s var(--ease), transform 0.9s var(--ease); transition-delay: calc(var(--i, 0) * 90ms); }
+/* tez aylantirganda ham bo'sh kartalar ko'rinmasin: qisqa o'tish, kichik navbat */
+.lp-rv { opacity: 0; transition: opacity 0.45s var(--ease), transform 0.5s var(--ease); transition-delay: calc(var(--i, 0) * 50ms); }
 .lp-rv[data-rv='up'] { transform: translateY(28px); }
 .lp-rv[data-rv='left'] { transform: translateX(-36px); }
 .lp-rv[data-rv='right'] { transform: translateX(36px); }
@@ -121,14 +126,14 @@
 /* ── qanday ishlaydi ── */
 .lp-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 40px; }
 .lp-step { position: relative; }
-.lp-n { width: 40px; height: 40px; border-radius: 13px; background: var(--ink); color: #fff; display: grid; place-items: center; font: 800 17px var(--head); position: relative; z-index: 1; transform: scale(0.4); opacity: 0; transition: transform 0.5s var(--ease), opacity 0.3s; transition-delay: calc(var(--i) * 0.45s); }
+.lp-n { width: 40px; height: 40px; border-radius: 13px; background: var(--ink); color: #fff; display: grid; place-items: center; font: 800 17px var(--head); position: relative; z-index: 1; transform: scale(0.4); opacity: 0; transition: transform 0.4s var(--ease), opacity 0.25s; transition-delay: calc(var(--i) * 0.12s); }
 .lp-step:nth-child(2) .lp-n { background: var(--sat); }
 .lp-step:nth-child(3) .lp-n { background: var(--milliy); color: var(--ink); }
 /* badge'lar orasidagi chiziq (keyingi kartadagi badge'gacha) */
-.lp-step:not(:last-child)::after { content: ''; position: absolute; z-index: 2; top: 43px; left: 76px; width: calc(100% - 48px); height: 2px; border-radius: 2px; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform 0.5s var(--ease); transition-delay: calc(var(--i) * 0.45s + 0.25s); }
+.lp-step:not(:last-child)::after { content: ''; position: absolute; z-index: 2; top: 43px; left: 76px; width: calc(100% - 48px); height: 2px; border-radius: 2px; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform 0.4s var(--ease); transition-delay: calc(var(--i) * 0.12s + 0.1s); }
 .lp-step h3 { font: 800 23px/1.15 var(--head); letter-spacing: -0.02em; margin: 18px 0 8px; }
 .lp-step p { margin: 0; color: var(--tx2); }
-.lp-step h3, .lp-step p { opacity: 0; transform: translateY(14px); transition: opacity 0.6s var(--ease), transform 0.6s var(--ease); transition-delay: calc(var(--i) * 0.45s + 0.12s); }
+.lp-step h3, .lp-step p { opacity: 0; transform: translateY(14px); transition: opacity 0.4s var(--ease), transform 0.4s var(--ease); transition-delay: calc(var(--i) * 0.12s + 0.06s); }
 .lp-steps .lp-step { background: #fff; border-radius: 26px; padding: 24px; }
 .lp-steps.in .lp-n { transform: none; opacity: 1; }
 .lp-steps.in .lp-step::after { transform: scaleX(1); }
@@ -340,6 +345,7 @@
 .lp-panel-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .lp-panel-h b { font: 800 20px var(--head); letter-spacing: -0.02em; }
 .lp-panel-h span { font-size: 12.5px; color: var(--mut2); font-weight: 600; }
+.lp-sample { font: 700 11.5px/1 var(--body); font-style: normal; padding: 5px 9px; border-radius: 99px; background: var(--bg); color: var(--tx2); margin: 0 auto 0 4px; align-self: center; }
 .lp-panel-kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 4px; }
 .lp-panel-kpi span { background: var(--bg); border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; font-size: 12.5px; font-weight: 600; color: var(--mut2); }
 .lp-panel-kpi b { font: 800 24px/1.1 var(--head); color: var(--ink); }
@@ -403,6 +409,7 @@
 .lp-plan-c.pro li::before { background: var(--ielts); }
 .lp-plan-c li::after { content: ''; position: absolute; left: 5px; top: 18px; width: 7px; height: 3.5px; border-left: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(-45deg); }
 .lp-plan-c .lp-btn { align-self: flex-start; }
+.lp-p-soon { margin: -12px 0 22px; font-size: 13.5px; line-height: 1.5; color: #d9d6cf; }
 .lp-price-note { margin: 16px 4px 0; font-size: 14px; color: var(--mut2); line-height: 1.55; }
 .lp-price-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .lp-seg { display: inline-grid; grid-template-columns: 1fr 1fr; background: rgba(255, 255, 255, 0.12); border-radius: 99px; padding: 4px; }
@@ -446,6 +453,14 @@
 .lp-foot-in.four { grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 0.7fr)); }
 .lp-foot-bot { display: flex; justify-content: space-between; gap: 12px 32px; flex-wrap: wrap; padding-top: 18px; padding-bottom: 32px; border-top: 1px solid var(--line); color: var(--mut2); font-size: 12.5px; line-height: 1.5; }
 .lp-foot-bot small:last-child { max-width: 640px; }
+
+/* ── telefonda pastki tugma (bosh qismdan o'tgach) ── */
+.lp-sticky { display: none; }
+@media (max-width: 760px) {
+  .lp-sticky { display: block; position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); transform: translateY(110%); transition: transform 0.3s var(--ease); }
+  .lp-sticky.on { transform: none; }
+  .lp-sticky .lp-btn { width: 100%; }
+}
 
 /* ── kirish oynasi ── */
 .lp-modal { position: fixed; inset: 0; z-index: 100; background: rgba(17, 17, 17, 0.5); display: grid; place-items: center; padding: 16px; overflow-y: auto; animation: lpFade 0.25s var(--ease) both; }
@@ -539,6 +554,7 @@
   .lp-stages li { font-size: 11.5px; }
   .lp-panel { padding: 16px; }
   .lp-panel-h { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .lp-sample { margin: 4px 0; align-self: flex-start; }
   .lp-panel-r { grid-template-columns: minmax(0, 1fr) auto 40px; }
   .lp-panel-r i { display: none; }
   .lp-foot-in, .lp-foot-in.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -101,6 +101,8 @@ const uz = {
   support_topic_content: '📚 Savol/kontent',
   support_topic_suggestion: '💡 Taklif',
   support_topic_general: '✉️ Boshqa',
+  support_center_intro:
+    "🏫 <b>O'quv markazlari bilan hamkorlik</b>\n\nMarkaz nomi, shahar, taxminan nechta o'quvchi tayyorlanishi va bog'lanish uchun telefon raqamingizni bitta xabarda yozing — PrepPoint jamoasi shu chatda javob beradi.",
   support_ask: "✍️ <b>Xabaringizni yozing</b>\n\nMavzu: {topic}\n\nMuammoni qisqacha yozing yoki izohli rasm (skrinshot) yuboring — xabaringiz PrepPoint jamoasiga yetkaziladi.",
   support_quiz_note: "⚠️ Sizda javob kutayotgan test savoli bor — keyingi xabaringiz unga javob bo'ladi. Avval testni yakunlang yoki savolga javob bering.",
   support_sent:

@@ -10,7 +10,7 @@ import { getConfig } from '../../api';
 import { trackPublicPage } from '../../analytics';
 import { Logo, LogoMark } from '../../components/logo';
 import { TgIcon, WebLoginDialog, hasPendingLogin } from '../WebLogin';
-import { UZ, type LCopy, type PayInfo } from './copy';
+import { UZ, type AiKey, type LCopy, type PayInfo } from './copy';
 import { ORIGIN, ROUTE_META } from '../../seo';
 import '@fontsource-variable/onest';
 import '../landing.css';
@@ -25,11 +25,13 @@ export const useT = () => useContext(LangCtx);
 
 // ── harakat yordamchilari ──
 
+// boshlang'ich qiymat doim false: build vaqtida tayyorlangan HTML bilan birinchi chizish bir xil bo'lsin (hydrate)
 export function useReducedMotion(): boolean {
-  const [r, setR] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [r, setR] = useState(false);
   useEffect(() => {
     const m = window.matchMedia('(prefers-reduced-motion: reduce)');
     const f = () => setR(m.matches);
+    f();
     m.addEventListener('change', f);
     return () => m.removeEventListener('change', f);
   }, []);
@@ -96,16 +98,29 @@ export function useLoop(on: boolean, period: number, reduced: boolean): number {
   return p;
 }
 
-/** Sanab chiqish: ko'rinishga kirganda 0 dan `to` gacha. */
+/**
+ * Sanab chiqish: ko'rinishga kirganda 0 dan `to` gacha. HTML'da (build vaqtida tayyorlangan) va JS'siz — yakuniy son;
+ * sahifa ochilganda element ekrandan pastda bo'lsa, ko'rinmay turib 0 ga tushadi va ko'rinishga kirganda sanaydi.
+ */
 export function CountUp({ to, decimals = 0, dur = 1400, suffix = '' }: { to: number; decimals?: number; dur?: number; suffix?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const seen = useInView(ref, 0.6);
   const reduced = useReducedMotion();
-  const [v, setV] = useState(reduced ? to : 0);
+  const [v, setV] = useState(to);
+  const [armed, setArmed] = useState(false);
   // boshlanish vaqti saqlanadi: effekt qayta ishga tushsa (StrictMode, ko'rinishdan chiqib-kirish) davom etadi
   const t0 = useRef<number | null>(null);
   useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (el.getBoundingClientRect().top > window.innerHeight) {
+      setV(0);
+      setArmed(true);
+    }
+  }, []);
+  useEffect(() => {
     if (reduced) return void setV(to);
+    if (!armed) return;
     if (!seen && t0.current === null) return;
     if (t0.current === null) t0.current = performance.now();
     const start = t0.current;
@@ -120,7 +135,7 @@ export function CountUp({ to, decimals = 0, dur = 1400, suffix = '' }: { to: num
     };
     raf = requestAnimationFrame(f);
     return () => cancelAnimationFrame(raf);
-  }, [seen, to, dur, reduced]);
+  }, [seen, armed, to, dur, reduced]);
   return (
     // yakuniy son eni oldindan band qilinadi — sanash paytida raqamlar va qo'shni matn qimirlamaydi
     <span ref={ref} className="lp-num">
@@ -142,10 +157,28 @@ export const Check = () => (
   </svg>
 );
 
-export function SecHead({ id, kicker, title, children, light }: { id: string; kicker: string; title: ReactNode; children?: ReactNode; light?: boolean }) {
+/** AI qismi hali ishlamaydimi: config yuklangan va shu qism o'chiq. Config kelguncha — yo'q (sahifa sakramaydi). */
+export const aiOff = (cfg: AppConfig | null, k?: AiKey): boolean => !!k && !!cfg?.ai && !cfg.ai[k];
+
+export function Soon() {
+  return <span className="lp-soon">{useT().soon}</span>;
+}
+
+/** Vositalar kartasi (AI ustoz, imtihon sahifalari): AI qismi o'chiq bo'lsa — «Tez orada». */
+export function ToolCard({ c, name, sub, i, off }: { c: string; name: string; sub: string; i: number; off: boolean }) {
+  return (
+    <div className={`lp-tool ${c} lp-rv`} data-rv="up" style={{ '--i': i } as V}>
+      <b>{name}{off && <Soon />}</b>
+      <span>{sub}</span>
+    </div>
+  );
+}
+
+export function SecHead({ id, kicker, title, children, light, badge }: { id: string; kicker: string; title: ReactNode; children?: ReactNode; light?: boolean; badge?: ReactNode }) {
   return (
     <div className={`lp-sh lp-rv${light ? ' light' : ''}`} data-rv="up">
       <span className="lp-kicker">{kicker}</span>
+      {badge}
       <h2 id={id}>{title}</h2>
       {children && <p>{children}</p>}
     </div>
@@ -182,6 +215,8 @@ export interface Shell {
   bot: string;
   tgStart: string;
   support: string;
+  /** «Hamkor bo'lish»: bot markaz murojaatini ochadi. */
+  partner: string;
   pay: PayInfo;
   openLogin: () => void;
   reduced: boolean;
@@ -204,12 +239,18 @@ export function LandingShell({ t, path, description, home, nav, title, children 
   const loc = useLocation();
   const navTo = useNavigate();
   const st = (loc.state ?? {}) as { next?: string; login?: boolean };
-  const [login, setLogin] = useState(() => !!st.login || hasPendingLogin());
+  const [login, setLogin] = useState(() => !!st.login);
+  // bot orqali kirish kutilayotgan bo'lsa — oyna qayta ochiladi (effektda: tayyor HTML bilan birinchi chizish bir xil)
+  useEffect(() => {
+    if (hasPendingLogin()) setLogin(true);
+  }, []);
   // foydalanuvchi «Kirish»ni o'zi bosdimi (telefonda bot shunda darhol ochiladi)
   const [clicked, setClicked] = useState(false);
   const next = st.next && st.next.startsWith('/') && !st.next.startsWith('//') ? st.next : '/';
   const root = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
+  // telefonda pastki tugma: bosh qismdan o'tgach, yakuniy chaqiriq va footer'dan oldin
+  const [stick, setStick] = useState(false);
   const reduced = useReducedMotion();
 
   useEffect(() => {
@@ -224,7 +265,11 @@ export function LandingShell({ t, path, description, home, nav, title, children 
   usePageMeta(title, description, path, t.lang);
   useReveal(root, path);
   useEffect(() => {
-    const f = () => setScrolled(window.scrollY > 8);
+    const f = () => {
+      const y = window.scrollY;
+      setScrolled(y > 8);
+      setStick(y > 640 && y + window.innerHeight < document.documentElement.scrollHeight - 1100);
+    };
     f();
     window.addEventListener('scroll', f, { passive: true });
     return () => window.removeEventListener('scroll', f);
@@ -239,7 +284,9 @@ export function LandingShell({ t, path, description, home, nav, title, children 
 
   const bot = cfg?.botUsername || 'marrauzbot';
   const tgStart = cfg?.miniAppShortName ? `https://t.me/${bot}/${cfg.miniAppShortName}` : `https://t.me/${bot}`;
-  const support = cfg?.supportUsername ? `https://t.me/${cfg.supportUsername.replace(/^@/, '')}` : `https://t.me/${bot}`;
+  // qo'llab-quvvatlash username'i bo'lmasa — botning «PrepPoint jamoasiga yozish» bo'limi
+  const support = cfg?.supportUsername ? `https://t.me/${cfg.supportUsername.replace(/^@/, '')}` : `https://t.me/${bot}?start=support`;
+  const partner = `https://t.me/${bot}?start=markaz`;
   const pay: PayInfo = { methods: (cfg?.payMethods ?? []).filter((p) => p !== 'stars').map((p) => PROVIDER[p]), stars: !!cfg?.payMethods?.includes('stars') };
   const openLogin = useCallback(() => {
     setClicked(true);
@@ -285,7 +332,7 @@ export function LandingShell({ t, path, description, home, nav, title, children 
           </div>
         </header>
 
-        <main id="asosiy">{children({ cfg, bot, tgStart, support, pay, openLogin, reduced, go })}</main>
+        <main id="asosiy">{children({ cfg, bot, tgStart, support, partner, pay, openLogin, reduced, go })}</main>
 
         <footer className="lp-foot">
           <div className={`lp-wrap lp-foot-in${f.exams ? ' four' : ''}`}>
@@ -325,6 +372,10 @@ export function LandingShell({ t, path, description, home, nav, title, children 
           </div>
         </footer>
 
+        <div className={`lp-sticky${stick && !login ? ' on' : ''}`} aria-hidden={!stick || undefined}>
+          <a className="lp-btn ink" href={tgStart} target="_blank" rel="noopener noreferrer" tabIndex={stick ? undefined : -1}><TgIcon />{t.sticky}</a>
+        </div>
+
         {login && <WebLoginDialog next={next} onClose={closeLogin} openBot={clicked} t={t.dialog} />}
       </div>
     </LangCtx.Provider>
@@ -334,8 +385,10 @@ export function LandingShell({ t, path, description, home, nav, title, children 
 // ── umumiy bo'limlar ──
 
 export function Pricing({ cfg, pay, onLogin }: { cfg: AppConfig | null; pay: PayInfo; onLogin: () => void }) {
-  const t = useT().pricing;
+  const all = useT();
+  const t = all.pricing;
   const [yearly, setYearly] = useState(false);
+  const soon = (['tutor', 'writing', 'speaking'] as const).filter((k) => aiOff(cfg, k)).map((k) => all.aiNames[k]);
   const m = cfg?.plansUzs?.pro.monthly ?? 0;
   const y = cfg?.plansUzs?.pro.yearly ?? 0;
   const saving = m && y ? Math.max(0, Math.round((1 - y / ((m * 365) / 30)) * 100)) : 0;
@@ -364,6 +417,7 @@ export function Pricing({ cfg, pay, onLogin }: { cfg: AppConfig | null; pay: Pay
           </div>
           <small className="lp-p-sub">{yearly ? t.year(saving) : t.month}</small>
           <ul>{t.proList.map((x) => <li key={x}>{x}</li>)}</ul>
+          {soon.length > 0 && <p className="lp-p-soon">{t.soonLine(soon)}</p>}
           <button type="button" className="lp-btn lime" onClick={onLogin}>{t.proCta}</button>
         </article>
       </div>

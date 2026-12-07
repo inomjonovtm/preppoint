@@ -9,8 +9,16 @@ export interface PayInfo {
   stars: boolean;
 }
 
+/** AI qismlari (/api/config → ai): kalit yo'q bo'lsa landing «tez orada» deb belgilaydi. */
+export type AiKey = 'tutor' | 'writing' | 'speaking';
+
 export interface LCopy {
   lang: Lang;
+  /** «Tez orada» belgisi va narxlar ostidagi izoh (AI qismi hali ishlamayotganda). */
+  soon: string;
+  aiNames: Record<AiKey, string>;
+  /** Telefonda pastda yopishib turadigan tugma. */
+  sticky: string;
   title: string;
   skip: string;
   homeAria: string;
@@ -60,7 +68,7 @@ export interface LCopy {
     kicker: string;
     title: string;
     p: string;
-    tools: [string, string, string][];
+    tools: [string, string, string, AiKey?][];
   };
   mocks: { kicker: string; title: string; p: string; sat: string; ielts: string; cefr: string; min: string; question: string };
   speaking: { kicker: string; title: string; p: string; ticks: string[]; sample: string };
@@ -90,6 +98,7 @@ export interface LCopy {
     missed: (n: number) => string;
     slow: string;
     nudge: string;
+    sample: string;
   };
   pricing: {
     kicker: string;
@@ -107,6 +116,7 @@ export interface LCopy {
     month: string;
     year: (saving: number) => string;
     proList: string[];
+    soonLine: (names: string[]) => string;
     proCta: string;
     note: (p: PayInfo) => string;
     offer: string;
@@ -152,6 +162,9 @@ const list = (m: string[]) => m.join(', ');
 
 export const UZ: LCopy = {
   lang: 'uz',
+  soon: 'Tez orada',
+  aiNames: { tutor: 'Ustoz Nur chati', writing: 'Writing bahosi', speaking: 'AI Speaking' },
+  sticky: 'Bepul testni boshlash',
   title: "PrepPoint — SAT, IELTS va CEFR'ga AI reja bilan tayyorlan",
   skip: "Asosiy qismga o'tish",
   homeAria: 'PrepPoint — bosh sahifa',
@@ -226,10 +239,10 @@ export const UZ: LCopy = {
     title: 'Ustoz Nur rejangizni va xatolaringizni biladi',
     p: 'Istalgan savolni bering — qoidani sodda tushuntiradi, kechagi xatongizni misol qiladi va shu zahoti mashq beradi. Javoblar rejangiz, zaif mavzularingiz va oxirgi xatolaringizga qarab.',
     tools: [
-      ['ink', 'Speaking imtihonchi', "Ovozli Part 1–3, 4 mezon bo'yicha ball"],
-      ['lime', 'Writing tekshiruvi', 'Band, xatolar va yaxshilangan variant'],
-      ['coral', 'Xatolarim', 'Har bir xatoni AI tushuntiradi'],
-      ['blue', 'Chat', "Qoida, strategiya, so'z ma'nosi"],
+      ['ink', 'Speaking imtihonchi', "Ovozli Part 1–3, 4 mezon bo'yicha ball", 'speaking'],
+      ['lime', 'Writing tekshiruvi', 'Band, xatolar va yaxshilangan variant', 'writing'],
+      ['coral', 'Xatolarim', 'Har bir xatoni AI tushuntiradi', 'tutor'],
+      ['blue', 'Chat', "Qoida, strategiya, so'z ma'nosi", 'tutor'],
     ],
   },
   mocks: {
@@ -283,6 +296,7 @@ export const UZ: LCopy = {
     missed: (n) => `${n} kun dars yo'q`,
     slow: "sur'at past",
     nudge: 'Eslatma',
+    sample: 'Namuna',
   },
   pricing: {
     kicker: 'Narxlar',
@@ -306,6 +320,7 @@ export const UZ: LCopy = {
       'Mock testlar 1:1 va har javobga izoh',
       "Bot eslatmalari va o'quv markaziga hisobot",
     ],
+    soonLine: (n) => `${list(n)} — tez orada ishga tushadi.`,
     proCta: 'Pro bilan boshlash',
     note: (p) => `To'lov: ${p.methods.length ? list(p.methods) : "mahalliy to'lov tizimlari"}${p.stars ? ' va Telegram Stars' : ''}. Obuna yoqilmasa yoki texnik xato bo'lsa, 14 kun ichida botdagi /paysupport'ga yozing — pul siz to'lagan usulda qaytariladi (`,
     offer: 'ommaviy oferta',
@@ -367,6 +382,9 @@ export const UZ: LCopy = {
 
 export const RU: LCopy = {
   lang: 'ru',
+  soon: 'Скоро',
+  aiNames: { tutor: 'чат с Устоз Нуром', writing: 'оценка Writing', speaking: 'AI Speaking' },
+  sticky: 'Начать бесплатный тест',
   title: 'PrepPoint — подготовка к SAT, IELTS и CEFR по AI-плану',
   skip: 'Перейти к содержанию',
   homeAria: 'PrepPoint — главная',
@@ -441,10 +459,10 @@ export const RU: LCopy = {
     title: 'Устоз Нур знает ваш план и ваши ошибки',
     p: 'Задайте любой вопрос — он просто объяснит правило, приведёт в пример вчерашнюю ошибку и сразу даст упражнение. Ответы — с учётом вашего плана, слабых тем и последних ошибок.',
     tools: [
-      ['ink', 'Экзаменатор Speaking', 'Part 1–3 голосом, балл по 4 критериям'],
-      ['lime', 'Проверка Writing', 'Band, ошибки и улучшенный вариант'],
-      ['coral', 'Мои ошибки', 'AI объясняет каждую ошибку'],
-      ['blue', 'Чат', 'Правила, стратегия, значения слов'],
+      ['ink', 'Экзаменатор Speaking', 'Part 1–3 голосом, балл по 4 критериям', 'speaking'],
+      ['lime', 'Проверка Writing', 'Band, ошибки и улучшенный вариант', 'writing'],
+      ['coral', 'Мои ошибки', 'AI объясняет каждую ошибку', 'tutor'],
+      ['blue', 'Чат', 'Правила, стратегия, значения слов', 'tutor'],
     ],
   },
   mocks: {
@@ -498,6 +516,7 @@ export const RU: LCopy = {
     missed: (n) => `${n} дн. без занятий`,
     slow: 'темп низкий',
     nudge: 'Напомнить',
+    sample: 'Пример',
   },
   pricing: {
     kicker: 'Цены',
@@ -521,6 +540,7 @@ export const RU: LCopy = {
       'Пробные тесты 1:1 и разбор каждого ответа',
       'Напоминания бота и отчёт учебному центру',
     ],
+    soonLine: (n) => `${list(n)} — скоро будут доступны.`,
     proCta: 'Начать с Pro',
     note: (p) => `Оплата: ${p.methods.length ? list(p.methods) : 'местные платёжные системы'}${p.stars ? ' и Telegram Stars' : ''}. Если подписка не включилась или произошла техническая ошибка, напишите в /paysupport в боте в течение 14 дней — вернём деньги тем же способом (`,
     offer: 'публичная оферта',

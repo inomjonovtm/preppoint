@@ -1,7 +1,7 @@
 import { TgIcon } from './WebLogin';
-import { UZ } from './landing/copy';
+import { UZ, type AiKey } from './landing/copy';
 import { ROUTE_META } from '../seo';
-import { FinalCta, Faq, LandingShell, Pricing, SecHead, type V } from './landing/shell';
+import { FinalCta, Faq, LandingShell, Pricing, SecHead, ToolCard, aiOff, type V } from './landing/shell';
 
 /**
  * Imtihon sahifalari (`/sat`, `/ielts`, `/cefr`, o'zbekcha): qidiruvdan «SAT tayyorgarlik» kabi so'rov bilan
@@ -22,7 +22,7 @@ interface ExamInfo {
   targets: string[];
   stages: [string, string][];
   topics: [string, string[]][];
-  tools: [string, string, string][];
+  tools: [string, string, string, AiKey?][];
   faq: [string, string][];
   final: string;
 }
@@ -57,7 +57,7 @@ export const EXAM_PAGES: Record<ExamSlug, ExamInfo> = {
       ['ink', 'Mock 1:1', '4 modul, vaqt va adaptiv ikkinchi modul'],
       ['lime', 'Ball bashorati', "Har kecha 400–1600 shkalada yangilanadi"],
       ['coral', 'Xatolar daftari', 'Xato savollar 1, 3, 7, 14, 30 kundan keyin qaytadi'],
-      ['blue', 'Ustoz Nur', 'Har yechimni qadamma-qadam tushuntiradi'],
+      ['blue', 'Ustoz Nur', 'Har yechimni qadamma-qadam tushuntiradi', 'tutor'],
     ],
     faq: [
       ['Digital SAT formati qanday?', "Ikki bo'lim: Reading & Writing (2 modul, 64 daqiqa, 54 savol) va Math (2 modul, 70 daqiqa, 44 savol). Ikkinchi modul qiyinligi birinchisidagi natijaga bog'liq. Natija 400–1600 ball."],
@@ -95,10 +95,10 @@ export const EXAM_PAGES: Record<ExamSlug, ExamInfo> = {
       ['Speaking', ["Part 1: o'zingiz haqingizda", 'Part 2: monolog (kartochka)', 'Part 3: muhokama']],
     ],
     tools: [
-      ['ink', 'AI Speaking imtihonchi', "Ovozli Part 1–3, 4 mezon bo'yicha band"],
-      ['lime', 'Writing tekshiruvi', 'Task 1 va Task 2: band, xatolar, yaxshilangan variant'],
+      ['ink', 'AI Speaking imtihonchi', "Ovozli Part 1–3, 4 mezon bo'yicha band", 'speaking'],
+      ['lime', 'Writing tekshiruvi', 'Task 1 va Task 2: band, xatolar, yaxshilangan variant', 'writing'],
       ['coral', 'Band bashorati', "Har kecha ko'nikmalar bo'yicha yangilanadi"],
-      ['blue', 'Ustoz Nur', "Not Given va False farqi kabi savollarga javob"],
+      ['blue', 'Ustoz Nur', "Not Given va False farqi kabi savollarga javob", 'tutor'],
     ],
     faq: [
       ['Speaking\'ni AI qanday baholaydi?', "Imtihonchi savolni ovoz bilan beradi, javobingiz matnga o'giriladi va to'rt mezon — Fluency & Coherence, Lexical Resource, Grammar, Pronunciation — bo'yicha taxminiy band beriladi. AI bahosi rasmiy natija o'rnini bosmaydi."],
@@ -136,10 +136,10 @@ export const EXAM_PAGES: Record<ExamSlug, ExamInfo> = {
       ['Speaking', ['Qisqa javoblar', "Rasmlar bo'yicha", 'FOR / AGAINST jadvali']],
     ],
     tools: [
-      ['ink', 'AI Speaking imtihonchi', "8 savol, rasmiy format va vaqt"],
-      ['lime', 'Writing bahosi', "3 topshiriq, rasmiy mezonlar bo'yicha"],
+      ['ink', 'AI Speaking imtihonchi', "8 savol, rasmiy format va vaqt", 'speaking'],
+      ['lime', 'Writing bahosi', "3 topshiriq, rasmiy mezonlar bo'yicha", 'writing'],
       ['coral', 'Daraja bashorati', 'B1 / B2 / C1 — har kecha yangilanadi'],
-      ['blue', 'Ustoz Nur', "Qoida va xatolarni o'zbekcha tushuntiradi"],
+      ['blue', 'Ustoz Nur', "Qoida va xatolarni o'zbekcha tushuntiradi", 'tutor'],
     ],
     faq: [
       ['CEFR Multilevel nima?', "Chet tilidan milliy sertifikat imtihoni: Listening, Reading, Writing va Speaking. Natija 0–75 ball: B1 — 38 dan, B2 — 51 dan, C1 — 65 dan."],
@@ -232,11 +232,8 @@ export function ExamPage({ exam }: { exam: ExamSlug }) {
               ))}
             </div>
             <div className="lp-tools lp-tools-4">
-              {e.tools.map(([c, name, sub], i) => (
-                <div key={name} className={`lp-tool ${c} lp-rv`} data-rv="up" style={{ '--i': i } as V}>
-                  <b>{name}</b>
-                  <span>{sub}</span>
-                </div>
+              {e.tools.map(([c, name, sub, k], i) => (
+                <ToolCard key={name} c={c} name={name} sub={sub} i={i} off={aiOff(s.cfg, k)} />
               ))}
             </div>
           </section>

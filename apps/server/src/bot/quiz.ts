@@ -68,7 +68,7 @@ import {
 } from './send';
 import { clearReviewState, reviewDue } from './reviewState';
 import { onReviewCallback, reviewAwaitsText, showReviewStart } from './review';
-import { clearSupportMode, onSupportCallback } from './support';
+import { clearSupportMode, onSupportCallback, showSupportHome, startSupportTopic } from './support';
 import { handleDailyAnswer } from './daily';
 import { addAppButton, addHomeButton, clip, sendMainMenu, shortDate, t, userOf } from './ui';
 
@@ -787,7 +787,7 @@ export async function showPlan(ctx: Context, user: User): Promise<void> {
   await ctx.reply(truncateHtml(`${t('plan_head')}\n\n${list}${inBot ? `\n\n<i>${t('plan_bot_hint')}</i>` : ''}`, MAX_TEXT), { ...HTML, reply_markup: kb });
 }
 
-/** /start parametri: test_<id>, result_<id>, dq_<post>_<harf>, tests, plan, results, review. Ishlangan bo'lsa true. */
+/** /start parametri: test_<id>, result_<id>, dq_<post>_<harf>, tests, plan, results, review, support, markaz. Ishlangan bo'lsa true. */
 export async function handleStartPayload(ctx: Context, user: User, payload: string): Promise<boolean> {
   const m = /^(test|result)_([A-Za-z0-9_-]{1,40})$/.exec(payload);
   if (m?.[1] === 'test') {
@@ -815,6 +815,13 @@ export async function handleStartPayload(ctx: Context, user: User, payload: stri
       return true;
     case 'review':
       await showReviewStart(ctx, user);
+      return true;
+    // saytdagi «Qo'llab-quvvatlash» va «Hamkor bo'lish» havolalari
+    case 'support':
+      await showSupportHome(ctx, user);
+      return true;
+    case 'markaz':
+      await startSupportTopic(ctx, user, 'general', { intro: t('support_center_intro') });
       return true;
   }
   return false;

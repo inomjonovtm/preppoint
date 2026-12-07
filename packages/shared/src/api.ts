@@ -206,6 +206,8 @@ export interface AppConfig {
   free: { mocksPerMonth: number; planDays: number; practicePerDay: number };
   /** Ochiq sahifalar analitikasi (admin sozlamasi; null — o'chiq). */
   analytics?: { yandexMetrica: number | null };
+  /** AI qismlari hozir ishlay oladimi (yoqilgan va kalit bor): ochiq sahifalar «tez orada» belgisini shunga qarab qo'yadi. */
+  ai?: { tutor: boolean; writing: boolean; speaking: boolean };
 }
 
 // ───────────────────────────── Premium (Davra'dan) ─────────────────────────────
