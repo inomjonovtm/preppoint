@@ -31,7 +31,7 @@ import { prisma } from '../db';
 import { HttpError, notFound } from '../lib/errors';
 import { START_MESSAGES, canStartTest, resultLocked } from './access';
 import { regeneratePlan } from './plans';
-import { settingJson } from './settings';
+import { settingJson, settings } from './settings';
 import { hasExamPro } from './subscription';
 import { track } from './events';
 import { log } from '../lib/log';
@@ -408,6 +408,31 @@ function skillReviewView(r: ReviewRow): SkillReviewView {
 }
 
 /**
+ * Tekin daraja testi natijasidagi bepul xulosa: aniq ball emas — taxminiy oraliq (IELTS ±0.5 band, SAT ±50 ball,
+ * CEFR — daraja) va eng zaif mavzu (kamida 2 savolli mavzular ichida eng past ulush). Ball bo'lmasa — oraliq null.
+ */
+export function placementTeaser(exam: string, score: ResultView['score'], topics: ResultView['topics']): NonNullable<ResultView['teaser']> {
+  const v = score.total;
+  let range: string | null = null;
+  if (v !== null && Number.isFinite(v)) {
+    if (exam === 'ielts') {
+      const b = Math.round(v * 2) / 2;
+      range = `Band ${Math.max(0, b - 0.5).toFixed(1)}–${Math.min(9, b + 0.5).toFixed(1)}`;
+    } else if (exam === 'sat') {
+      const c = Math.min(1550, Math.max(450, Math.round(v / 50) * 50));
+      range = `${c - 50}–${c + 50}`;
+    } else if (exam === 'cefr' && score.level) {
+      range = `taxminan ${score.levelLabel ?? score.level}`;
+    }
+  }
+  const weak = topics
+    .filter((x) => x.total >= 2)
+    .map((x) => ({ title: x.title, k: x.correct / x.total }))
+    .sort((a, b) => a.k - b.k)[0];
+  return { range, weakTopic: weak && weak.k < 1 ? weak.title : null };
+}
+
+/**
  * Qulf natija (tekin foydalanuvchining daraja testi): ball, mavzular, belgilar, matn va javoblar yo'q — faqat qaysi
  * savollarga javob berilgani. `correctCount` — javob berilganlar soni («N ta savolga javob berdingiz»).
  */
@@ -440,6 +465,7 @@ function lockedResultView(a: Attempt, t: FullTest, stored: StoredResult, target:
     proLocked: true,
     locked: true,
     lockReason: 'placement_result',
+    teaser: settings.bool('paywall.freeSummary') ? placementTeaser(examOf(t), stored.score, stored.topics ?? []) : null,
   };
 }
 
@@ -508,6 +534,7 @@ async function resultView(a: Attempt, t: FullTest, isPro: boolean): Promise<Resu
     proLocked: !isPro,
     locked: false,
     lockReason: null,
+    teaser: null,
   };
 }
 

@@ -60,7 +60,7 @@ async function requireAdmin(req: FastifyRequest, _reply: FastifyReply) {
 async function adminMe(a: AdminUser): Promise<AdminMe> {
   const role = a.role as AdminRole;
   const center = role === 'center' && a.centerId ? await prisma.learningCenter.findUnique({ where: { id: a.centerId }, select: { id: true, name: true } }) : null;
-  return { id: a.id, email: a.email, name: a.name, role, permissions: ROLE_PERMISSIONS[role] ?? [], centerId: center?.id ?? null, centerName: center?.name ?? null };
+  return { id: a.id, email: a.email, name: a.name, role, permissions: ROLE_PERMISSIONS[role] ?? [], centerId: center?.id ?? null, centerName: center?.name ?? null, telegramLinked: a.telegramId !== null };
 }
 
 function accountRow(a: AdminUser): AdminAccountRow {

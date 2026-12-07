@@ -244,8 +244,11 @@ export async function adminCenterRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  /** Markaz admini Telegram'ini bog'lash (kunlik hisobot uchun): bir martalik bot havolasi. */
-  app.post('/me/telegram-link', own, async (req) => centerTelegramLink(req.admin.id));
+  /**
+   * Admin Telegram'ini bog'lash: bir martalik bot havolasi. Har qanday rol — markaz admini kunlik hisobotni,
+   * egasi va qo'llab-quvvatlash yangi murojaatlarni shu Telegram'ga oladi (bot/support.ts).
+   */
+  app.post('/me/telegram-link', async (req) => centerTelegramLink(req.admin.id));
 
   app.get('/center/members/:id/progress', own, async (req): Promise<AdminCenterProgress> => {
     const { id } = idParam.parse(req.params);

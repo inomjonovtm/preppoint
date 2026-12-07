@@ -235,17 +235,30 @@ export async function handleSupportMessage(ctx: Context, user: User, input: Supp
   return true;
 }
 
-/** Jamoa guruhiga sarlavhali nusxa (sozlanmagan bo'lsa — hech narsa). Xato foydalanuvchi oqimini to'xtatmaydi. */
+/**
+ * Guruh sozlanmagan: Telegram'i bog'langan egasi va qo'llab-quvvatlash adminlariga shaxsiy xabar (faqat bildirish —
+ * javob admin paneldagi «Murojaatlar»da yoziladi). Admin Telegram'ini admin → «Hisob» sahifasida bog'laydi.
+ */
+async function notifyAdmins(api: Api, head: string, body: string, hasPhoto: boolean, ticketId: string): Promise<void> {
+  const admins = await prisma.adminUser.findMany({ where: { isActive: true, telegramId: { not: null }, role: { in: ['owner', 'support'] } }, select: { telegramId: true } });
+  const photo = hasPhoto ? `\n\n<i>${t('support_admin_dm_photo')}</i>` : '';
+  const msg = truncateHtml(`${head}${body}${photo}\n\n<i>${t('support_admin_dm_hint', { id: shortTicket(ticketId) })}</i>`, MAX_TEXT);
+  for (const a of admins) {
+    await api.sendMessage(Number(a.telegramId), msg, HTML).catch((err) => log.warn({ err: (err as Error).message, ticket: ticketId }, 'support DM to admin failed'));
+  }
+}
+
+/** Jamoa guruhiga sarlavhali nusxa; guruh sozlanmagan bo'lsa — adminlarga shaxsiy xabar. Xato foydalanuvchi oqimini to'xtatmaydi. */
 async function forwardToTeam(api: Api, user: User, from: From, res: { ticketId: string; isNew: boolean }, text: string, photoId?: string): Promise<void> {
   const chat = supportChatId();
-  if (!chat) return;
   try {
     const ticket = await prisma.supportTicket.findUnique({ where: { id: res.ticketId }, select: { topic: true } });
     const name = escapeHtml([from.first_name, from.last_name].filter(Boolean).join(' ') || user.firstName || '—');
     const who = `${name}${from.username ? ` (@${escapeHtml(from.username)})` : ''} · id <code>${from.id}</code>`;
     const head = t(res.isNew ? 'support_admin_new' : 'support_admin_more', { id: shortTicket(res.ticketId), user: who, tier: (await hasAnyPro(user)) ? '💎 Pro' : '🆓 Tekin', topic: topicLabel(ticket?.topic ?? 'general') });
-    const hint = `<i>${t('support_admin_hint')}</i>`;
     const body = text ? `\n\n${escapeHtml(text)}` : '';
+    if (!chat) return await notifyAdmins(api, head, body, !!photoId, res.ticketId);
+    const hint = `<i>${t('support_admin_hint')}</i>`;
     const sent = photoId
       ? await api.sendPhoto(chat, photoId, { caption: truncateHtml(`${head}${body}\n\n${hint}`, MAX_CAPTION), parse_mode: 'HTML' })
       : await api.sendMessage(chat, truncateHtml(`${head}${body}\n\n${hint}`, MAX_TEXT), HTML);

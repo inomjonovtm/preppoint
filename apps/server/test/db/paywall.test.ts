@@ -78,6 +78,10 @@ describe('daraja testi natijasi — Pro', () => {
     expect(result.questions.map((q: { answered: boolean }) => q.answered)).toEqual([true, true, false]);
     for (const q of result.questions) expect(Object.keys(q).sort()).toEqual(['answered', 'id', 'n', 'sectionId', 'type']);
     expect(JSON.stringify(result)).not.toMatch(/"correct"|"right"|"explanation"|"given"|Izoh|Savol 1/);
+    // bepul xulosa (paywall.freeSummary, standart yoqilgan): aniq ball emas — SAT oralig'i (100 ball kenglikda)
+    expect(result.teaser.range).toMatch(/^\d{3,4}–\d{3,4}$/);
+    const [lo, hi] = String(result.teaser.range).split('–').map(Number);
+    expect(hi - lo).toBe(100);
   });
 
   it("GET /attempts/:id ham qulf; Pro bo'lgach o'sha urinish to'liq ochiladi", async () => {

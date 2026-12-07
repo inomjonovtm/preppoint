@@ -89,10 +89,10 @@ describe('markaz admini Telegram va kunlik hisobot', () => {
     const r = await api(app, 'POST', '/api/admin/me/telegram-link', h, {});
     expect(r.status).toBe(200);
     const token = /cadm_([A-Za-z0-9]+)/.exec(r.body.url)![1];
-    expect(await bindCenterAdmin(token, 777n)).toBe(true);
+    expect(await bindCenterAdmin(token, 777n)).toBe('center');
     expect((await prisma.adminUser.findUniqueOrThrow({ where: { id: a.id } })).telegramId).toBe(777n);
-    expect(await bindCenterAdmin(token, 778n)).toBe(false);
-    expect(await bindCenterAdmin('soxta', 778n)).toBe(false);
+    expect(await bindCenterAdmin(token, 778n)).toBeNull();
+    expect(await bindCenterAdmin('soxta', 778n)).toBeNull();
   });
 
   it("07:00 hisobot: faqat 3+ kun o'tkazganlar, Telegram ulangan adminga, kuniga bir marta; Telegram'siz — yuborilmaydi", async () => {

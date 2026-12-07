@@ -423,20 +423,23 @@ export async function centerTelegramLink(adminId: string): Promise<{ url: string
   return { url: `https://t.me/${botUsername()}?start=cadm_${token}`, expiresAt: new Date(Date.now() + LINK_TTL * 1000).toISOString() };
 }
 
-/** Bot `start=cadm_<token>`: admin hisobiga Telegram ID yoziladi (boshqa admindagi shu ID olib tashlanadi). */
-export async function bindCenterAdmin(token: string, telegramId: bigint): Promise<boolean> {
-  if (!/^[a-f0-9]{32}$/.test(token)) return false;
+/**
+ * Bot `start=cadm_<token>`: admin hisobiga Telegram ID yoziladi (boshqa admindagi shu ID olib tashlanadi).
+ * Bog'langan adminning roli qaytadi (bot xabari shunga qarab), bo'lmasa — null.
+ */
+export async function bindCenterAdmin(token: string, telegramId: bigint): Promise<string | null> {
+  if (!/^[a-f0-9]{32}$/.test(token)) return null;
   const key = `cadm:${token}`;
   const adminId = await redis().get(key);
-  if (!adminId) return false;
+  if (!adminId) return null;
   await redis().del(key);
-  const a = await prisma.adminUser.findUnique({ where: { id: adminId }, select: { isActive: true } });
-  if (!a?.isActive) return false;
+  const a = await prisma.adminUser.findUnique({ where: { id: adminId }, select: { isActive: true, role: true } });
+  if (!a?.isActive) return null;
   await prisma.$transaction([
     prisma.adminUser.updateMany({ where: { telegramId, id: { not: adminId } }, data: { telegramId: null } }),
     prisma.adminUser.update({ where: { id: adminId }, data: { telegramId } }),
   ]);
-  return true;
+  return a.role;
 }
 
 export type DigestSender = (chatId: string, text: string) => Promise<void>;

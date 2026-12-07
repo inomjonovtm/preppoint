@@ -3,6 +3,7 @@ import { prisma } from '../db';
 import { botText, fillText } from '../services/botContent';
 import { safeGrantWelcomePro } from '../services/welcome';
 import { track } from '../services/events';
+import { hasAnyPro } from '../services/subscription';
 import { encodeCb } from '../services/botQuiz';
 import { appLink, siteUrl } from './common';
 import { botTexts, type BotTextKey } from './texts';
@@ -24,31 +25,46 @@ export function openAppKeyboard(path = '/', label: BotTextKey = 'btn_open', star
   return addAppButton(new InlineKeyboard(), t(label), path, startParam);
 }
 
+/** Pastki menyudagi ilova tugmasi (web_app): HTTPS sayt bo'lmasa — oddiy matn tugmasi o'rniga hech narsa. */
+function appKey(kb: Keyboard, key: BotTextKey, path: string): Keyboard {
+  const site = siteUrl();
+  return site ? kb.webApp(t(key), site + path) : kb;
+}
+
 /**
- * Doimiy pastki menyu (tartib barqaror):
+ * Doimiy pastki menyu (tartib barqaror). Pro (biror imtihon):
  *   📚 Test ishlash | 🔁 Takrorlash
- *   📅 Bugungi reja | 📊 Natijalar
+ *   📅 Bugungi reja | 🤖 Ustoz Nur (ilovada chat)
+ *   📊 Natijalar | 💎 Pro | 📞 Bog'lanish
+ * Tekin (qattiq paywall: reja, takrorlash va natijalar Pro devoriga olib borardi):
+ *   📚 Bepul daraja testi | 📱 Ilovani ochish
  *   💎 Pro | 📞 Bog'lanish | ❓ Yordam
+ * «❓ Yordam» Pro menyusida yo'q — /yordam buyrug'i qoladi.
  */
-export function menuKeyboard(): Keyboard {
-  return new Keyboard()
-    .text(t('btn_menu_test'))
-    .text(t('btn_menu_review'))
-    .row()
-    .text(t('btn_menu_plan'))
-    .text(t('btn_menu_results'))
-    .row()
-    .text(t('btn_menu_pro'))
-    .text(t('btn_menu_support'))
-    .text(t('btn_menu_help'))
-    .resized()
-    .persistent();
+export function menuKeyboard(pro = false): Keyboard {
+  if (!pro) {
+    const kb = new Keyboard().text(t('btn_menu_free_test'));
+    return appKey(kb, 'btn_menu_app', '/').row().text(t('btn_menu_pro')).text(t('btn_menu_support')).text(t('btn_menu_help')).resized().persistent();
+  }
+  const kb = new Keyboard().text(t('btn_menu_test')).text(t('btn_menu_review')).row().text(t('btn_menu_plan'));
+  return appKey(kb, 'btn_menu_ustoz', '/ustoz/chat').row().text(t('btn_menu_results')).text(t('btn_menu_pro')).text(t('btn_menu_support')).resized().persistent();
+}
+
+/** Telefon raqamini so'rash: o'z kontaktini yuborish yoki «Keyinroq». */
+export function phoneKeyboard(): Keyboard {
+  return new Keyboard().requestContact(t('btn_send_phone')).row().text(t('btn_later')).resized().oneTime();
+}
+
+/** Foydalanuvchiga mos pastki menyu (Pro yoki tekin). */
+export async function menuFor(user: Parameters<typeof hasAnyPro>[0]): Promise<Keyboard> {
+  return menuKeyboard(await hasAnyPro(user).catch(() => false));
 }
 
 export type MenuItem = 'test' | 'review' | 'plan' | 'results' | 'help' | 'pro' | 'support';
 
 const MENU_KEYS: [MenuItem, BotTextKey][] = [
   ['test', 'btn_menu_test'],
+  ['test', 'btn_menu_free_test'],
   ['review', 'btn_menu_review'],
   ['plan', 'btn_menu_plan'],
   ['results', 'btn_menu_results'],
@@ -98,8 +114,8 @@ export function addHomeButton(kb: InlineKeyboard): InlineKeyboard {
 }
 
 /** Asosiy menyu xabari: pastki klaviatura qayta yuboriladi (yopilgan yoki eski bo'lsa ham tiklanadi). */
-export async function sendMainMenu(ctx: { reply: (text: string, other?: object) => Promise<unknown> }): Promise<void> {
-  await ctx.reply(t('menu_text'), { parse_mode: 'HTML', reply_markup: menuKeyboard() });
+export async function sendMainMenu(ctx: { reply: (text: string, other?: object) => Promise<unknown> }, user: Parameters<typeof hasAnyPro>[0]): Promise<void> {
+  await ctx.reply(t('menu_text'), { parse_mode: 'HTML', reply_markup: await menuFor(user) });
 }
 
 type From = { id: number; first_name?: string; last_name?: string; username?: string };

@@ -1,4 +1,4 @@
-import { Bot, GrammyError, InlineKeyboard, Keyboard, type Context } from 'grammy';
+import { Bot, GrammyError, InlineKeyboard, type Context } from 'grammy';
 import type { User } from '@prisma/client';
 import { config } from '../config';
 import { prisma } from '../db';
@@ -9,7 +9,8 @@ import { BotBlockedError, setNotificationSender } from '../services/notification
 import { loadBotContent } from '../services/botContent';
 import { track } from '../services/events';
 import { enabledProviders, planUzs } from '../services/payments';
-import { extraExamDiscountSetting, planStars } from '../services/subscription';
+import { extraExamDiscountSetting, hasAnyPro, planStars } from '../services/subscription';
+import { aiStatus } from '../services/ai/budget';
 import { encodeCb } from '../services/botQuiz';
 import { warmMath } from '../services/mathImage';
 import { appLink, escapeName, isGone, menuButtonUpdate, normalizePhone, retryOn429, siteUrl } from './common';
@@ -18,7 +19,7 @@ import { awaitsShortAnswer, handleQuizText, handleStartPayload, registerQuizHook
 import { handleReviewText, showReviewStart } from './review';
 import { REF_PAYLOAD, attachFromStart, showReferral } from './referral';
 import { clearSupportMode, handleSupportMessage, setupSupportGroup, showSupportHome, startSupportTopic, supportModeActive } from './support';
-import { addAppButton, addHomeButton, isLabel, menuItemOf, menuKeyboard, openAppKeyboard, t, upsertFromChat, upsertFromChatEx } from './ui';
+import { addAppButton, addHomeButton, isLabel, menuFor, menuItemOf, openAppKeyboard, phoneKeyboard, t, upsertFromChat, upsertFromChatEx, userOf } from './ui';
 import { setupWebLogin, showWebLogin } from './webLogin';
 import { setupControl } from './control';
 import { bindCenterAdmin } from '../services/centers';
@@ -30,7 +31,9 @@ export { createStarsInvoice, refundStars, setStarSubscriptionCanceled, stopStars
 
 /**
  * PrepPoint boti (faqat shaxsiy chat):
- *  /start — salom, telefon raqami (faqat o'z kontakti, «Keyinroq» mumkin), pastki menyu;
+ *  /start — qisqa salom, «Bepul testni boshlash» (ilova) va pastki menyu (Pro / tekin — ui.ts menuKeyboard);
+ *    telefon raqami: bot.requirePhone yoqilgan bo'lsa — darhol (majburiy), aks holda birinchi testdan keyin bir marta;
+ *  /ustoz — Ustoz Nur (ilovadagi AI chat);
  *    ?start=test_<id> | result_<id> | dq_<post>_<harf> | ref_<kod> | tests | plan | results | review | pro |
  *    support (bog'lanish bo'limi) | markaz (o'quv markazi murojaati — saytdagi «Hamkor bo'lish») |
  *    login_<token> (brauzerda kirish — bot/webLogin.ts);
@@ -162,13 +165,22 @@ async function sendWithButton(chatId: string, text: string, button?: { text: str
   }
 }
 
-function phoneKeyboard() {
-  return new Keyboard().requestContact(t('btn_send_phone')).row().text(t('btn_later')).resized().oneTime();
-}
-
 /** Ro'yxatdan o'tgach (3 qadam): yo'nalishni tanlash (ilova) va bepul daraja testi (botda). */
 function nextStepsKeyboard(): InlineKeyboard {
   return addAppButton(new InlineKeyboard(), t('btn_choose_goal'), '/onboarding').row().text(t('btn_menu_test'), encodeCb({ op: 'tm' }));
+}
+
+/** /ustoz: Pro va AI yoqilgan — chatni ochish; tekin — Pro taklifi; kalit yo'q — «dam olmoqda». */
+async function sendUstoz(ctx: { reply: (text: string, other?: object) => Promise<unknown> }, user: User) {
+  await loadSettings();
+  const pro = await hasAnyPro(user);
+  if (!pro) {
+    const kb = addAppButton(new InlineKeyboard(), t('btn_premium'), '/pro').row();
+    return void (await ctx.reply(`${t('ustoz_info')}\n\n${t('ustoz_pro')}`, { parse_mode: 'HTML', reply_markup: addHomeButton(kb) }));
+  }
+  if (!aiStatus().tutor) return void (await ctx.reply(`${t('ustoz_info')}\n\n${t('ustoz_off')}`, { parse_mode: 'HTML', reply_markup: addHomeButton(new InlineKeyboard()) }));
+  const kb = addAppButton(new InlineKeyboard(), t('btn_ustoz_open'), '/ustoz/chat').row();
+  await ctx.reply(t('ustoz_info'), { parse_mode: 'HTML', reply_markup: addHomeButton(kb) });
 }
 
 const supportUsername = () => settings.str('app.supportUsername') || config.SUPPORT_USERNAME;
@@ -253,7 +265,10 @@ function setupHandlers(b: Bot) {
     if (login) return void (await showWebLogin(ctx, user, login[1]));
     // markaz admini Telegram'ini bog'lash (cadm_<token>) — kunlik «orqada qolganlar» hisoboti uchun
     const cadm = /^cadm_([a-f0-9]{32})$/.exec(payload);
-    if (cadm) return void (await ctx.reply(t((await bindCenterAdmin(cadm[1], BigInt(ctx.from.id))) ? 'center_tg_linked' : 'center_tg_expired'), { parse_mode: 'HTML' }));
+    if (cadm) {
+      const role = await bindCenterAdmin(cadm[1], BigInt(ctx.from.id));
+      return void (await ctx.reply(t(!role ? 'center_tg_expired' : role === 'center' ? 'center_tg_linked' : 'admin_tg_linked'), { parse_mode: 'HTML' }));
+    }
     // taklif havolasi: faqat yangi foydalanuvchi bog'lanadi, so'ng oddiy start (telefon so'rash ham)
     const ref = REF_PAYLOAD.exec(payload);
     if (ref) {
@@ -272,10 +287,13 @@ function setupHandlers(b: Bot) {
       }
     }
     const name = escapeName(ctx.from.first_name);
-    if (user.phone) {
+    if (user.phone || !needPhone) {
       // qaytgan foydalanuvchi: pastki menyu qayta ko'rsatiladi (yo'qolgan bo'lsa ham tiklanadi)
-      await ctx.reply(t(user.botStep ? 'start_back' : 'start', { name }), { parse_mode: 'HTML', reply_markup: menuKeyboard() });
-      if (!user.botStep) await prisma.user.update({ where: { id: user.id }, data: { botStep: 'done' } });
+      if (user.botStep && user.botStep !== 'phone') return void (await ctx.reply(t('start_back', { name }), { parse_mode: 'HTML', reply_markup: await menuFor(user) }));
+      // yangi: qisqa salom va bitta tugma — ilova (yo'nalish → bepul daraja testi). Raqam birinchi testdan keyin so'raladi.
+      await ctx.reply(t('start', { name }), { parse_mode: 'HTML', reply_markup: addAppButton(new InlineKeyboard(), t('btn_start_free'), '/') });
+      await ctx.reply(t('menu_text'), { parse_mode: 'HTML', reply_markup: await menuFor(user) });
+      await prisma.user.update({ where: { id: user.id }, data: { botStep: 'done' } });
       return;
     }
     await ctx.reply(t('start', { name }), { parse_mode: 'HTML' });
@@ -291,7 +309,9 @@ function setupHandlers(b: Bot) {
     if (!phone) return void (await ctx.reply(t('phone_not_yours'), { reply_markup: phoneKeyboard() }));
     await prisma.user.update({ where: { id: user.id }, data: { phone, botStep: 'done' } });
     track(user.id, 'phone_shared');
-    await ctx.reply(t('phone_saved'), { reply_markup: menuKeyboard() });
+    await ctx.reply(t('phone_saved'), { reply_markup: await menuFor(user) });
+    // testdan keyin so'ralgan raqam — «boshlaymiz» qadamlari kerak emas
+    if (user.botStep === 'asked') return;
     // raqam so'ralgani uchun kutib turgan havola (test, natija, kunlik savol) — endi ochiladi
     const sp = await popPayload(ctx.from.id);
     if (sp === 'pro') return sendPro(ctx);
@@ -311,6 +331,7 @@ function setupHandlers(b: Bot) {
   userCommand('test', (ctx, user) => showTestMenu(ctx, user));
   userCommand('takrorlash', (ctx, user) => showReviewStart(ctx, user));
   userCommand('reja', (ctx, user) => showPlan(ctx, user));
+  userCommand('ustoz', (ctx, user) => sendUstoz(ctx, user));
   userCommand('natijalar', (ctx, user) => showResults(ctx, user));
   userCommand('taklif', (ctx, user) => showReferral(ctx, user));
   userCommand('pro', (ctx) => sendPro(ctx));
@@ -331,14 +352,14 @@ function setupHandlers(b: Bot) {
    */
   priv.on('message:text', async (ctx) => {
     const text = ctx.message.text;
-    if (text.startsWith('/')) return void (await ctx.reply(t('unknown_text'), { reply_markup: menuKeyboard() }));
     const user = await upsertFromChat(ctx.from);
     if (user.isBanned) return void (await banned(ctx));
+    if (text.startsWith('/')) return void (await ctx.reply(t('unknown_text'), { reply_markup: await menuFor(user) }));
     if (isLabel(text, 'btn_later')) {
       if (settings.bool('bot.requirePhone')) return void (await ctx.reply(t('ask_phone_required'), { parse_mode: 'HTML', reply_markup: phoneKeyboard() }));
       await prisma.user.update({ where: { id: user.id }, data: { botStep: 'later' } });
-      await ctx.reply(t('phone_later'), { reply_markup: menuKeyboard() });
-      await ctx.reply(t('next_steps'), { reply_markup: nextStepsKeyboard() });
+      await ctx.reply(t('phone_later'), { reply_markup: await menuFor(user) });
+      if (user.botStep !== 'asked') await ctx.reply(t('next_steps'), { reply_markup: nextStepsKeyboard() });
       return;
     }
     const item = menuItemOf(text);
@@ -361,7 +382,7 @@ function setupHandlers(b: Bot) {
     if (await handleReviewText(ctx, user, text)) return;
     // telefon majburiy, raqam hali yo'q — menyu emas, raqam so'rash tugmasi
     if (!user.phone && settings.bool('bot.requirePhone')) return void (await ctx.reply(t('ask_phone_required'), { parse_mode: 'HTML', reply_markup: phoneKeyboard() }));
-    await ctx.reply(t('unknown_text'), { reply_markup: menuKeyboard() });
+    await ctx.reply(t('unknown_text'), { reply_markup: await menuFor(user) });
   });
 
   // «Bog'lanish» rejimida rasm (izohi bilan) — murojaatga
@@ -379,7 +400,7 @@ function setupHandlers(b: Bot) {
       const user = await prisma.user.findUnique({ where: { telegramId: BigInt(ctx.from.id) }, select: { telegramId: true } });
       if (user && (await supportModeActive(user.telegramId))) return void (await ctx.reply(t('support_unsupported')));
     }
-    await ctx.reply(t('unknown_text'), { reply_markup: menuKeyboard() });
+    await ctx.reply(t('unknown_text'), ctx.from ? { reply_markup: await menuFor(await userOf(ctx.from)) } : {});
   });
 
   // Tanilmagan yoki eskirgan tugma (masalan, eski versiyadagi callback) — «soat» belgisi osilib qolmasin
@@ -403,7 +424,7 @@ async function popPayload(tg: number): Promise<string | null> {
   }
 }
 
-const COMMANDS = ['start', 'test', 'takrorlash', 'reja', 'natijalar', 'taklif', 'pro', 'boglanish', 'yordam', 'paysupport'] as const;
+const COMMANDS = ['start', 'test', 'ustoz', 'takrorlash', 'reja', 'natijalar', 'taklif', 'pro', 'boglanish', 'yordam', 'paysupport'] as const;
 
 /**
  * Webhook, buyruqlar menyusi, Mini App menyu tugmasi va bot profili (scripts/setup-bot.ts; idempotent).

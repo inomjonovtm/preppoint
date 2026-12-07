@@ -283,7 +283,8 @@ export function LandingShell({ t, path, description, home, nav, title, children 
   }, [loc.hash, path]);
 
   const bot = cfg?.botUsername || 'marrauzbot';
-  const tgStart = cfg?.miniAppShortName ? `https://t.me/${bot}/${cfg.miniAppShortName}` : `https://t.me/${bot}`;
+  // qisqa nom bo'lmasa — botning asosiy Mini App'i (?startapp): ilova bir bosishda ochiladi, chatdagi telefon so'rovisiz
+  const tgStart = cfg?.miniAppShortName ? `https://t.me/${bot}/${cfg.miniAppShortName}` : `https://t.me/${bot}?startapp`;
   // qo'llab-quvvatlash username'i bo'lmasa — botning «PrepPoint jamoasiga yozish» bo'limi
   const support = cfg?.supportUsername ? `https://t.me/${cfg.supportUsername.replace(/^@/, '')}` : `https://t.me/${bot}?start=support`;
   const partner = `https://t.me/${bot}?start=markaz`;

@@ -231,7 +231,7 @@ describe('botda test yechish', () => {
     const done = await prisma.attempt.findUniqueOrThrow({ where: { id: a.id } });
     expect(done.status).toBe('submitted');
     expect(Object.keys(done.answers as object)).toHaveLength(1); // kechikkan javob saqlanmadi
-    expect(texts().at(-1)).toContain('Vaqt tugadi');
+    expect(texts().some((s) => s.includes('Vaqt tugadi'))).toBe(true);
   });
 
   it("javobsiz qoldirilib vaqti o'tgan test: ishchi «abandoned» qiladi, bot qotmaydi — qisqa xabar, keyin /test ishlaydi", async () => {

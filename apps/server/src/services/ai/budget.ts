@@ -1,3 +1,4 @@
+import type { AppConfig } from '@marra/shared';
 import { tashkentDayStartOf, tashkentMonth, tashkentToday } from '@marra/shared';
 import { prisma } from '../../db';
 import { settings } from '../settings';
@@ -27,4 +28,13 @@ export async function monthSpend(now = new Date()): Promise<number> {
 export async function speakingAvailable(now = new Date()): Promise<boolean> {
   if (!settings.bool('ai.enabled') || !settings.str('ai.anthropicKey') || !settings.str('ai.sttKey')) return false;
   return (await monthSpend(now)) < settings.num('ai.monthlyBudgetUsd');
+}
+
+/**
+ * AI qismlarining holati (budjet hisobga olinmaydi — u oy oxirida vaqtincha tugashi mumkin, va'da emas):
+ * Ustoz Nur va Writing — Anthropic kaliti; Speaking — qo'shimcha nutqni matnga o'giruvchi (STT) kaliti.
+ */
+export function aiStatus(): NonNullable<AppConfig['ai']> {
+  const on = settings.bool('ai.enabled') && !!settings.str('ai.anthropicKey');
+  return { tutor: on && settings.num('tutor.chatPerDay') > 0, writing: on, speaking: on && !!settings.str('ai.sttKey') };
 }

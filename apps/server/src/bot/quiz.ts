@@ -3,6 +3,7 @@ import { EXAMS, isExamCode, type AttemptView, type ResultView } from '@marra/sha
 import type { User } from '@prisma/client';
 import { prisma } from '../db';
 import { log } from '../lib/log';
+import { settings } from '../services/settings';
 import { HttpError } from '../lib/errors';
 import { GRACE_MS, getAttempt, onAttemptSubmitted, saveAnswers, startAttempt, submitAttempt, transcriptHidden } from '../services/attempts';
 import { testScope, todayView } from '../services/plans';
@@ -70,7 +71,7 @@ import { clearReviewState, reviewDue } from './reviewState';
 import { onReviewCallback, reviewAwaitsText, showReviewStart } from './review';
 import { clearSupportMode, onSupportCallback, showSupportHome, startSupportTopic } from './support';
 import { handleDailyAnswer } from './daily';
-import { addAppButton, addHomeButton, clip, sendMainMenu, shortDate, t, userOf } from './ui';
+import { addAppButton, addHomeButton, clip, phoneKeyboard, sendMainMenu, shortDate, t, userOf } from './ui';
 
 /**
  * Botda test yechish («Xabar + tugmalar»): har savol — alohida xabar, javoblar inline tugmalarda.
@@ -184,15 +185,32 @@ function scoreText(view: ResultView): string {
 }
 
 /**
- * Qulf natija (tekin foydalanuvchining daraja testi, `view.locked`): ball va tahlil ko'rsatilmaydi — faqat «Test
- * yakunlandi», Pro taklifi. `score` bo'sh bo'lishi mumkin — unga tegilmaydi.
+ * Qulf natija (tekin foydalanuvchining daraja testi, `view.locked`): aniq ball va tahlil ko'rsatilmaydi. Bepul xulosa
+ * (`view.teaser`, sozlama paywall.freeSummary) bo'lsa — taxminiy daraja oralig'i va eng zaif mavzu. Tugmalar: Pro
+ * (natija va reja) va ilovada ko'rish — «Yana test» emas (qattiq paywall'da u ham Pro devoriga olib boradi).
  */
 async function sendLockedResult(api: Api, chat: Chat, view: ResultView, opts: { timedOut?: boolean }): Promise<void> {
-  const kb = addAppButton(new InlineKeyboard(), t('btn_premium'), '/pro', 'pro').row();
-  kb.text(t('btn_more'), encodeCb({ op: 'tm' }));
+  const kb = addAppButton(new InlineKeyboard(), t('btn_unlock_result'), `/pro?exam=${view.examCode}`, 'pro').row();
+  addAppButton(kb, t('btn_open_result_app'), `/result/${view.attemptId}`, `result_${view.attemptId}`).row();
   addHomeButton(kb);
   const head = opts.timedOut ? `<i>${t('quiz_time_up')}</i>\n\n` : '';
-  await api.sendMessage(chat, truncateHtml(`${head}${t('quiz_locked', { title: escapeHtml(view.title) })}`, MAX_TEXT), { ...HTML, reply_markup: kb });
+  const tz = view.teaser;
+  const summary = [
+    tz?.range ? t('quiz_teaser_range', { range: escapeHtml(tz.range) }) : '',
+    tz?.weakTopic ? t('quiz_teaser_weak', { topic: escapeHtml(tz.weakTopic) }) : '',
+  ].filter(Boolean).join('\n');
+  const body = summary ? t('quiz_locked_teaser', { title: escapeHtml(view.title), summary }) : t('quiz_locked', { title: escapeHtml(view.title) });
+  await api.sendMessage(chat, truncateHtml(`${head}${body}`, MAX_TEXT), { ...HTML, reply_markup: kb });
+}
+
+/**
+ * Telefon raqami majburiy bo'lmasa: birinchi yakunlangan testdan keyin bir marta so'raladi (botStep 'asked';
+ * «Keyinroq» — 'later'). Raqam bor yoki allaqachon so'ralgan — hech narsa.
+ */
+async function askPhoneOnce(api: Api, chat: Chat, user: User): Promise<void> {
+  if (user.phone || user.botStep === 'asked' || user.botStep === 'later' || settings.bool('bot.requirePhone')) return;
+  await prisma.user.update({ where: { id: user.id }, data: { botStep: 'asked' } });
+  await api.sendMessage(chat, t('ask_phone'), { ...HTML, reply_markup: phoneKeyboard() });
 }
 
 export async function sendResult(api: Api, chat: Chat, view: ResultView, opts: { timedOut?: boolean; userId?: string } = {}): Promise<void> {
@@ -240,7 +258,10 @@ async function finishAndDeliver(api: Api, chat: Chat, user: User, att: string, o
     submittingFromBot.delete(att);
   }
   await clearState(user.telegramId, att);
-  if (await claimResultDelivery(att)) await sendResult(api, chat, view, { ...opts, userId: user.id });
+  if (await claimResultDelivery(att)) {
+    await sendResult(api, chat, view, { ...opts, userId: user.id });
+    await askPhoneOnce(api, chat, user).catch((err) => log.warn({ err: (err as Error).message }, 'phone ask after test failed'));
+  }
 }
 
 /** Pro kerak bo'lganda — qisqa taklif va tugma. */
@@ -846,7 +867,7 @@ export function setupQuiz(b: Bot): void {
       switch (cb.op) {
         case 'mn':
           await toast();
-          return await sendMainMenu(ctx);
+          return await sendMainMenu(ctx, user);
         case 'sh':
         case 'st':
         case 'sl':

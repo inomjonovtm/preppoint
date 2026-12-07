@@ -98,6 +98,7 @@ export const SETTINGS: SettingDef[] = [
   { key: 'free.mocksPerMonth', group: 'free', label: "Tekin: oyiga nechta to'liq mock", type: 'number', default: 0, min: 0, max: 30, help: "0 — mocklar faqat Pro" },
   { key: 'free.practicePerDay', group: 'free', label: 'Tekin: kuniga nechta mashq testi', type: 'number', default: 0, min: 0, max: 100, help: "Toshkent kuni bo'yicha. 2026-12-07 dan qattiq paywall — 0 (faqat yumshoq rejimda ishlaydi)" },
   { key: 'paywall.hard', group: 'free', label: 'Qattiq paywall: ilova faqat Pro bilan', type: 'boolean', default: true, help: "Pro'siz: onboarding, bepul daraja testi, to'lov, profil va yordam. O'chirilsa — eski yumshoq rejim" },
+  { key: 'paywall.freeSummary', group: 'free', label: 'Bepul daraja testi: qisqa xulosa', type: 'boolean', default: true, help: "Pro'siz natijada taxminiy daraja oralig'i va eng zaif bitta mavzu ko'rinadi (sayt shuni va'da qiladi). O'chirilsa — natija butunlay yopiq" },
   { key: 'free.planDays', group: 'free', label: 'Tekin: rejaning necha kuni ochiq (ishlatilmaydi)', type: 'number', default: 7, min: 1, max: 30, help: "2026-12 dan shaxsiy reja to'liq Pro — bu qiymat hisobga olinmaydi" },
 
   { key: 'ai.enabled', group: 'ai', label: 'AI baholash yoqilgan', type: 'boolean', default: true },

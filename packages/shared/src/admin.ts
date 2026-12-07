@@ -42,6 +42,8 @@ export interface AdminMe {
   /** role = center: markaz id va nomi */
   centerId?: string | null;
   centerName?: string | null;
+  /** Telegram bog'langanmi (murojaat xabarlari, markaz hisoboti shu yerga keladi). */
+  telegramLinked?: boolean;
 }
 
 export const EXPORT_MAX_ROWS = 20_000;

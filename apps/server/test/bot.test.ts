@@ -120,7 +120,20 @@ beforeEach(() => {
 });
 
 describe("/start va telefon raqami", () => {
-  it("raqami yo'q yangi foydalanuvchi: salom va «Raqamni yuborish» (o'z kontakti) tugmasi", async () => {
+  it("yangi foydalanuvchi (telefon majburiy emas): raqam so'ralmaydi — qisqa salom, «Bepul testni boshlash» va tekin menyu", async () => {
+    await bot.handleUpdate(msg('/start'));
+    const u = h.users[0];
+    expect(u.botStarted).toBe(true);
+    expect(u.botStep).toBe('done');
+    const markups = of('sendMessage').map((c) => c.payload.reply_markup as { keyboard?: { text: string; request_contact?: boolean }[][]; inline_keyboard?: { text: string }[][] });
+    expect(markups.flatMap((r) => r?.keyboard?.flat() ?? []).some((b) => b.request_contact)).toBe(false);
+    expect(markups.flatMap((r) => r?.inline_keyboard?.flat() ?? []).map((b) => b.text)).toContain('📱 Bepul testni boshlash');
+    expect(markups.flatMap((r) => r?.keyboard?.flat() ?? []).map((b) => b.text)).toContain('📚 Bepul daraja testi');
+    expect(sentTexts().some((t) => t.includes('PrepPoint'))).toBe(true);
+  });
+
+  it("telefon majburiy bo'lsa: salom va «Raqamni yuborish» (o'z kontakti) tugmasi", async () => {
+    h.flags['bot.requirePhone'] = true;
     await bot.handleUpdate(msg('/start'));
     const u = h.users[0];
     expect(u.botStarted).toBe(true);
@@ -171,7 +184,8 @@ describe("/start va telefon raqami", () => {
     // raqam so'ralmaydi (kontakt tugmasi yo'q), lekin menyu (Test ishlash, Takrorlash…) tiklanadi —
     // klaviaturani yopib qo'ygan yoki boshqa qurilmadan kirgan foydalanuvchi bo'limlarni yo'qotmasin
     expect(kbs.flatMap((r) => r.keyboard!.flat()).some((b) => b.request_contact)).toBe(false);
-    expect(kbs.flatMap((r) => r.keyboard!.flat()).map((b) => b.text)).toEqual(['📚 Test ishlash', '🔁 Takrorlash', '📅 Bugungi reja', '📊 Natijalar', '💎 Pro', "📞 Bog'lanish", '❓ Yordam']);
+    // tekin foydalanuvchi menyusi (qattiq paywall): reja, takrorlash, natijalar Pro devoriga olib borardi — yo'q
+    expect(kbs.flatMap((r) => r.keyboard!.flat()).map((b) => b.text)).toEqual(['📚 Bepul daraja testi', '💎 Pro', "📞 Bog'lanish", '❓ Yordam']);
     expect(sentTexts().at(-1)).toContain('Xush kelibsiz');
   });
 
@@ -237,6 +251,7 @@ describe('mustahkamlik', () => {
 describe('pastki menyu yozuvlari', () => {
   it("yangi (emoji'li) va eski (emoji'siz) yozuvlar bir bo'limga olib boradi", () => {
     expect(menuItemOf('📚 Test ishlash')).toBe('test');
+    expect(menuItemOf('📚 Bepul daraja testi')).toBe('test');
     expect(menuItemOf('Test ishlash')).toBe('test');
     expect(menuItemOf('🔁 Takrorlash')).toBe('review');
     expect(menuItemOf('Takrorlash (3)')).toBe('review');

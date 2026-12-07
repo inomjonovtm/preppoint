@@ -165,6 +165,12 @@
 .rs-answered b { font: 800 40px var(--head); letter-spacing: -1.5px; line-height: 1; }
 .rs-answered b span { font-size: 22px; letter-spacing: -0.5px; }
 .rs-answered > span { font-size: 14px; font-weight: 600; }
+.rs-teaser { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.rs-teaser > div { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.55); min-width: 0; }
+.rs-teaser span { font-size: 12.5px; font-weight: 700; opacity: 0.75; }
+.rs-teaser b { font: 800 20px/1.15 var(--head); letter-spacing: -0.4px; overflow-wrap: anywhere; }
+.rs-teaser > div + div b { font-size: 17px; letter-spacing: -0.2px; }
+.rs-hero.sat .rs-teaser > div, .rs-hero.cefr .rs-teaser > div { background: rgba(255, 255, 255, 0.14); }
 .rs-cells { display: flex; flex-wrap: wrap; gap: 4px; }
 .rs-cells i { width: 10px; height: 10px; border-radius: 3px; background: rgba(17, 17, 17, 0.14); }
 .rs-cells i.on { background: #111; }

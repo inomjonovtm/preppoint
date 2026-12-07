@@ -14,7 +14,7 @@ import type { Lang } from '@marra/shared';
 const uz = {
   // ── Kirish ──
   start:
-    "👋 Assalomu alaykum, {name}!\n\n<b>PrepPoint</b> — SAT, IELTS va CEFR Multilevel'ga tizimli tayyorgarlik.\n\n<b>Qanday boshlaymiz:</b>\n1️⃣ Yo'nalishni tanlang — imtihon va maqsad ball\n2️⃣ Bepul daraja testini topshiring\n3️⃣ 💎 Pro bilan natijangiz va imtihon sanasigacha shaxsiy reja oching\n\nTestlarni shu yerda — botda ham, ilovada ham yechishingiz mumkin.",
+    "👋 Assalomu alaykum, {name}!\n\n<b>PrepPoint</b> — SAT, IELTS va CEFR Multilevel'ga AI reja bilan tayyorgarlik.\n\n🎯 Bepul daraja testi — 25–30 daqiqa. Taxminiy darajangiz va eng zaif mavzuingizni bilib olasiz.\n\nBoshlash uchun pastdagi tugmani bosing.",
   start_back: '👋 Xush kelibsiz, {name}!\n\nBugungi reja, testlar va natijalar — pastdagi menyuda.',
   ask_phone:
     "📱 Eslatmalar va to'lov cheklari aniq yetib borishi uchun telefon raqamingizni yuboring. Raqam faqat hisobingiz va to'lovlaringiz uchun ishlatiladi.\n\nPastdagi <b>«Raqamni yuborish»</b> tugmasini bosing.",
@@ -80,10 +80,17 @@ const uz = {
   btn_share: '🎁 Havolani ulashish',
   btn_daily_more: '📚 Botda test yechish',
   btn_choose_goal: "🎯 Yo'nalishni tanlash",
+  btn_start_free: '📱 Bepul testni boshlash',
+  btn_menu_free_test: '📚 Bepul daraja testi',
+  btn_menu_app: '📱 Ilovani ochish',
+  btn_menu_ustoz: '🤖 Ustoz Nur',
+  btn_ustoz_open: '🤖 Chatni ochish',
+  btn_unlock_result: '💎 Natija va rejani ochish',
+  btn_open_result_app: "📱 Ilovada ko'rish",
 
   // ── Yordam ──
   help:
-    "❓ <b>Yordam</b>\n\n/test — 📚 test yechish\n/takrorlash — 🔁 xato qilingan savollarni takrorlash\n/reja — 📅 bugungi reja\n/natijalar — 📊 so'nggi natijalar\n/taklif — 🎁 do'stni taklif qilish\n/pro — 💎 PrepPoint Pro\n/boglanish — 📞 PrepPoint jamoasiga yozish\n/yordam — shu xabar\n\nTestni botda yoki ilovada yechsangiz ham, natija, reja va xatolar daftari bir joyda saqlanadi.",
+    "❓ <b>Yordam</b>\n\n/test — 📚 test yechish\n/ustoz — 🤖 Ustoz Nur, AI ustoz\n/takrorlash — 🔁 xato qilingan savollarni takrorlash\n/reja — 📅 bugungi reja\n/natijalar — 📊 so'nggi natijalar\n/taklif — 🎁 do'stni taklif qilish\n/pro — 💎 PrepPoint Pro\n/boglanish — 📞 PrepPoint jamoasiga yozish\n/yordam — shu xabar\n\nTestni botda yoki ilovada yechsangiz ham, natija, reja va xatolar daftari bir joyda saqlanadi.",
   support: "📞 Savol yoki taklifingiz bo'lsa, «Bog'lanish» orqali yozing yoki: @{username}",
   support_none: "📞 Savol yoki taklifingiz bo'lsa, «Bog'lanish» orqali PrepPoint jamoasiga yozing.",
   paysupport:
@@ -136,7 +143,15 @@ const uz = {
   support_admin_hint: "↩️ Javob berish uchun shu xabarga «Reply» qiling.",
   support_admin_sent: '✅ Javob yuborildi · #{id}',
   support_admin_failed: "⚠️ Javob yuborilmadi: murojaat topilmadi yoki yopilgan.",
+  support_admin_dm_hint: '↩️ Javobni admin panelda yozing: «Murojaatlar» → #{id}.',
+  support_admin_dm_photo: "📷 Murojaatda rasm bor — admin panelda ko'ring.",
   support_admin_text_only: '⚠️ Faqat matnli javob yuboriladi (rasm uchun izoh yozing).',
+
+  // ── Ustoz Nur ──
+  ustoz_info:
+    "🤖 <b>Ustoz Nur</b> — AI ustoz\n\nRejangiz, zaif mavzularingiz va oxirgi xatolaringizni biladi: qoidani sodda tushuntiradi, xatoingizni misol qiladi va shu zahoti mashq beradi. Chat ilovada ochiladi.",
+  ustoz_pro: '💎 Ustoz Nur — Pro bilan. Avval bepul daraja testini topshiring.',
+  ustoz_off: '⏳ Ustoz Nur hozir dam olmoqda — tez orada qaytadi.',
 
   // ── Reja ──
   plan_head: '📅 <b>Bugungi reja</b>',
@@ -157,6 +172,7 @@ const uz = {
   ctl_later_done: '📅 Bugungi vazifalar ertaga surildi. Ertaga kutaman!',
   ctl_gone: 'Bu reja endi faol emas.',
   center_tg_linked: "✅ Telegram markaz admin hisobingizga bog'landi. Har kuni 07:00 da dars qoldirgan o'quvchilar haqida qisqa hisobot keladi.",
+  admin_tg_linked: "✅ Telegram admin hisobingizga bog'landi. Botga kelgan yangi murojaatlar shu yerga keladi.",
   center_tg_expired: "Havola eskirgan yoki ishlatilgan. Admin paneldan yangi havola oling.",
   btn_ctl_short: '⚡ 20 daqiqa',
   btn_ctl_later: '📅 Ertaga',
@@ -192,6 +208,9 @@ const uz = {
   quiz_time_up: '⏱ Vaqt tugadi — test avtomatik yakunlandi.',
   quiz_result: "📊 <b>Natija</b> · {title}\n\n🎯 Ball: <b>{score}</b>\n✅ To'g'ri javoblar: {correct} / {count}\n⏱ Sarflangan vaqt: {time}",
   quiz_locked: "✅ <b>Test yakunlandi</b> · {title}\n\n🔒 Natijangiz va shaxsiy reja — 💎 Pro'da.\n\nPro bilan ball, mavzular bo'yicha tahlil va imtihon sanasigacha kunlik reja ochiladi.",
+  quiz_locked_teaser: "✅ <b>Test yakunlandi</b> · {title}\n\n{summary}\n\n🔒 Aniq ball, har bir mavzu tahlili va imtihon sanasigacha shaxsiy reja — 💎 Pro'da.",
+  quiz_teaser_range: '🎯 Taxminiy daraja: <b>{range}</b>',
+  quiz_teaser_weak: '💡 Eng zaif mavzu: <b>{topic}</b>',
   quiz_grade: 'Daraja: <b>{grade}</b>',
   quiz_weak_head: "💡 <b>E'tibor berish kerak</b>",
   quiz_weak_item: '• {topic} — {correct} / {total}',
@@ -269,7 +288,7 @@ const uz = {
 
   // ── Pro ──
   premium_info:
-    "💎 <b>PrepPoint Pro</b>\n\n• Daraja testi natijasi va mavzular tahlili\n• Imtihon sanasigacha to'liq shaxsiy reja\n• Cheksiz mock testlar\n• Har bir savolga to'g'ri javob va izoh\n• IELTS va CEFR Writing, Speaking — AI bahosi\n\nPro har bir imtihonga (SAT, IELTS, CEFR) alohida.\nNarx: {monthly} / oy yoki {yearly} / yil.{discount}",
+    "💎 <b>PrepPoint Pro</b>\n\n• Daraja testi: aniq ball va har bir mavzu tahlili\n• AI reja: imtihon sanasigacha, har kecha natijangizga qarab yangilanadi\n• Kunlik topshiriq: lug'at, listening, test, speaking\n• Ustoz Nur chati, AI Speaking va Writing bahosi\n• Mock testlar 1:1 va har javobga izoh\n\nPro har bir imtihonga (SAT, IELTS, CEFR) alohida.\nNarx: {monthly} / oy yoki {yearly} / yil.{discount}",
   premium_unavailable: "To'lov hozircha faqat ilova ichida. Pastdagi tugmani bosing.",
   invoice_ready: "{tier} uchun to'lov havolasi tayyor: {stars} Stars.",
   invoice_title_monthly: '{tier} — 1 oy',
@@ -287,6 +306,7 @@ const uz = {
   cmd_start: 'Boshlash',
   cmd_test: '📚 Test yechish',
   cmd_reja: '📅 Bugungi reja',
+  cmd_ustoz: '🤖 Ustoz Nur — AI ustoz',
   cmd_natijalar: "📊 So'nggi natijalar",
   cmd_takrorlash: '🔁 Xatolarni takrorlash',
   cmd_taklif: "🎁 Do'stni taklif qilish",

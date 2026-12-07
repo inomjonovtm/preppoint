@@ -336,6 +336,28 @@ describe("Bog'lanish: jamoa guruhi", () => {
     expect(toChat(GROUP)).toHaveLength(0);
     expect(lastTo(tg)).toContain('qabul qilindi');
   });
+
+  it("guruh sozlanmagan — Telegram'i bog'langan egasi va qo'llab-quvvatlashga shaxsiy xabar (markaz admini va o'chirilgan emas)", async () => {
+    h.supportChat = '';
+    const mk = (email: string, role: string, telegramId: bigint, isActive = true) =>
+      prisma.adminUser.create({ data: { email, name: role, role, passwordHash: 'x', totpSecret: 'x', telegramId, isActive } });
+    await mk('owner-dm@test.uz', 'owner', 9_100_001n);
+    await mk('support-dm@test.uz', 'support', 9_100_002n);
+    await mk('center-dm@test.uz', 'center', 9_100_003n);
+    await mk('off-dm@test.uz', 'owner', 9_100_004n, false);
+    const { user } = await makeUser();
+    const tg = Number(user.telegramId);
+    await bot.handleUpdate(msg(tg, '/boglanish'));
+    await bot.handleUpdate(cbq(tg, 'st:4'));
+    await bot.handleUpdate(msg(tg, 'Markaz bilan hamkorlik'));
+    const [ticket] = await ticketsOf(user.id);
+    for (const id of [9_100_001, 9_100_002]) {
+      expect(lastTo(id)).toContain('Markaz bilan hamkorlik');
+      expect(lastTo(id)).toContain(`#${shortTicket(ticket.id)}`);
+    }
+    expect(toChat(9_100_003)).toHaveLength(0);
+    expect(toChat(9_100_004)).toHaveLength(0);
+  });
 });
 
 describe("Bog'lanish: admin javobi foydalanuvchida", () => {
@@ -424,7 +446,8 @@ describe('menyu va natija', () => {
     expect(card).toBeDefined();
     expect(card).toContain("Pro'da");
     expect(card).not.toContain('Ball');
-    expect(lastButtons()).toEqual(['tm', 'mn']); // + Pro tugmasi (web_app / url)
+    // «Yana test» yo'q (qattiq paywall'da u ham Pro devori); + «Natija va rejani ochish», «Ilovada ko'rish» (web_app / url)
+    expect(lastButtons()).toEqual(['mn']);
     await bot.handleUpdate(msg(tg, '📊 Natijalar'));
     expect(lastTo(tg)).toContain('🔒 Pro');
     expect(lastTo(tg)).not.toMatch(/<b>\d/);

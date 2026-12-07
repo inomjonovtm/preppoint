@@ -414,6 +414,8 @@ function LockedResult({ r }: { r: ResultView }) {
   const answered = r.questions.length ? r.questions.filter((q) => q.answered).length : r.correctCount;
   const total = r.questionCount || r.questions.length;
   const cells = r.questions.length ? r.questions : Array.from({ length: Math.min(60, total) }, (_, i) => ({ id: String(i), answered: i < answered }));
+  // bepul xulosa (sozlama paywall.freeSummary): taxminiy oraliq va eng zaif mavzu — aniq ball, tahlil va reja Pro'da
+  const teaser = r.teaser && (r.teaser.range || r.teaser.weakTopic) ? r.teaser : null;
   return (
     <div className="screen no-tab rs st">
       <Link to="/" className="back">Bosh sahifa</Link>
@@ -421,7 +423,13 @@ function LockedResult({ r }: { r: ResultView }) {
         <div className="st rs-lock-col">
           <div className={`rs-hero ${r.examCode} rs-locked`}>
             <div className="rs-kicker">{KIND[r.kind]} · {r.title}</div>
-            <h1 className="rs-lt">Natijangiz tayyor — darajangiz va shaxsiy reja Pro'da</h1>
+            <h1 className="rs-lt">{teaser ? "Darajangiz aniqlandi — aniq ball, tahlil va reja Pro'da" : "Natijangiz tayyor — darajangiz va shaxsiy reja Pro'da"}</h1>
+            {teaser && (
+              <div className="rs-teaser">
+                {teaser.range && <div><span>Taxminiy daraja</span><b>{teaser.range}</b></div>}
+                {teaser.weakTopic && <div><span>Eng zaif mavzu</span><b>{teaser.weakTopic}</b></div>}
+              </div>
+            )}
             <div className="rs-answered">
               <b className="tnum">{answered}<span> / {total}</span></b>
               <span>savolga javob berdingiz</span>
@@ -446,7 +454,7 @@ function LockedResult({ r }: { r: ResultView }) {
           <div className="card rs-unlock">
             <div className="h">Pro bilan ochiladi</div>
             <ul>
-              <li><b>Umumiy ball va daraja</b><span>imtihon shkalasida, maqsadingizgacha qancha qolgani</span></li>
+              <li><b>{teaser ? 'Aniq ball' : 'Umumiy ball va daraja'}</b><span>imtihon shkalasida, maqsadingizgacha qancha qolgani</span></li>
               <li><b>Bo'limlar bo'yicha natija</b><span>qaysi ko'nikma yoki mavzu sizni ushlab turibdi</span></li>
               <li><b>Shaxsiy reja</b><span>imtihon kunigacha har kunlik vazifalar va mock testlar</span></li>
               <li><b>Har bir savol tahlili</b><span>to'g'ri javob, izoh va AI ustoz</span></li>

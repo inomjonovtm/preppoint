@@ -700,6 +700,11 @@ export interface ResultView {
   locked: boolean;
   /** Qulf sababi: `placement_result` — daraja testi natijasi Pro. Qulf bo'lmasa null. */
   lockReason: 'placement_result' | null;
+  /**
+   * Qulf natijadagi bepul xulosa (sozlama `paywall.freeSummary`): taxminiy oraliq («Band 5.5–6.5», «1150–1250»,
+   * «taxminan B2») va eng zaif mavzu. Aniq ball, bo'limlar, tahlil va reja — Pro. Qulf bo'lmasa yoki o'chiq — null.
+   */
+  teaser?: { range: string | null; weakTopic: string | null } | null;
 }
 export type AttemptRes = AttemptView | ResultView;
 export interface StatsRes {

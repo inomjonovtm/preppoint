@@ -257,7 +257,7 @@ describe('Savolda xato bor', () => {
 });
 
 describe('Taklif havolasi', () => {
-  it("/start ref_<kod>: yangi foydalanuvchi taklif qiluvchiga bog'lanadi, telefon so'rash davom etadi", async () => {
+  it("/start ref_<kod>: yangi foydalanuvchi taklif qiluvchiga bog'lanadi, so'ng oddiy start (raqam so'ralmaydi)", async () => {
     const { user: inviter } = await makeUser();
     await prisma.user.update({ where: { id: inviter.id }, data: { refCode: 'UMID234' } });
     await bot.handleUpdate(msg(77001, '/start ref_UMID234'));
@@ -265,9 +265,9 @@ describe('Taklif havolasi', () => {
     const u = await prisma.user.findUniqueOrThrow({ where: { telegramId: 77001n } });
     expect(vi.mocked(attachReferrer).mock.calls[0]).toEqual([u.id, 'UMID234']);
     expect(u.referredById).toBe(inviter.id);
-    expect(u.botStep).toBe('phone');
+    expect(u.botStep).toBe('done');
     const kb = of('sendMessage').map((c) => c.payload.reply_markup as { keyboard?: { request_contact?: boolean }[][] }).find((r) => r?.keyboard);
-    expect(kb?.keyboard?.flat().some((b) => b.request_contact)).toBe(true);
+    expect(kb?.keyboard?.flat().some((b) => b.request_contact)).toBe(false);
   });
 
   it("botdan avval foydalangan foydalanuvchi uchun chaqirilmaydi; ilovada yangi ochilgan hisob — bog'lanadi", async () => {
