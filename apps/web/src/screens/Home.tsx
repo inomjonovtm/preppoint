@@ -5,7 +5,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { cefrLevel, cefrLevelLabel, isoWeekday, meHasExamPro, tashkentToday, type AttemptView, type ExamCode, type GoalSummary, type PlanItemView, type PlanRes, type StatsRes, type TestCard, type TodayGoal, type TodayRes, type VocabSummary } from '@marra/shared';
+import { cefrLevel, cefrLevelLabel, isoWeekday, meHasExamPro, tashkentToday, type AttemptView, type ExamCode, type GoalSummary, type PlanItemView, type PlanReason, type PlanRes, type StatsRes, type TestCard, type TodayGoal, type TodayRes, type VocabSummary } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
@@ -13,6 +13,25 @@ import { EXAM_SHORT, ErrorBox, ListRow, Spinner, fmtDayStr, levelName, useApiErr
 import { CheckMark, IcGauge, IcPencil, IcRepeat, IcTimer } from '../components/icons';
 import { useLoad } from '../hooks';
 import { reviewMinutes, useReviewSummary } from '../components/learn';
+import './coach.css';
+
+const PACE_LABEL: Record<'ahead' | 'on_track' | 'behind', string> = { ahead: 'Oldinda', on_track: 'Rejada', behind: 'Orqada' };
+
+/** Vazifa sababi (AI reja) — qisqa yorliq. */
+function reasonLabel(r: PlanReason): string | null {
+  switch (r.code) {
+    case 'weak':
+      return r.pct !== undefined ? `Zaif mavzu: ${r.pct}%` : 'Zaif mavzu';
+    case 'stretch':
+      return 'Kuchli: qiyinlik oshdi';
+    case 'due':
+      return 'Takrorlash vaqti';
+    case 'quota':
+      return 'Haftalik mashq';
+    default:
+      return null;
+  }
+}
 
 const KIND_LABEL: Record<string, string> = { diagnostic: 'Daraja testi', mock: "To'liq mock", practice: 'Mashq', review: 'Takrorlash' };
 const WEEKDAY_FULL = ['', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
@@ -160,9 +179,9 @@ export function Home() {
       card = (
         <div className="s-next dark">
           <small>Daraja testi yechildi</small>
-          <h2>Natijangiz va shaxsiy reja — Pro</h2>
-          <p>Ballingiz, bo'limlar bo'yicha darajangiz va imtihon kunigacha kunma-kun reja ochiladi.</p>
-          <Link className="btn" to={`/pro?exam=${goal.examCode}`} onClick={() => haptic('tap')}>Pro bilan ochish</Link>
+          <h2>Natijangiz va shaxsiy rejangiz tayyor</h2>
+          <p>Ballingiz, mavzular bo'yicha darajangiz va har kecha natijangizga qarab yangilanadigan kunlik reja Pro bilan ochiladi.</p>
+          <Link className="btn" to={`/unlock/${goal.id}`} onClick={() => haptic('tap')}>Natija va rejani ochish</Link>
         </div>
       );
     else if (diag)
@@ -220,7 +239,16 @@ export function Home() {
     for (const i of items) {
       const done = i.status === 'done';
       const t = i.testId ? testById.get(i.testId) : undefined;
-      const sub = done ? 'bajarildi' : i.locked ? `Pro · ${i.minutes} daqiqa` : `${i.minutes} daqiqa${i.kind === 'practice' && t?.questionCount ? ` · ${t.questionCount} savol` : ''}`;
+      const base = done ? 'bajarildi' : i.locked ? `Pro · ${i.minutes} daqiqa` : `${i.minutes} daqiqa${i.kind === 'practice' && t?.questionCount ? ` · ${t.questionCount} savol` : ''}`;
+      const why = !done && i.reason ? reasonLabel(i.reason) : null;
+      const sub = why ? (
+        <>
+          {base}
+          <span className={`co-reason ${i.reason!.code}`}>{why}</span>
+        </>
+      ) : (
+        base
+      );
       rows.push(
         <ListRow
           key={i.id}
@@ -239,11 +267,40 @@ export function Home() {
       const vDone = v.today >= v.goal;
       rows.push(<ListRow key="vc" to="/vocab" title={`Lug'at · ${v.goal} so'z`} sub={vDone ? 'bajarildi' : v.today ? `${v.goal - v.today} ta so'z qoldi` : '~10 daqiqa'} done={vDone} end={vDone ? <CheckMark on /> : undefined} />);
     }
-    if (cur.locked) rows.push(<ListRow key="pr" to="/tests" title="Mavzular bo'yicha mashq" sub="Kuniga bir nechta mashq — bepul" />);
   }
 
+  // ── AI murabbiy: matn va reja sur'ati (Pro) ──
+  const coach = cur && goal && !cur.locked && cur.coach ? (
+    <div className="co-card" role="note" aria-label="Murabbiy">
+      <span className="co-who">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M12 3l2.2 5.6L20 10l-5.8 1.4L12 17l-2.2-5.6L4 10l5.8-1.4z" />
+        </svg>
+        Murabbiy
+      </span>
+      <p>{cur.coach.text}</p>
+    </div>
+  ) : null;
+  const pace = cur && goal && !cur.locked ? cur.pace : null;
+
   // ── Uchta raqam ──
-  const mini = goal ? (
+  const mini = pace && goal ? (
+    <div className="co-stats" aria-label="Reja sur'ati">
+      <div>
+        <span>Reja bajarilishi</span>
+        <b className="tnum">{pace.donePct}%</b>
+      </div>
+      <div>
+        <span>Sur'at</span>
+        <b className={pace.status === 'behind' ? 'behind' : undefined}>{PACE_LABEL[pace.status]}</b>
+      </div>
+      <div>
+        <span>Bashorat</span>
+        <b className="tnum">{goal.predictedDisplay ?? '—'}</b>
+        <span>maqsad {targetLabel(goal)}</span>
+      </div>
+    </div>
+  ) : goal ? (
     <div className="s-mini" aria-label="Qisqa ko'rsatkichlar">
       <div>
         <b className="tnum">{goal.lastScoreDisplay ?? '—'}</b>
@@ -287,6 +344,7 @@ export function Home() {
       {s.data && (
         <div className="s-home no-rise" key={goalId ?? 'none'}>
           <div className="s-col st">
+            {coach}
             {card}
             {rows.length > 0 && (
               <div className="s-lh">
@@ -296,7 +354,20 @@ export function Home() {
             )}
             {rows.length > 0 && <div className="s-list">{rows}</div>}
           </div>
-          {mini && <div className="s-col st">{mini}</div>}
+          {(mini || pace) && (
+            <div className="s-col st">
+              {mini}
+              {pace && goal && (
+                <Link className="co-why" to={`/progress/${goal.id}`} onClick={() => haptic('tap')}>
+                  <span>
+                    <b>Nega aynan shu?</b>
+                    <span>Mavzular bo'yicha darajangiz va bu hafta rejada nima o'zgardi</span>
+                  </span>
+                  <span className="s-chev" aria-hidden>›</span>
+                </Link>
+              )}
+            </div>
+          )}
         </div>
       )}
       {toast}

@@ -55,8 +55,8 @@ function Sidebar() {
       <Link to="/" className="sb-logo" aria-label="PrepPoint — bosh sahifa"><Logo size={30} light /></Link>
       <nav className="sb-nav">
         {item('/', 'Bugun', <IcHome />, p === '/' || p.startsWith('/plan/') || p.startsWith('/review'))}
-        {item('/tests', 'Testlar', <IcTests />, p.startsWith('/tests') || p.startsWith('/result') || p.startsWith('/speaking'))}
-        {item('/vocab', "Lug'at", <IcCards />, p.startsWith('/vocab'))}
+        {anyPro && item('/tests', 'Testlar', <IcTests />, p.startsWith('/tests') || p.startsWith('/result') || p.startsWith('/speaking'))}
+        {anyPro && item('/vocab', "Lug'at", <IcCards />, p.startsWith('/vocab'))}
         {item('/profile', 'Profil', <IcUser />, p.startsWith('/profile') || p.startsWith('/stats') || p.startsWith('/support'))}
       </nav>
       <div className="grow" />
@@ -90,14 +90,19 @@ const TABS = [
 ];
 export const TAB_PATHS = TABS.map((t) => t.to);
 
+/** Qattiq paywall: Pro'siz foydalanuvchiga faqat «Bugun» (daraja testi va to'lov) va «Profil». */
+const FREE_TABS = new Set(['/', '/profile']);
+
 export function TabBar() {
   const { pathname } = useLocation();
-  const idx = TABS.findIndex((t) => t.to === pathname);
+  const { me } = useSession();
+  const tabs = meHasAnyPro(me) ? TABS : TABS.filter((t) => FREE_TABS.has(t.to));
+  const idx = tabs.findIndex((t) => t.to === pathname);
   if (idx < 0) return null;
   return (
-    <nav className="tabbar" aria-label="Asosiy menyu">
+    <nav className={`tabbar${tabs.length < TABS.length ? ' tb-free' : ''}`} aria-label="Asosiy menyu" style={{ ['--tabs' as string]: tabs.length }}>
       <span className="tb-pill" style={{ transform: `translateX(${idx * 100}%)` }} aria-hidden />
-      {TABS.map((t) => (
+      {tabs.map((t) => (
         <NavLink key={t.to} to={t.to} end className={({ isActive }) => (isActive ? 'active' : '')} onClick={() => haptic('select')}>
           {t.icon}
           <span>{t.label}</span>

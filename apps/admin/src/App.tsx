@@ -29,6 +29,7 @@ import { CenterDetailPage, CentersPage } from './pages/Centers';
 import { AccountPage } from './pages/Account';
 import { CenterHomePage } from './pages/center/CenterHome';
 import { CenterMembersPage } from './pages/center/Members';
+import { CenterBehindPage } from './pages/center/Behind';
 import { resetCenterHome, syncCenter, useCenterHome } from './pages/center/common';
 import { useOpenReports } from './quality';
 import { useOpenSupport } from './supportStore';
@@ -93,6 +94,7 @@ const CENTER_NAV: NavSec[] = [
     items: [
       { to: '/center', label: 'Dashboard', perm: 'center.own', end: true },
       { to: '/center/members', label: "O'quvchilar", perm: 'center.own', badge: 'pending' },
+      { to: '/center/behind', label: 'Orqada qolganlar', perm: 'center.own' },
       { to: '/account', label: 'Hisob', perm: null },
     ],
   },
@@ -234,7 +236,7 @@ const CenterKeyed = () => {
   return <CenterDetailPage key={id} />;
 };
 
-const CENTER_PATH = /^\/(center(\/members)?|account)$/;
+const CENTER_PATH = /^\/(center(\/members|\/behind)?|account)$/;
 
 export function App() {
   const { me, booting, can } = useAuth();
@@ -257,6 +259,7 @@ export function App() {
         <Route element={<Layout center />}>
           <Route path="center" element={<CenterHomePage />} />
           <Route path="center/members" element={<CenterMembersPage />} />
+          <Route path="center/behind" element={<CenterBehindPage />} />
           <Route path="account" element={<AccountPage />} />
           <Route path="*" element={<Navigate to="/center" replace />} />
         </Route>

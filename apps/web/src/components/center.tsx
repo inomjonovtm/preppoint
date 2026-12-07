@@ -105,7 +105,7 @@ export function CenterFields({ draft, onChange }: { draft: CenterDraft; onChange
       <input id={nameId} className="input" autoComplete="name" placeholder="Masalan: Aziza Karimova" maxLength={100} value={draft.fullName} onChange={(e) => onChange({ ...draft, fullName: e.target.value })} />
       <label className="cn-l" htmlFor={groupId}>Guruh yoki o'qituvchi <span>· ixtiyoriy</span></label>
       <input id={groupId} className="input" autoComplete="off" placeholder="Masalan: IELTS-7, kechki" maxLength={60} value={draft.groupName} onChange={(e) => onChange({ ...draft, groupName: e.target.value })} />
-      <p className="cn-note">Markaz administratori so'rovingizni tasdiqlaydi. Tasdiqlagach, u natijalaringizni ko'ra oladi va sizga 30 kunlik Pro berishi mumkin.</p>
+      <p className="cn-note">Markaz administratori so'rovingizni tasdiqlaydi. Tasdiqlagach, markaz reja bajarilishingiz va natijalaringizni ko'radi (dars qoldirsangiz — xabar oladi) va sizga 30 kunlik Pro berishi mumkin.</p>
     </div>
   );
 }

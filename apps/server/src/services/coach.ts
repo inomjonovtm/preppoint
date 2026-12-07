@@ -37,7 +37,7 @@ export function coachTemplate(f: CoachFacts): string {
     parts.push(`Kecha ${f.yesterday.topic}: ${f.yesterday.correct}/${f.yesterday.total} — ${tone}.`);
   }
   if (f.focus) parts.push(`Bugun ${f.focus.topic} mavzusiga urg'u: hozir ${f.focus.pct}%.`);
-  if (f.nextMock) parts.push(`${f.nextMock} kuni mock bor.`);
+  if (f.nextMock) parts.push(f.nextMock === 'Bugun' ? 'Bugun — mock kuni.' : `${f.nextMock} kuni mock bor.`);
   return parts.length ? parts.join(' ') : 'Bugungi reja tayyor — boshlaymiz.';
 }
 

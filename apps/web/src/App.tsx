@@ -12,6 +12,8 @@ import { Tests } from './screens/Tests';
 import { Player } from './screens/player/Player';
 import { Result } from './screens/Result';
 import { Stats } from './screens/Stats';
+import { Unlock } from './screens/Unlock';
+import { Progress } from './screens/Progress';
 import { Profile } from './screens/Profile';
 import { Pro } from './screens/Pro';
 import { Review } from './screens/Review';
@@ -55,6 +57,7 @@ function Authed() {
           <Route path="/tests" element={<Tests />} />
           <Route path="/result/:attemptId" element={<Result />} />
           <Route path="/stats" element={<Stats />} />
+          <Route path="/progress/:goalId" element={<Progress />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/pro" element={<Pro />} />
           <Route path="/review" element={<Review />} />
@@ -64,6 +67,7 @@ function Authed() {
           <Route path="/speaking" element={<SpeakingHome />} />
         </Route>
         <Route path="/onboarding/*" element={<Onboarding />} />
+        <Route path="/unlock/:goalId" element={<Unlock />} />
         <Route path="/play/:attemptId" element={<Player />} />
         <Route path="/speaking/:id" element={<SpeakingSession />} />
         <Route path="/legal/:doc" element={<Legal />} />
