@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { PRO_EXAMS, PRO_EXAM_TITLE, discountedPrice, isProExam, type CheckoutRes, type CreateInvoiceRes, type ExamProStatus, type OrderStatusRes, type PayProvider, type PlanId, type PremiumPlansRes, type ProExam } from '@marra/shared';
 import './pro.css';
 import { api } from '../api';
@@ -41,6 +41,8 @@ const writePending = (id: string | null) => {
 export function Pro() {
   useBack(-1);
   const { me, refresh, exam: curExam } = useSession();
+  const nav = useNavigate();
+  const fromAdd = (useLocation().state as { fromAdd?: string } | null)?.fromAdd ?? null;
   const { handle, toast, show } = useApiErrorHandler();
   // Pro imtihon bo'yicha sotiladi: ?exam= (402 dan kelganda) yoki joriy maqsad imtihoni
   const [params] = useSearchParams();
@@ -169,9 +171,16 @@ export function Pro() {
             <div className="pro-next">
               <b>{title} Pro faol</b>
               <span>Endi {title}'ni qo'shing — maqsad va sanani tanlaysiz, 1 daqiqa.</span>
-              <Link className="btn btn-ink" to={`/add-exam/${exam}`} replace onClick={() => haptic('tap')}>
-                {title}'ni qo'shish
-              </Link>
+              {/* formadan kelgan bo'lsa — orqaga, o'sha formaga (tarixda takror yozuv qolmaydi); aks holda — yangi sahifa */}
+              {fromAdd === exam ? (
+                <button type="button" className="btn btn-ink" onClick={() => (haptic('tap'), nav(-1))}>
+                  {title}'ni qo'shish
+                </button>
+              ) : (
+                <Link className="btn btn-ink" to={`/add-exam/${exam}`} onClick={() => haptic('tap')}>
+                  {title}'ni qo'shish
+                </Link>
+              )}
             </div>
           )}
           <div className="pro-hero">

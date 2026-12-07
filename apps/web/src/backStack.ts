@@ -11,8 +11,10 @@ export interface BackAdapter {
   hide(): void;
 }
 
+export type BackLayer = 'page' | 'overlay';
 interface Entry {
   fn: (() => void) | null;
+  layer: BackLayer;
 }
 
 export function createBackStack(adapter: () => BackAdapter | null) {
@@ -21,7 +23,9 @@ export function createBackStack(adapter: () => BackAdapter | null) {
   const sync = () => {
     const a = adapter();
     if (!a) return;
-    const top = stack[stack.length - 1]?.fn ?? null;
+    // oyna (overlay) qavati doim ustun: sahifa effekti qayta ishga tushib keyin qo'shilsa ham oyna yopiladi
+    const overlays = stack.filter((e) => e.layer === 'overlay');
+    const top = (overlays.length ? overlays[overlays.length - 1] : stack[stack.length - 1])?.fn ?? null;
     if (attached && attached !== top) {
       a.offClick(attached);
       attached = null;
@@ -35,8 +39,8 @@ export function createBackStack(adapter: () => BackAdapter | null) {
   };
   return {
     /** Qo'shadi va olib tashlash funksiyasini qaytaradi (useEffect cleanup uchun). */
-    push(fn: (() => void) | null): () => void {
-      const e: Entry = { fn };
+    push(fn: (() => void) | null, layer: BackLayer = 'page'): () => void {
+      const e: Entry = { fn, layer };
       stack.push(e);
       sync();
       return () => {

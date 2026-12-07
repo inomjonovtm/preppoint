@@ -159,8 +159,8 @@ const backStack = createBackStack(() => {
 });
 
 /** Telegram «Orqaga»: handler (yoki null — yashirin) qo'yadi; qaytgan funksiya olib tashlaydi. */
-export function backButton(onBack: (() => void) | null): () => void {
-  return backStack.push(onBack);
+export function backButton(onBack: (() => void) | null, layer: 'page' | 'overlay' = 'page'): () => void {
+  return backStack.push(onBack, layer);
 }
 
 export function haptic(kind: 'tap' | 'success' | 'error' | 'select' = 'tap'): void {

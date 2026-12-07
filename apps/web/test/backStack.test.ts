@@ -58,3 +58,17 @@ describe("Telegram «Orqaga» — faqat eng ustidagi handler", () => {
     expect(() => s.push(() => undefined)()).not.toThrow();
   });
 });
+
+describe('oyna qavati sahifadan doim ustun', () => {
+  it("sahifa effekti qayta ishga tushib (pop+push) oynadan keyin qo'shilsa ham — oyna yopiladi", () => {
+    const b = fakeButton();
+    const s = createBackStack(() => b.a);
+    const calls: string[] = [];
+    let offPage = s.push(() => calls.push('sahifa'));
+    s.push(() => calls.push('oyna'), 'overlay');
+    offPage();
+    offPage = s.push(() => calls.push('sahifa2'));
+    b.click();
+    expect(calls).toEqual(['oyna']);
+  });
+});

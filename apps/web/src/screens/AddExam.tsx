@@ -58,7 +58,7 @@ function NeedPro({ exam }: { exam: Exam }) {
         </header>
         <div className="ob-foot">
           {/* push (replace emas): to'lovdan keyin «Orqaga» — shu sahifaga, Pro bo'lgach forma ochiladi */}
-          <button type="button" className="btn btn-ink btn-block ob-cta" onClick={() => (haptic('tap'), nav(`/pro?exam=${exam}`))}>
+          <button type="button" className="btn btn-ink btn-block ob-cta" onClick={() => (haptic('tap'), nav(`/pro?exam=${exam}`, { state: { fromAdd: exam } }))}>
             {NAME[exam]} Pro olish
           </button>
         </div>
@@ -138,7 +138,7 @@ function AddExamForm({ exam, current, refresh, setExam }: { exam: Exam; current:
     } catch (e) {
       if (e instanceof ApiError && e.status === 402) {
         // push: to'lovdan keyin «Orqaga» shu formaga qaytaradi
-        nav(`/pro?exam=${exam}`);
+        nav(`/pro?exam=${exam}`, { state: { fromAdd: exam } });
         return;
       }
       handle(e);

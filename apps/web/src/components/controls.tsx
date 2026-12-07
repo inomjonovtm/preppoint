@@ -33,7 +33,7 @@ export function Sheet({ onClose, label, children, className, wide }: { onClose: 
     };
     window.addEventListener('keydown', onKey, true);
     // Telegram «Orqaga» — avval oynani yopadi (sahifa orqaga ketmaydi)
-    const offBack = backButton(() => close.current());
+    const offBack = backButton(() => close.current(), 'overlay');
     const html = document.documentElement;
     const lock = html.style.overflow;
     html.style.overflow = 'hidden';
