@@ -20,6 +20,12 @@ function contact(): string {
   return config.LEGAL_CONTACT || (u ? `@${u.replace(/^@/, '')}` : 'botdagi /yordam buyrug\'i');
 }
 
+/** Yandex Metrica hisoblagichi (admin sozlamasi): faqat raqam bo'lsa; aks holda — o'chiq. */
+export function metricaId(): number | null {
+  const v = settings.str('analytics.yandexMetrica').trim();
+  return /^\d{4,12}$/.test(v) ? Number(v) : null;
+}
+
 function payList(): string[] {
   const on = enabledProviders();
   const list = (['payme', 'click', 'uzum', 'stars'] as const).filter((p) => on.includes(p)).map((p) => PAY_NAMES[p]);
@@ -73,7 +79,7 @@ function privacy(): string {
 
 5. Uzatish. Ma'lumotlarni sotmaymiz. To'lovlarni to'lov tizimlarining o'zi qayta ishlaydi (${payList().join(', ')}); karta ma'lumotlari ularning sahifasida kiritiladi va bizga kelmaydi. Ma'lumotlar faqat qonun talabi bilan davlat organlariga berilishi mumkin.
 
-6. Huquqlaringiz. Ma'lumotlaringizni ko'rish, tuzatish yoki hisobni o'chirishni so'rash uchun yozing: ${contact()}.`;
+6. Huquqlaringiz. Ma'lumotlaringizni ko'rish, tuzatish yoki hisobni o'chirishni so'rash uchun yozing: ${contact()}.${metricaId() ? "\n\n7. Analitika. Saytning ochiq sahifalarida (bosh sahifa, imtihon sahifalari) tashriflar statistikasi uchun Yandex Metrica ishlatiladi: brauzeringizga cookie yoziladi, sahifa manzili va qurilma turi yuboriladi. Ism, telefon va javoblaringiz yuborilmaydi; Telegram ilovasi ichida analitika yo'q." : ''}`;
 }
 
 export function legalDoc(doc: string): { title: string; body: string; updated: string } | null {

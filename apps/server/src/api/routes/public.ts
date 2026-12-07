@@ -12,7 +12,7 @@ import { track } from '../../services/events';
 import { botToken, botUsername, loadSettings, maintenanceExempt, miniAppShortName, settings } from '../../services/settings';
 import { enabledProviders, planUzs } from '../../services/payments';
 import { planStars } from '../../services/subscription';
-import { legalDoc } from '../../services/legal';
+import { legalDoc, metricaId } from '../../services/legal';
 import { notFound } from '../../lib/errors';
 import { verifyUserToken } from '../../auth/jwt';
 import { attachReferrer } from '../../services/referral';
@@ -41,6 +41,7 @@ export async function publicRoutes(app: FastifyInstance) {
       plansStars: { pro: { monthly: planStars('monthly'), yearly: planStars('yearly') } },
       payMethods: enabledProviders(),
       free: { mocksPerMonth: settings.num('free.mocksPerMonth'), planDays: settings.num('free.planDays'), practicePerDay: settings.num('free.practicePerDay') },
+      analytics: { yandexMetrica: metricaId() },
     };
   });
 

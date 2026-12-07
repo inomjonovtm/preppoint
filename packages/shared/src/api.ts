@@ -204,6 +204,8 @@ export interface AppConfig {
   payMethods?: PayProvider[];
   /** Tekin foydalanuvchi chegaralari (Pro oynasida ko'rsatish uchun). */
   free: { mocksPerMonth: number; planDays: number; practicePerDay: number };
+  /** Ochiq sahifalar analitikasi (admin sozlamasi; null — o'chiq). */
+  analytics?: { yandexMetrica: number | null };
 }
 
 // ───────────────────────────── Premium (Davra'dan) ─────────────────────────────

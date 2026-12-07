@@ -138,6 +138,7 @@ export const SETTINGS: SettingDef[] = [
   { key: 'app.maintenanceText', group: 'app', label: 'Texnik ishlar matni', type: 'text', default: "Texnik ishlar olib borilmoqda. Tez orada qaytamiz!", help: "Ochiq turgan ilovalarda ham bir daqiqa ichida ko'rinadi" },
   { key: 'app.maintenanceExemptIds', group: 'app', label: 'Texnik ishlar paytida kira oladigan Telegram ID lar', type: 'text', default: '', help: "Sinab ko'rish uchun: raqamli Telegram ID lar, vergul bilan" },
   { key: 'app.supportUsername', group: 'app', label: "Qo'llab-quvvatlash akkaunti (@ belgisiz)", type: 'text', default: '' },
+  { key: 'analytics.yandexMetrica', group: 'app', label: 'Yandex Metrica hisoblagich ID', type: 'text', default: '', help: "Faqat raqam (metrika.yandex.ru → hisoblagich). Bo'sh — analitika o'chiq. Faqat saytning ochiq sahifalarida ishlaydi (Telegram ilovasi ichida emas); maxfiylik siyosatiga izoh o'zi qo'shiladi" },
 ];
 
 export const SETTING_BY_KEY: Record<string, SettingDef> = Object.fromEntries(SETTINGS.map((s) => [s.key, s]));

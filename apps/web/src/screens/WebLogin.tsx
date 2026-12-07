@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ApiError, setWebToken, webLoginPoll, webLoginStart } from '../api';
 import { LogoMark } from '../components/logo';
 import { qrMatrix, qrPath } from '../components/qr';
+import { UZ, type LCopy } from './landing/copy';
 
 /**
  * Brauzerda parolsiz kirish (server: routes/webAuth.ts, bot: bot/webLogin.ts).
@@ -42,7 +43,7 @@ export const isPhone = (): boolean => /Android|iPhone|iPad|iPod|Mobile/i.test(na
 export const hasPendingLogin = (): boolean => !!readPending();
 
 /** `openBot` — oyna foydalanuvchi bosishi bilan ochildi: telefonda bot havolasi darhol ochiladi (chuqur havoladan kelganda — yo'q). */
-export function WebLoginDialog({ next, onClose, openBot = false }: { next: string; onClose: () => void; openBot?: boolean }) {
+export function WebLoginDialog({ next, onClose, openBot = false, t = UZ.dialog }: { next: string; onClose: () => void; openBot?: boolean; t?: LCopy['dialog'] }) {
   const nav = useNavigate();
   const [phase, setPhase] = useState<Phase>(() => {
     const p = readPending();
@@ -62,10 +63,10 @@ export function WebLoginDialog({ next, onClose, openBot = false }: { next: strin
       setPhase({ s: 'waiting', p });
       if (phone && go) window.location.href = r.botUrl;
     } catch (e) {
-      const msg = e instanceof ApiError && e.status === 429 ? "Juda ko'p urinish. Bir necha daqiqadan so'ng qayta urinib ko'ring." : e instanceof ApiError ? e.message : "Aloqa xatosi. Internetni tekshirib, qayta urinib ko'ring.";
+      const msg = e instanceof ApiError && e.status === 429 ? t.tooMany : e instanceof ApiError ? e.message : t.network;
       setPhase({ s: 'error', message: msg });
     }
-  }, [next, phone]);
+  }, [next, phone, t]);
 
   // birinchi ochilish: yangi so'rov (kutilayotgani bo'lmasa)
   const started = useRef(false);
@@ -178,30 +179,30 @@ export function WebLoginDialog({ next, onClose, openBot = false }: { next: strin
   return (
     <div className="lp-modal" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className={`lp-dialog${qr && !phone ? ' has-qr' : ''}`} role="dialog" aria-modal="true" aria-labelledby="lp-login-t" tabIndex={-1} ref={card}>
-        <button type="button" className="lp-x" onClick={close} aria-label="Yopish">
+        <button type="button" className="lp-x" onClick={close} aria-label={t.close}>
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
         </button>
         <div className="lp-dlg-main">
           <LogoMark size={44} />
-          <h2 id="lp-login-t">Telegram orqali kirish</h2>
-          <p className="lp-dlg-sub">Parol kerak emas. Botda «Tasdiqlash»ni bosing — sayt o'zi kiradi.</p>
+          <h2 id="lp-login-t">{t.title}</h2>
+          <p className="lp-dlg-sub">{t.sub}</p>
 
-          {phase.s === 'starting' && <div className="lp-status"><i className="lp-spin" aria-hidden="true" />Havola tayyorlanmoqda…</div>}
+          {phase.s === 'starting' && <div className="lp-status"><i className="lp-spin" aria-hidden="true" />{t.preparing}</div>}
 
           {waiting && (
             <>
               <ol className="lp-dlg-steps">
-                <li><b>1</b>Telegram'da @{botOf(waiting.botUrl)} ochiladi</li>
-                <li><b>2</b>Qurilma sizniki ekanini tekshiring</li>
-                <li><b>3</b>«Tasdiqlash»ni bosing</li>
+                <li><b>1</b>{t.steps[0](botOf(waiting.botUrl))}</li>
+                <li><b>2</b>{t.steps[1]}</li>
+                <li><b>3</b>{t.steps[2]}</li>
               </ol>
               <a className="lp-btn ink lp-btn-big" href={waiting.botUrl} target="_blank" rel="noopener noreferrer">
                 <TgIcon />
-                Telegram'da tasdiqlash
+                {t.confirm}
               </a>
               <div className="lp-status" role="status" aria-live="polite">
                 <i className="lp-pulse" aria-hidden="true" />
-                <span>Telegram'da tasdiqlashingizni kutyapmiz…</span>
+                <span>{t.waiting}</span>
                 <span className="lp-left">{mmss}</span>
               </div>
             </>
@@ -210,21 +211,21 @@ export function WebLoginDialog({ next, onClose, openBot = false }: { next: strin
           {(phase.s === 'expired' || phase.s === 'cancelled' || phase.s === 'error') && (
             <>
               <div className="lp-status bad" role="alert">
-                {phase.s === 'expired' ? 'Havola muddati tugadi (5 daqiqa).' : phase.s === 'cancelled' ? 'Kirish botda bekor qilindi.' : phase.message}
+                {phase.s === 'expired' ? t.expired : phase.s === 'cancelled' ? t.cancelled : phase.message}
               </div>
-              <button type="button" className="lp-btn ink lp-btn-big" onClick={() => void begin(true)}>Qayta urinish</button>
+              <button type="button" className="lp-btn ink lp-btn-big" onClick={() => void begin(true)}>{t.retry}</button>
             </>
           )}
-          {phase.s === 'done' && <div className="lp-status ok" role="status">Kirildi. Ilova ochilmoqda…</div>}
-          <p className="lp-dlg-note">Faqat o'zingiz ochgan sahifada tasdiqlang. Hech kimga kirish havolasini yubormang.</p>
+          {phase.s === 'done' && <div className="lp-status ok" role="status">{t.done}</div>}
+          <p className="lp-dlg-note">{t.note}</p>
         </div>
         {qr && !phone && (
           <div className="lp-qr">
-            <svg viewBox={`0 0 ${qr.size} ${qr.size}`} width="196" height="196" role="img" aria-label="Telegram bot havolasi QR kodi" shapeRendering="crispEdges">
+            <svg viewBox={`0 0 ${qr.size} ${qr.size}`} width="196" height="196" role="img" aria-label={t.qrAria} shapeRendering="crispEdges">
               <rect width={qr.size} height={qr.size} fill="#fff" />
               <path d={qr.d} fill="#111" />
             </svg>
-            <span>Telefonda kirasizmi? Kamerada skanerlang</span>
+            <span>{t.qr}</span>
           </div>
         )}
       </div>

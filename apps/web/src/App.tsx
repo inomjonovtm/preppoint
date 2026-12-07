@@ -4,6 +4,7 @@ import { AUTH_EVENT, authMode } from './api';
 import { SessionProvider, useBoot, useSession } from './session';
 import { ErrorBox, PaywallProvider, Spinner, fmtUzs } from './components/ui';
 import { Landing } from './screens/Landing';
+import { ExamPage, type ExamSlug } from './screens/ExamPage';
 import { Legal } from './screens/Legal';
 import { Onboarding } from './screens/onboarding/Onboarding';
 import { Home } from './screens/Home';
@@ -106,7 +107,10 @@ function Public() {
         <Route path="/legal/:doc" element={<Legal />} />
       </Routes>
     );
-  if (loc.pathname !== '/') return <Navigate to="/" replace state={{ next: loc.pathname + loc.search, login: true }} />;
+  const path = loc.pathname.replace(/\/+$/, '') || '/';
+  if (path === '/ru') return <Landing lang="ru" />;
+  if (path === '/sat' || path === '/ielts' || path === '/cefr') return <ExamPage exam={path.slice(1) as ExamSlug} />;
+  if (path !== '/') return <Navigate to="/" replace state={{ next: loc.pathname + loc.search, login: true }} />;
   return <Landing />;
 }
 
