@@ -154,6 +154,8 @@ const uz = {
   ctl_short_done: '⚡ Bugun {minutes} daqiqalik qisqa reja qoldi. Qolganini ertaga suraman.',
   ctl_later_done: '📅 Bugungi vazifalar ertaga surildi. Ertaga kutaman!',
   ctl_gone: 'Bu reja endi faol emas.',
+  center_tg_linked: "✅ Telegram markaz admin hisobingizga bog'landi. Har kuni 07:00 da dars qoldirgan o'quvchilar haqida qisqa hisobot keladi.",
+  center_tg_expired: "Havola eskirgan yoki ishlatilgan. Admin paneldan yangi havola oling.",
   btn_ctl_short: '⚡ 20 daqiqa',
   btn_ctl_later: '📅 Ertaga',
   evening_summary: "🌙 <b>Kun yakuni</b>\n\n✅ Bajarildi: {done}/{total} ({minutes} daqiqa){predicted}\n\nErtangi reja ertalab tayyor bo'ladi.",

@@ -21,6 +21,7 @@ import { clearSupportMode, handleSupportMessage, setupSupportGroup, showSupportH
 import { addAppButton, addHomeButton, isLabel, menuItemOf, menuKeyboard, openAppKeyboard, t, upsertFromChat, upsertFromChatEx } from './ui';
 import { setupWebLogin, showWebLogin } from './webLogin';
 import { setupControl } from './control';
+import { bindCenterAdmin } from '../services/centers';
 import { LOGIN_PAYLOAD } from '../services/webLogin';
 
 export { appLink } from './common';
@@ -249,6 +250,9 @@ function setupHandlers(b: Bot) {
     // brauzerda kirish (login_<token>): telefon so'ralmaydi — tasdiqlash 5 daqiqa ichida bo'lishi kerak
     const login = LOGIN_PAYLOAD.exec(payload);
     if (login) return void (await showWebLogin(ctx, user, login[1]));
+    // markaz admini Telegram'ini bog'lash (cadm_<token>) — kunlik «orqada qolganlar» hisoboti uchun
+    const cadm = /^cadm_([a-f0-9]{32})$/.exec(payload);
+    if (cadm) return void (await ctx.reply(t((await bindCenterAdmin(cadm[1], BigInt(ctx.from.id))) ? 'center_tg_linked' : 'center_tg_expired'), { parse_mode: 'HTML' }));
     // taklif havolasi: faqat yangi foydalanuvchi bog'lanadi, so'ng oddiy start (telefon so'rash ham)
     const ref = REF_PAYLOAD.exec(payload);
     if (ref) {

@@ -537,3 +537,21 @@ export interface AdminCenterProgress {
   lastSeenAt: string | null;
 }
 
+
+/** Markaz paneli «Orqada qolganlar»: rejadan orqada yoki 2+ kun dars qilmagan o'quvchilar. */
+export interface CenterBehindRes {
+  stats: { active: number; onTrack: number; behind: number; missed3: number };
+  rows: {
+    memberId: string;
+    name: string;
+    group: string;
+    exam: string;
+    donePct: number;
+    /** Oxirgi bajarilgan vazifa sanasi. */
+    lastActive: string | null;
+    missedStreak: number;
+    status: 'ahead' | 'on_track' | 'behind';
+    predicted: string | null;
+    target: string;
+  }[];
+}

@@ -13,6 +13,7 @@ import {
   type AdminCenterDetail,
   type AdminCenterMemberRow,
   type AdminCenterProgress,
+  type CenterBehindRes,
   type AdminCenterRes,
   type AdminCenterRow,
   type AdminRole,
@@ -23,7 +24,7 @@ import { config } from '../../../config';
 import { HttpError, notFound } from '../../../lib/errors';
 import { computeStreak } from '../../../services/streak';
 import { scoreOf } from '../../../services/goalSummary';
-import { centerGoalProgress, centerMemberOf, centerOfAdmin, centerRow, centerRows, centerStats, decideMember, grantCenterPro, memberInclude, memberRow, memberRows } from '../../../services/centers';
+import { centerBehind, centerTelegramLink, nudgeMember, centerGoalProgress, centerMemberOf, centerOfAdmin, centerRow, centerRows, centerStats, decideMember, grantCenterPro, memberInclude, memberRow, memberRows } from '../../../services/centers';
 import { audit, idParam, mapPrismaError, paging, perm } from './helpers';
 
 /**
@@ -192,6 +193,13 @@ export async function adminCenterRoutes(app: FastifyInstance) {
     return { admin, twoFactor: true, totpSecret, otpauthUrl: authenticator.keyuri(a.email, 'PrepPoint Admin', totpSecret) };
   });
 
+  /** Owner: istalgan markazning «Orqada qolganlar» ro'yxati. */
+  app.get('/centers/:id/behind', manage, async (req): Promise<CenterBehindRes> => {
+    const { id } = idParam.parse(req.params);
+    if (!(await prisma.learningCenter.findUnique({ where: { id }, select: { id: true } }))) throw notFound('Markaz topilmadi');
+    return centerBehind(id);
+  });
+
   // ───────────── Markaz admini: faqat o'z markazi ─────────────
   const own = { preHandler: perm('center.own') };
 
@@ -223,6 +231,21 @@ export async function adminCenterRoutes(app: FastifyInstance) {
     await audit(req, 'grant_pro', 'center', c.id, { memberId: id, userId: g.userId, grantId: g.grantId, days: 30, endsAt: g.endsAt.toISOString(), proUntil: g.proUntil.toISOString() });
     return memberRow(id);
   });
+
+  /** Orqada qolganlar: rejadan orqada yoki 2+ kun dars qilmagan tasdiqlangan a'zolar. */
+  app.get('/center/behind', own, async (req): Promise<CenterBehindRes> => centerBehind((await centerOfAdmin(req.admin.id)).id));
+
+  /** O'quvchiga bot orqali eslatma — kuniga bir marta. */
+  app.post('/center/members/:id/nudge', own, async (req) => {
+    const { id } = idParam.parse(req.params);
+    const c = await centerOfAdmin(req.admin.id);
+    await nudgeMember(c.id, id);
+    await audit(req, 'nudge', 'center', c.id, { memberId: id });
+    return { ok: true };
+  });
+
+  /** Markaz admini Telegram'ini bog'lash (kunlik hisobot uchun): bir martalik bot havolasi. */
+  app.post('/me/telegram-link', own, async (req) => centerTelegramLink(req.admin.id));
 
   app.get('/center/members/:id/progress', own, async (req): Promise<AdminCenterProgress> => {
     const { id } = idParam.parse(req.params);

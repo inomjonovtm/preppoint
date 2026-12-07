@@ -13,6 +13,9 @@ import { remindersTick } from '../services/reminders';
 import { broadcastTick } from '../services/broadcasts';
 import { weeklyTick } from '../services/weekly';
 import { dailyTick } from '../services/daily';
+import { nightlyTick } from '../services/coachPlan';
+import { controlTick, eveningTick } from '../services/control';
+import { centerDigestTick } from '../services/centers';
 
 /**
  * Davriy ishlar (worker jarayoni). To'lov bilan bog'liqlari (obuna muddati, Pro eslatmalari, to'lanmagan
@@ -121,6 +124,14 @@ export const JOBS: Job[] = [
   // bot: yakshanba 18:00 dan haftalik hisobot (bot.weeklyReport) va kanalga kunlik savol (bot.dailyChannel)
   { name: 'weekly-report', everyMs: 5 * 60_000, run: () => weeklyTick() },
   { name: 'daily-question', everyMs: 60_000, run: () => dailyTick() },
+  // AI reja: 00:30–05:00 har maqsad uchun kechki qayta tuzish va murabbiy matni (GoalDay)
+  { name: 'nightly-plan', everyMs: 5 * 60_000, run: () => nightlyTick() },
+  // nazorat: eslatma soatida 2/3/4+ kun o'tkazganlarga xabar (qisqa variant, eskalatsiya)
+  { name: 'control', everyMs: 60_000, run: () => controlTick() },
+  // 21:00 — kun yakuni
+  { name: 'evening-summary', everyMs: 5 * 60_000, run: () => eveningTick() },
+  // 07:00 — markaz adminlariga «orqada qolganlar» hisoboti
+  { name: 'center-digest', everyMs: 5 * 60_000, run: () => centerDigestTick() },
 ];
 
 /** Keyingi vazifalar (eslatmalar, AI navbati, xabar tarqatish) o'z ishlarini shu ro'yxatga qo'shadi. */

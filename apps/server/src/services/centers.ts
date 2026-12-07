@@ -5,10 +5,16 @@
  */
 import type { CenterMember, LearningCenter, Prisma } from '@prisma/client';
 import {
+  EXAMS,
   diffDays,
   formatScore,
   isExamCode,
+  paceStatus,
+  planDonePct,
+  tashkentClock,
   tashkentToday,
+  type CenterBehindRes,
+  type PaceItem,
   type AdminCenterMemberRow,
   type AdminCenterProgress,
   type AdminCenterRow,
@@ -19,10 +25,15 @@ import {
 } from '@marra/shared';
 import { prisma } from '../db';
 import { HttpError, forbidden, notFound } from '../lib/errors';
-import { addDays } from '../lib/util';
+import { addDays, escapeHtml } from '../lib/util';
 import { anyProOf, grantBonusDays, proUntilOf } from './subscription';
-import { notify } from './notifications';
-import { predictScore, scoreOf, subjectTitleOf } from './goalSummary';
+import { notify, renderText } from './notifications';
+import { botSender, goalStreak, planMessageAllowed, type ControlSender } from './control';
+import { botUsername } from './settings';
+import { keys, redis } from '../redis';
+import { log } from '../lib/log';
+import { randomBytes } from 'node:crypto';
+import { predictScore, scoreOf, subjectTitleOf, toGoalSummary } from './goalSummary';
 
 /** Markaz beradigan Pro muddati — har doim 30 kun. */
 export const CENTER_PRO_DAYS = 30;
@@ -344,4 +355,110 @@ export async function grantCenterPro(centerId: string, memberId: string, adminEm
     openApp: { label: 'btn_open', startParam: CENTER_START_PARAM },
   });
   return { grantId: res.grantId, endsAt: res.endsAt, proUntil: res.proUntil, userId: res.userId };
+}
+
+// ───────────── Orqada qolganlar, eslatma, Telegram hisobot (AI reja nazorati) ─────────────
+
+const NUDGE_TTL = 36 * 3600;
+const LINK_TTL = 600;
+
+/** Markazning tasdiqlangan a'zolari: faol Pro maqsadi bo'yicha sur'at; orqada yoki 2+ kun o'tkazganlar ro'yxati. */
+export async function centerBehind(centerId: string, today = tashkentToday()): Promise<CenterBehindRes> {
+  const members = await prisma.centerMember.findMany({
+    where: { centerId, status: 'approved' },
+    include: { user: { select: { id: true, firstName: true, goals: { where: { active: true, proSince: { not: null }, examDate: { gt: today } }, orderBy: { createdAt: 'asc' } } } } },
+  });
+  const rows: CenterBehindRes['rows'] = [];
+  let active = 0;
+  for (const m of members) {
+    let worst: CenterBehindRes['rows'][number] | null = null;
+    for (const goal of m.user.goals) {
+      const items = await prisma.planItem.findMany({ where: { goalId: goal.id }, select: { date: true, status: true } });
+      const streak = await goalStreak(goal, today);
+      const donePct = planDonePct(items as PaceItem[], goal.proSince, today);
+      const summary = await toGoalSummary(goal, today, true);
+      const s = EXAMS.find((e) => e.code === goal.examCode)?.scale;
+      const status = paceStatus({ donePct, streak, predicted: summary.predicted, target: goal.target, scaleSpan: s ? s.max - s.min : 1 });
+      const lastDone = items.filter((i) => i.status === 'done').map((i) => i.date).sort().at(-1) ?? null;
+      const row = {
+        memberId: m.id,
+        name: m.fullName.trim() || m.user.firstName?.trim() || "O'quvchi",
+        group: m.groupName,
+        exam: EXAMS.find((e) => e.code === goal.examCode)?.short ?? goal.examCode.toUpperCase(),
+        donePct,
+        lastActive: lastDone,
+        missedStreak: streak,
+        status,
+        predicted: summary.predictedDisplay,
+        target: goal.examCode === 'ielts' ? goal.target.toFixed(1) : String(goal.target),
+      };
+      if (!worst || row.missedStreak > worst.missedStreak) worst = row;
+    }
+    if (!worst) continue;
+    active++;
+    if (worst.status === 'behind' || worst.missedStreak >= 2) rows.push(worst);
+  }
+  rows.sort((a, b) => b.missedStreak - a.missedStreak || a.donePct - b.donePct);
+  const behind = rows.length;
+  return { stats: { active, onTrack: active - behind, behind, missed3: rows.filter((r) => r.missedStreak >= 3).length }, rows };
+}
+
+/** Markaz «Eslatma yuborish»i: o'quvchiga kuniga bir marta (shu kungi nazorat xabari o'rnida). */
+export async function nudgeMember(centerId: string, memberId: string, send: ControlSender = botSender, today = tashkentToday()): Promise<void> {
+  const m = await centerMemberOf(centerId, memberId);
+  if (m.status !== 'approved') throw new HttpError(409, 'not_approved', "O'quvchi tasdiqlanmagan");
+  const fresh = (await redis().set(keys.remind('center-nudge', `${memberId}:${today}`), '1', 'EX', NUDGE_TTL, 'NX')) === 'OK';
+  if (!fresh || !(await planMessageAllowed(m.userId, 'center', today))) throw new HttpError(429, 'rate_limited', "Bugun eslatma yuborilgan");
+  const center = await prisma.learningCenter.findUniqueOrThrow({ where: { id: centerId }, select: { name: true } });
+  await send({ userId: m.userId, kind: 'center', text: renderText('uz', 'ctl_center_nudge', { center: center.name }) });
+}
+
+/** Markaz admini Telegram'ini bog'lash havolasi (bir martalik, 10 daqiqa). */
+export async function centerTelegramLink(adminId: string): Promise<{ url: string; expiresAt: string }> {
+  const token = randomBytes(16).toString('hex');
+  await redis().set(`cadm:${token}`, adminId, 'EX', LINK_TTL);
+  return { url: `https://t.me/${botUsername()}?start=cadm_${token}`, expiresAt: new Date(Date.now() + LINK_TTL * 1000).toISOString() };
+}
+
+/** Bot `start=cadm_<token>`: admin hisobiga Telegram ID yoziladi (boshqa admindagi shu ID olib tashlanadi). */
+export async function bindCenterAdmin(token: string, telegramId: bigint): Promise<boolean> {
+  if (!/^[a-f0-9]{32}$/.test(token)) return false;
+  const key = `cadm:${token}`;
+  const adminId = await redis().get(key);
+  if (!adminId) return false;
+  await redis().del(key);
+  const a = await prisma.adminUser.findUnique({ where: { id: adminId }, select: { isActive: true } });
+  if (!a?.isActive) return false;
+  await prisma.$transaction([
+    prisma.adminUser.updateMany({ where: { telegramId, id: { not: adminId } }, data: { telegramId: null } }),
+    prisma.adminUser.update({ where: { id: adminId }, data: { telegramId } }),
+  ]);
+  return true;
+}
+
+export type DigestSender = (chatId: string, text: string) => Promise<void>;
+const botDigest: DigestSender = async (chat, text) => {
+  const { getBot } = await import('../bot/bot');
+  await getBot()?.api.sendMessage(chat, text, { parse_mode: 'HTML', link_preview_options: { is_disabled: true } }).catch((err) => log.warn({ err }, 'center digest failed'));
+};
+
+/** 07:00–07:59: 3+ kun dars qilmagan o'quvchilar bo'lsa — Telegram ulangan markaz adminlariga bitta xabar. */
+export async function centerDigestTick(now = new Date(), send: DigestSender = botDigest): Promise<number> {
+  if (Number(tashkentClock(now).slice(0, 2)) !== 7) return 0;
+  const today = tashkentToday(now);
+  const centers = await prisma.learningCenter.findMany({ where: { active: true }, select: { id: true, name: true } });
+  let n = 0;
+  for (const c of centers) {
+    const admins = await prisma.adminUser.findMany({ where: { centerId: c.id, role: 'center', isActive: true, telegramId: { not: null } }, select: { telegramId: true } });
+    if (!admins.length) continue;
+    const rows = (await centerBehind(c.id, today)).rows.filter((r) => r.missedStreak >= 3);
+    if (!rows.length) continue;
+    if ((await redis().set(keys.remind('center-digest', `${c.id}:${today}`), '1', 'EX', NUDGE_TTL, 'NX')) !== 'OK') continue;
+    const list = rows.slice(0, 15).map((r) => `• ${escapeHtml(r.name)}${r.group ? ` (${escapeHtml(r.group)})` : ''} — ${r.missedStreak} kun`).join('\n');
+    const more = rows.length > 15 ? `\n… va yana ${rows.length - 15} ta` : '';
+    const text = `📋 <b>${escapeHtml(c.name)}</b>: 3 va undan ko'p kun dars qilmaganlar — ${rows.length}\n\n${list}${more}\n\nBatafsil: admin panel → «Orqada qolganlar».`;
+    for (const a of admins) await send(a.telegramId!.toString(), text);
+    n++;
+  }
+  return n;
 }
