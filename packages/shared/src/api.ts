@@ -411,6 +411,18 @@ export interface TodayRes {
   date: string;
   goals: TodayGoal[];
 }
+
+/** To'lov oynasi (qattiq paywall): daraja testidan keyingi xulosa — ball va foizlar yuborilmaydi. */
+export interface PaywallRes {
+  examCode: ExamCode;
+  daysLeft: number;
+  target: number;
+  diagnosticDone: boolean;
+  /** strong — eng kuchli mavzu nomi; gain — eng ko'p ball beradigan 1–2 mavzu nomi. */
+  teaser: { strong: string | null; gain: string[] };
+  /** Birinchi 7 kun: vazifalar soni va jami daqiqa. */
+  firstWeek: { count: number; minutes: number };
+}
 export interface ExamDateView {
   date: string;
   note: string;

@@ -4,7 +4,7 @@ import { addDaysStr, tashkentToday, type VocabPracticeItem } from '@marra/shared
 import { buildApp } from '../../src/api/app';
 import { prisma } from '../../src/db';
 import { blankExample, normSpell, practiceSchedule } from '../../src/services/vocab';
-import { api, makeUser, resetDb } from './helpers';
+import { api, makeUser, resetDb, softPaywall } from './helpers';
 
 /** Lug'at mashqlari: variantlar, bir martalik belgi, Leitner, «Mening so'zlarim». */
 
@@ -17,6 +17,8 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await resetDb();
+  // funksiyalarning o'zi sinovda (tekin oqim bilan) — yumshoq paywall rejimi
+  await softPaywall();
   await prisma.$executeRawUnsafe('TRUNCATE vocab_progress, vocab_words, vocab_decks RESTART IDENTITY CASCADE');
 });
 

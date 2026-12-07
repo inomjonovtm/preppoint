@@ -13,7 +13,7 @@ import { attachReferrer, maybeRewardReferral, referralInfo } from '../../src/ser
 import { tutorExplain } from '../../src/services/tutor';
 import { generateQuestions } from '../../src/services/aiGenerate';
 import { toGoalSummary } from '../../src/services/goalSummary';
-import { api, makeTest, makeUser, resetDb, subjectId } from './helpers';
+import { api, makeTest, makeUser, resetDb, softPaywall, subjectId } from './helpers';
 
 let app: FastifyInstance;
 beforeAll(async () => {
@@ -24,6 +24,8 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await resetDb();
+  // funksiyalarning o'zi sinovda (tekin oqim bilan) — yumshoq paywall rejimi
+  await softPaywall();
   await prisma.$executeRawUnsafe('TRUNCATE tutor_cache, vocab_progress, vocab_words, vocab_decks, question_reports, review_cards RESTART IDENTITY CASCADE');
   await prisma.adminUser.deleteMany();
   await prisma.auditLog.deleteMany();

@@ -120,6 +120,13 @@ export async function rebuildWindow(goal: Goal, today = tashkentToday()): Promis
   return { before, after, mastery: ctx.mastery };
 }
 
+/** Bazaga yozmasdan: Pro ochilsa birinchi 7 kunda nechta vazifa va necha daqiqa bo'lardi (to'lov oynasi uchun). */
+export async function previewWeek(goal: Goal, today = tashkentToday()): Promise<{ count: number; minutes: number }> {
+  const ctx = await planContext(goal, today);
+  const drafts = buildPlan({ ...ctx.input, today, windowDays: DAY_WINDOW, needsDiagnostic: false, loadBoost: 1 });
+  return { count: drafts.length, minutes: drafts.reduce((s, d) => s + d.minutes, 0) };
+}
+
 /**
  * Shu imtihon Pro'si bormi — va Pro holatini maqsadga yozadi: Pro ochilgan (proSince yo'q) — `proSince = bugun` va
  * reja tuziladi; Pro tugagan — `proSince = null` (sur'at va nazorat keyingi Pro kunidan qayta boshlanadi).

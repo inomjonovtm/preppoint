@@ -6,7 +6,7 @@ import { prisma } from '../../src/db';
 import { updateSettings } from '../../src/services/settings';
 import { tutorExplain } from '../../src/services/tutor';
 import type { AiClient } from '../../src/services/ai/anthropic';
-import { api, makeTest, makeUser, resetDb } from './helpers';
+import { api, makeTest, makeUser, resetDb, softPaywall } from './helpers';
 
 /**
  * Xavfsizlik auditi (2026-12-06), bazali qism:
@@ -24,6 +24,8 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await resetDb();
+  // funksiyalarning o'zi sinovda (tekin oqim bilan) — yumshoq paywall rejimi
+  await softPaywall();
   await prisma.adminUser.deleteMany();
   await prisma.auditLog.deleteMany();
 });

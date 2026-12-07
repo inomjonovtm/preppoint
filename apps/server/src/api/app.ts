@@ -10,6 +10,7 @@ import { keys, redis } from '../redis';
 import { getBot } from '../bot/bot';
 import { prisma } from '../db';
 import { adminRoutes, openRoutes, userRoutes } from './routes';
+import { collectUserRoute, requirePro } from './paywall';
 import { loadSettings, maintenanceExempt, settings } from '../services/settings';
 // kun ichidagi moslashuv (mashqdan keyin) — submit hook'i ro'yxatdan o'tadi
 import '../services/coachPlan';
@@ -83,7 +84,10 @@ export async function buildApp(): Promise<FastifyInstance> {
     async (api) => {
       for (const m of openRoutes) await api.register(m);
       await api.register(async (authed) => {
+        authed.addHook('onRoute', collectUserRoute);
         authed.addHook('preHandler', requireUser);
+        // qattiq paywall: ochiq ro'yxatdan tashqari — kamida bitta faol Pro
+        authed.addHook('preHandler', requirePro);
         for (const m of userRoutes) await authed.register(m);
       });
       if (adminRoutes) await api.register(adminRoutes, { prefix: '/admin' });

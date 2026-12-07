@@ -113,6 +113,7 @@ describe('daraja testi natijasi — Pro', () => {
   });
 
   it("tekin: natija Bosh sahifa (GoalSummary), /stats va /tests orqali ham oshkor bo'lmaydi", async () => {
+    await softPaywall();
     const { user, auth, goalId } = await diagnosticDone();
     const me = await api(app, 'GET', '/api/me', auth);
     const g = me.body.goals.find((x: { id: string }) => x.id === goalId);

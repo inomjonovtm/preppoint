@@ -5,7 +5,7 @@ import { buildApp } from '../../src/api/app';
 import { prisma } from '../../src/db';
 import { canStartTest } from '../../src/services/access';
 import { loadSettings } from '../../src/services/settings';
-import { api, makeTest, makeUser, resetDb } from './helpers';
+import { api, makeTest, makeUser, resetDb, softPaywall } from './helpers';
 
 let app: FastifyInstance;
 beforeAll(async () => {
@@ -106,7 +106,8 @@ describe('GET /api/plan — tekin va Pro', () => {
   });
 });
 
-describe('canStartTest — tekin mock chegarasi', () => {
+describe('canStartTest — tekin mock chegarasi (yumshoq rejim)', () => {
+  beforeEach(() => softPaywall());
   it("standart: mock — faqat Pro (free.mocksPerMonth = 0)", async () => {
     const { user } = await makeUser();
     const mock = await makeTest({ exam: 'sat', subject: 'math', kind: 'mock' });

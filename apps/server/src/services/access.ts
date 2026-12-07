@@ -57,6 +57,8 @@ export async function canStartTest(user: TierUser, test: StartTest, planItem: { 
     return (await matchesActiveGoal(user.id, test.subject, test.variant ?? null)) === false ? { ok: false, reason: 'pro_required' } : { ok: true };
   }
   if (pro) return { ok: true };
+  // qattiq paywall: daraja testidan boshqa hamma narsa — shu imtihon Pro'si (bot testlari ham shu yerdan o'tadi)
+  if (settings.bool('paywall.hard')) return { ok: false, reason: 'pro_required' };
   if (test.pro) return { ok: false, reason: 'pro_required' };
   // shaxsiy reja — Pro: reja elementi orqali boshlash tekin foydalanuvchiga yopiq
   if (planItem) return { ok: false, reason: 'pro_required' };

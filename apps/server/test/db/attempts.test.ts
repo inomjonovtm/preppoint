@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { addDaysStr, tashkentToday } from '@marra/shared';
 import { buildApp } from '../../src/api/app';
 import { prisma } from '../../src/db';
-import { api, makeTest, makeUser, resetDb } from './helpers';
+import { api, makeTest, makeUser, resetDb, softPaywall } from './helpers';
 import { closeExpiredAttempts } from '../../src/services/attempts';
 import { loadSettings } from '../../src/services/settings';
 
@@ -149,6 +149,7 @@ describe('test yechish', () => {
   });
 
   it("javobsiz tashlab ketilgan mock tekin oylik limitni yemaydi", async () => {
+    await softPaywall();
     // 2026-12-06 dan standart 0 (mock — Pro); admin tekin mock bersa limit shunday ishlaydi
     await prisma.setting.create({ data: { key: 'free.mocksPerMonth', value: 1 } });
     await loadSettings(true);

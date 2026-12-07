@@ -1,8 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { EXAM_CODES, tashkentToday, type ExamCode, type CreateGoalsRes, type ExamDateView, type GoalSummary, type PlanRes, type TodayRes } from '@marra/shared';
+import { EXAM_CODES, tashkentToday, type ExamCode, type CreateGoalsRes, type ExamDateView, type GoalSummary, type PaywallRes, type PlanRes, type TodayRes } from '@marra/shared';
 import { prisma } from '../../db';
 import { createGoals, deleteGoal, updateGoal } from '../../services/goals';
+import { paywallTeaser } from '../../services/paywall';
 import { planView, todayView } from '../../services/plans';
 
 export async function goalRoutes(app: FastifyInstance) {
@@ -25,6 +26,12 @@ export async function goalRoutes(app: FastifyInstance) {
   });
 
   app.get('/today', async (req): Promise<TodayRes> => todayView(req.userId));
+
+  /** To'lov oynasi: daraja testidan keyingi xulosa (ball va foizlarsiz) va birinchi hafta hajmi. */
+  app.get('/paywall/:goalId', async (req): Promise<PaywallRes> => {
+    const { goalId } = z.object({ goalId: z.string().min(1).max(40) }).parse(req.params);
+    return paywallTeaser(req.userId, goalId);
+  });
 
   /** Rasmiy imtihon sanalari (onboarding kalendari uchun) — bugundan keyingilar. */
   app.get('/exam-dates', async (req): Promise<ExamDateView[]> => {
