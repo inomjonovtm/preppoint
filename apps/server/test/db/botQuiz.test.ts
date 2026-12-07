@@ -285,7 +285,7 @@ describe('botda test yechish', () => {
     const { user } = await makeUser({ pro: true });
     const tg = Number(user.telegramId);
     const test = await botTest();
-    const goal = await prisma.goal.create({ data: { userId: user.id, examCode: 'sat', target: 1400, examDate: '2099-01-01', minutesPerDay: 40, studyDays: [1, 2, 3, 4, 5, 6, 7], reminderAt: '19:00', baseline: { type: 'beginner' } } });
+    const goal = await prisma.goal.create({ data: { userId: user.id, examCode: 'sat', target: 1400, examDate: '2099-01-01', minutesPerDay: 40, studyDays: [1, 2, 3, 4, 5, 6, 7], reminderAt: '19:00', baseline: { type: 'beginner' }, proSince: tashkentToday() } });
     const item = await prisma.planItem.create({ data: { goalId: goal.id, date: tashkentToday(), kind: 'practice', testId: test.id, topicId: test.topicId, minutes: 20 } });
     await bot.handleUpdate(msg(tg, '/reja'));
     expect(texts().at(-1)).toContain('Bugungi reja');

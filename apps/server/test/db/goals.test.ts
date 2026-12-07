@@ -40,7 +40,7 @@ describe('POST /api/goals', () => {
   });
 
   it("ertangi imtihon — 200, shoshilinch reja; foydalanuvchi ro'yxatdan o'tgan deb belgilanadi", async () => {
-    const { user, auth } = await makeUser();
+    const { user, auth } = await makeUser({ pro: true }); // reja — faqat Pro
     await makeTest({ exam: 'sat', subject: 'math', kind: 'diagnostic' });
     const r = await api(app, 'POST', '/api/goals', auth, goalBody({ examDate: addDaysStr(today(), 1) }));
     expect(r.status).toBe(200);

@@ -3,7 +3,7 @@ import { EXAM_CODES, addDaysStr, cefrLevelTarget, isDayStr, tashkentToday, valid
 import { prisma } from '../db';
 import { HttpError, badRequest, notFound } from '../lib/errors';
 import { track } from './events';
-import { regeneratePlan } from './plans';
+import { ensureProStart, regeneratePlan } from './plans';
 import { toGoalSummary } from './goalSummary';
 import { hasExamPro } from './subscription';
 import { maybeRewardReferral } from './referral';
@@ -86,7 +86,8 @@ export async function createGoals(userId: string, raw: unknown): Promise<CreateG
     const goal = await prisma.goal.create({
       data: { userId, examCode: b.examCode, subjectSlug: slug, variant: b.examCode === 'ielts' ? b.variant! : null, target: b.target, examDate: b.examDate, minutesPerDay: b.minutesPerDay, studyDays: b.studyDays, reminderAt: b.reminderAt, baseline: b.baseline },
     });
-    await regeneratePlan(goal.id);
+    // reja faqat Pro bilan: Pro bo'lsa proSince = bugun va reja shu kundan
+    await ensureProStart(goal.id);
     created.push(goal);
   }
   await prisma.user.updateMany({ where: { id: userId, onboardedAt: null }, data: { onboardedAt: new Date() } });

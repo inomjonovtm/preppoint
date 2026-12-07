@@ -11,6 +11,8 @@ import { getBot } from '../bot/bot';
 import { prisma } from '../db';
 import { adminRoutes, openRoutes, userRoutes } from './routes';
 import { loadSettings, maintenanceExempt, settings } from '../services/settings';
+// kun ichidagi moslashuv (mashqdan keyin) — submit hook'i ro'yxatdan o'tadi
+import '../services/coachPlan';
 
 declare module 'fastify' {
   interface FastifyRequest {

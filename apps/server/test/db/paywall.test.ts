@@ -135,7 +135,7 @@ describe('daraja testi natijasi — Pro', () => {
 });
 
 describe('shaxsiy reja — Pro', () => {
-  it("tekin: GET /plan — locked, elementlar bo'sh, maqsad xulosasi bor; reja fonda tuzilgan va Pro bo'lgach ochiladi", async () => {
+  it("tekin: GET /plan — locked, elementlar bo'sh, maqsad xulosasi bor; reja tuzilmaydi (2026-12-07), Pro bo'lgach darhol tuziladi va ochiladi", async () => {
     const u = await makeUser();
     await makeTest({ exam: 'sat', subject: 'math', kind: 'diagnostic' });
     await makeTest({ exam: 'sat', subject: 'math', kind: 'practice' });
@@ -144,7 +144,7 @@ describe('shaxsiy reja — Pro', () => {
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ locked: true, items: [], lockedFrom: today() });
     expect(r.body.goal).toMatchObject({ id: goalId, examCode: 'sat', lastScore: null });
-    expect(await prisma.planItem.count({ where: { goalId } })).toBeGreaterThan(10);
+    expect(await prisma.planItem.count({ where: { goalId } })).toBe(0);
 
     await proFor(u.user.id);
     const p = await api(app, 'GET', `/api/plan?goalId=${goalId}`, u.auth);
@@ -174,7 +174,8 @@ describe('shaxsiy reja — Pro', () => {
     const u = await makeUser();
     const practice = await makeTest({ exam: 'sat', subject: 'math', kind: 'practice' });
     const goalId = (await api(app, 'POST', '/api/goals', u.auth, goalBody({ baseline: { type: 'beginner' } }))).body.goals[0].id;
-    const item = await prisma.planItem.findFirstOrThrow({ where: { goalId, kind: 'practice' } });
+    // tekin maqsadda reja yo'q; eski (Pro davridan qolgan) element orqali ham boshlab bo'lmaydi
+    const item = await prisma.planItem.create({ data: { goalId, date: today(), kind: 'practice', testId: practice.id, minutes: 15 } });
     const r = await api(app, 'POST', `/api/tests/${practice.id}/start`, u.auth, { planItemId: item.id });
     expect(r.status).toBe(402);
     expect(r.body.code ?? r.body.error).toBe('pro_required');

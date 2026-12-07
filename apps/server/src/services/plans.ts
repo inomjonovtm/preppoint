@@ -1,5 +1,6 @@
-import { addDaysStr, buildPlan, shiftMissed, tashkentToday, type PlanItemState, type PlanItemView, type PlanPractice, type PlanRes, type TodayRes } from '@marra/shared';
-import type { Goal, PlanItem, Prisma } from '@prisma/client';
+import { addDaysStr, buildPlan, isoWeekday, shiftMissed, tashkentToday, type PlanItemDraft, type PlanItemState, type PlanItemView, type PlanPractice, type PlanRes, type TodayRes, type TopicMastery } from '@marra/shared';
+import { Prisma, type Goal, type PlanItem } from '@prisma/client';
+import { goalMastery, PRODUCTIVE_SKILLS } from './goalMastery';
 import { prisma } from '../db';
 import { notFound } from '../lib/errors';
 import { planLockDate } from './access';
@@ -15,13 +16,6 @@ export function testScope(goal: Pick<Goal, 'examCode' | 'subjectSlug' | 'variant
   };
 }
 
-/** Oxirgi daraja testi yoki mock natijasidan mavzular aniqligi (0..1); zaiflik — 1 − aniqlik. */
-async function accuracyOf(goalId: string): Promise<Record<string, number>> {
-  const last = await prisma.attempt.findFirst({ where: { goalId, status: 'submitted', kind: { in: ['mock', 'diagnostic'] } }, orderBy: { submittedAt: 'desc' }, select: { result: true } });
-  const topics = (last?.result as { topics?: { topicId: string; correct: number; total: number }[] } | null)?.topics ?? [];
-  return Object.fromEntries(topics.filter((t) => t.total > 0).map((t) => [t.topicId, t.correct / t.total]));
-}
-
 /**
  * Testlar qiyinligi (1..3): savollar `difficulty` sining o'rtachasi — bitta guruhlangan so'rov bilan (keshsiz: saveTree
  * yoki seed savol qiyinligini o'zgartirsa, keyingi reja darhol hisobga oladi). Savolsiz test — ro'yxatda yo'q.
@@ -34,55 +28,125 @@ export async function testDifficulties(testIds: string[]): Promise<Map<string, n
   return new Map(rows.map((r) => [r.test_id, Number(r.d)]));
 }
 
-/**
- * Rejani bugundan (bugun bajarilgan vazifa bo'lsa — ertadan) qayta tuzadi. O'tgan, bajarilgan va urinishga
- * bog'langan elementlarga tegilmaydi.
- */
-export async function regeneratePlan(goalId: string, today = tashkentToday()): Promise<void> {
-  const goal = await prisma.goal.findUniqueOrThrow({ where: { id: goalId } });
+const DAY_WINDOW = 7;
+const isProtected = (i: Pick<PlanItem, 'status' | 'attemptId' | 'source'>) => i.status !== 'todo' || !!i.attemptId || i.source !== 'plan';
+
+/** Rejaning umumiy kirishi: testlar havzasi, o'zlashtirishdan zaiflik/aniqlik va bahosiz (kvota) mavzular. */
+async function planContext(goal: Goal, today: string) {
   const scope = testScope(goal);
-  const [diag, mocks, practice, diagDone, doneToday] = await Promise.all([
+  const [diag, mocks, practice, diagDone, { mastery, topics }] = await Promise.all([
     prisma.test.findFirst({ where: { ...scope, kind: 'diagnostic' }, orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }], select: { id: true } }),
     prisma.test.findMany({ where: { ...scope, kind: 'mock' }, orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }], select: { id: true } }),
     prisma.test.findMany({ where: { ...scope, kind: 'practice', topicId: { not: null } }, orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }], select: { id: true, topicId: true, minutes: true } }),
-    prisma.attempt.count({ where: { goalId, status: 'submitted', kind: 'diagnostic' } }),
-    prisma.planItem.count({ where: { goalId, date: today, status: 'done' } }),
+    prisma.attempt.count({ where: { goalId: goal.id, status: 'submitted', kind: 'diagnostic' } }),
+    goalMastery(goal, today),
   ]);
-  const baseline = (goal.baseline ?? {}) as { type?: string };
-  const start = doneToday ? addDaysStr(today, 1) : today;
   // har mavzuning barcha mashq testlari qiyinligi bilan: reja mavzu bo'yicha maqsad qiyinlikka eng yaqinini tanlaydi
-  const [difficulty, accuracy] = await Promise.all([testDifficulties(practice.map((p) => p.id)), accuracyOf(goalId)]);
+  const difficulty = await testDifficulties(practice.map((p) => p.id));
   const pool: PlanPractice[] = practice
     .filter((p) => p.topicId && difficulty.has(p.id))
     .map((p) => ({ topicId: p.topicId!, testId: p.id, minutes: Math.min(30, Math.max(5, p.minutes)), difficulty: difficulty.get(p.id) }));
-  const drafts = buildPlan({
-    today: start,
-    examDate: goal.examDate,
-    minutesPerDay: goal.minutesPerDay,
-    studyDays: goal.studyDays,
-    needsDiagnostic: baseline.type === 'unknown' && diagDone === 0,
-    diagnosticTestId: diag?.id ?? null,
-    mockTestIds: mocks.map((m) => m.id),
-    practice: pool,
-    weakness: Object.fromEntries(Object.entries(accuracy).map(([k, v]) => [k, 1 - v])),
-    accuracy,
-  });
-  await prisma.$transaction([
-    prisma.planItem.deleteMany({ where: { goalId, date: { gte: today }, status: 'todo', attemptId: null } }),
-    prisma.planItem.createMany({ data: drafts.map((d) => ({ goalId, date: d.date, kind: d.kind, testId: d.testId, topicId: d.topicId, minutes: d.minutes })) }),
-  ]);
+  const weakness: Record<string, number> = {};
+  const accuracy: Record<string, number> = {};
+  for (const [id, t] of Object.entries(mastery)) {
+    weakness[id] = 1 - t.m;
+    if (t.n > 0) accuracy[id] = t.m;
+  }
+  // Writing / Speaking bahosi yo'q — vaznli tanlovdan tashqari, haftasiga bir marta
+  const quotaTopics = topics.filter((t) => t.skill && PRODUCTIVE_SKILLS.has(t.skill) && !(mastery[t.id]?.n > 0)).map((t) => t.id);
+  const baseline = (goal.baseline ?? {}) as { type?: string };
+  return {
+    mastery,
+    input: {
+      examDate: goal.examDate,
+      minutesPerDay: goal.minutesPerDay,
+      studyDays: goal.studyDays,
+      needsDiagnostic: baseline.type === 'unknown' && diagDone === 0,
+      diagnosticTestId: diag?.id ?? null,
+      mockTestIds: mocks.map((m) => m.id),
+      practice: pool,
+      weakness,
+      accuracy,
+      quotaTopics,
+      loadBoost: goal.loadBoost,
+    },
+  };
 }
 
-/** O'tib ketgan bajarilmaganlar → «missed», nusxasi keyingi bo'sh o'qish kuniga (worker har kuni chaqiradi). */
+const toRow = (goalId: string, d: PlanItemDraft) => ({ goalId, date: d.date, kind: d.kind, testId: d.testId, topicId: d.topicId, minutes: d.minutes, reason: d.reason ? (d.reason as unknown as Prisma.InputJsonValue) : Prisma.JsonNull });
+
+/**
+ * To'liq rejani bugundan (bugun bajarilgan vazifa bo'lsa — ertadan) imtihongacha qayta tuzadi — faqat shu imtihon
+ * Pro'si bo'lsa (Pro'siz maqsadda reja yo'q). Bajarilgan, urinishga bog'langan, o'tkazilgan nusxa va o'quvchi surgan
+ * elementlarga tegilmaydi.
+ */
+export async function regeneratePlan(goalId: string, today = tashkentToday()): Promise<void> {
+  const goal = await prisma.goal.findUniqueOrThrow({ where: { id: goalId } });
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: goal.userId }, select: { id: true, premiumUntil: true, proUntil: true } });
+  const replaceable = { goalId, date: { gte: today }, status: 'todo', attemptId: null, source: 'plan' } satisfies Prisma.PlanItemWhereInput;
+  if (!(await hasExamPro(user, goal.examCode))) {
+    await prisma.planItem.deleteMany({ where: replaceable });
+    return;
+  }
+  const doneToday = await prisma.planItem.count({ where: { goalId, date: today, status: 'done' } });
+  const start = doneToday ? addDaysStr(today, 1) : today;
+  const [ctx, kept] = await Promise.all([
+    planContext(goal, start),
+    prisma.planItem.findMany({ where: { goalId, date: { gte: start }, status: 'todo', source: { not: 'plan' } }, select: { date: true, minutes: true } }),
+  ]);
+  const drafts = buildPlan({ ...ctx.input, today: start, rampFrom: goal.proSince ?? start, reserved: kept });
+  await prisma.$transaction([prisma.planItem.deleteMany({ where: replaceable }), prisma.planItem.createMany({ data: drafts.map((d) => toRow(goalId, d)) })]);
+}
+
+/**
+ * Kechki qayta tuzish: faqat keyingi 7 kun. Mock, daraja testi, imtihon arafasi va himoyalangan elementlar joyida
+ * qoladi; ularning daqiqasi kun yuklamasidan ayiriladi. Xatolar daftarida bugun muddati kelgan kartalar bo'lsa —
+ * bugun takrorlash. Eski va yangi oyna (o'zgarishlar jurnali uchun) qaytariladi.
+ */
+export async function rebuildWindow(goal: Goal, today = tashkentToday()): Promise<{ before: PlanItem[]; after: PlanItemDraft[]; mastery: Record<string, TopicMastery> }> {
+  const end = addDaysStr(today, DAY_WINDOW);
+  const eve = addDaysStr(goal.examDate, -1);
+  const [existing, due, ctx] = await Promise.all([
+    prisma.planItem.findMany({ where: { goalId: goal.id, date: { gte: today, lt: end } } }),
+    prisma.reviewCard.count({ where: { userId: goal.userId, examCode: goal.examCode, dueOn: { lte: today } } }),
+    planContext(goal, today),
+  ]);
+  const before = existing.filter((i) => !isProtected(i) && (i.kind === 'practice' || (i.kind === 'review' && i.date !== eve)));
+  const replace = new Set(before.map((i) => i.id));
+  const reserved = existing.filter((i) => !replace.has(i.id) && i.status !== 'missed').map((i) => ({ date: i.date, minutes: i.minutes }));
+  const dueReview = due > 0 && goal.studyDays.includes(isoWeekday(today)) && today < goal.examDate ? { date: today, minutes: Math.min(15, Math.max(5, due)) } : null;
+  const after = buildPlan({ ...ctx.input, today, windowDays: DAY_WINDOW, needsDiagnostic: false, rampFrom: goal.proSince ?? today, reserved, dueReview });
+  await prisma.$transaction([prisma.planItem.deleteMany({ where: { id: { in: [...replace] } } }), prisma.planItem.createMany({ data: after.map((d) => toRow(goal.id, d)) })]);
+  return { before, after, mastery: ctx.mastery };
+}
+
+/**
+ * Shu imtihon Pro'si bormi — va Pro holatini maqsadga yozadi: Pro ochilgan (proSince yo'q) — `proSince = bugun` va
+ * reja tuziladi; Pro tugagan — `proSince = null` (sur'at va nazorat keyingi Pro kunidan qayta boshlanadi).
+ */
+export async function ensureProStart(goalId: string, today = tashkentToday()): Promise<boolean> {
+  const goal = await prisma.goal.findUniqueOrThrow({ where: { id: goalId }, include: { user: { select: { id: true, premiumUntil: true, proUntil: true } } } });
+  const pro = await hasExamPro(goal.user, goal.examCode);
+  if (pro && !goal.proSince) {
+    const claimed = await prisma.goal.updateMany({ where: { id: goalId, proSince: null }, data: { proSince: today } });
+    if (claimed.count) await regeneratePlan(goalId, today);
+  } else if (!pro && goal.proSince) {
+    await prisma.goal.update({ where: { id: goalId }, data: { proSince: null } });
+  }
+  return pro;
+}
+
+/** O'tib ketgan bajarilmaganlar → «missed», nusxasi («carried») keyingi bo'sh o'qish kuniga (faqat Pro maqsadlarda). */
 export async function applyShiftMissed(goalId: string, today = tashkentToday()): Promise<number> {
-  const goal = await prisma.goal.findUniqueOrThrow({ where: { id: goalId }, include: { items: true } });
+  const goal = await prisma.goal.findUniqueOrThrow({ where: { id: goalId }, include: { items: true, user: { select: { id: true, premiumUntil: true, proUntil: true } } } });
+  if (!(await hasExamPro(goal.user, goal.examCode))) return 0;
   const states: PlanItemState[] = goal.items.map((i) => ({ id: i.id, date: i.date, kind: i.kind as PlanItemState['kind'], testId: i.testId, topicId: i.topicId, minutes: i.minutes, status: i.status as PlanItemState['status'] }));
   const out = shiftMissed(states, today, goal.studyDays, goal.examDate);
   const missed = out.filter((o) => o.id && o.status === 'missed' && goal.items.find((i) => i.id === o.id)?.status === 'todo').map((o) => o.id);
   const copies = out.filter((o) => !o.id);
   await prisma.$transaction([
     prisma.planItem.updateMany({ where: { id: { in: missed } }, data: { status: 'missed' } }),
-    prisma.planItem.createMany({ data: copies.map((c) => ({ goalId, date: c.date, kind: c.kind, testId: c.testId, topicId: c.topicId, minutes: c.minutes })) }),
+    prisma.planItem.createMany({ data: copies.map((c) => ({ goalId, date: c.date, kind: c.kind, testId: c.testId, topicId: c.topicId, minutes: c.minutes, source: 'carried' })) }),
   ]);
   return missed.length;
 }
@@ -131,6 +195,8 @@ export async function planView(userId: string, goalId: string): Promise<PlanRes>
   // shu maqsad imtihoni uchun Pro
   const pro = await hasExamPro(user, goal.examCode);
   const lockedFrom = planLockDate(goal, pro);
+  // to'lovdan keyin birinchi ochilishda reja darhol tuziladi
+  if (pro && !goal.proSince) await ensureProStart(goal.id);
   if (!pro) return { goal: await toGoalSummary(goal, tashkentToday(), false), items: [], lockedFrom, locked: true };
   const items = await prisma.planItem.findMany({ where: { goalId }, orderBy: [{ date: 'asc' }, { kind: 'asc' }] });
   const title = await titlesFor(items);
@@ -146,6 +212,7 @@ export async function todayView(userId: string, today = tashkentToday()): Promis
       out.goals.push({ goal: await toGoalSummary(goal, today, false), items: [], nextMock: null, locked: true });
       continue;
     }
+    if (!goal.proSince) await ensureProStart(goal.id, today);
     const [items, next] = await Promise.all([
       prisma.planItem.findMany({ where: { goalId: goal.id, date: today }, orderBy: { kind: 'asc' } }),
       prisma.planItem.findFirst({ where: { goalId: goal.id, kind: 'mock', status: 'todo', date: { gte: today } }, orderBy: { date: 'asc' }, select: { date: true } }),
