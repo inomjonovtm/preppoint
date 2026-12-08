@@ -6,7 +6,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { AppConfig, PayProvider } from '@marra/shared';
-import { getConfig } from '../../api';
+import { authMode, getConfig } from '../../api';
 import { trackPublicPage } from '../../analytics';
 import { Logo, LogoMark } from '../../components/logo';
 import { TgIcon, WebLoginDialog, hasPendingLogin } from '../WebLogin';
@@ -14,6 +14,9 @@ import { UZ, type AiKey, type LCopy, type PayInfo } from './copy';
 import { ORIGIN, ROUTE_META } from '../../seo';
 import '@fontsource-variable/onest';
 import '../landing.css';
+// qo'llanma sahifalari lazy bo'lakda, lekin ularning tayyor HTML'i JS'dan oldin uslubli ko'rinsin — CSS asosiy faylda
+import '../guides/guides.css';
+import '../tools/tools.css';
 
 export type V = CSSProperties & Record<`--${string}`, string | number>;
 
@@ -220,19 +223,24 @@ export interface Shell {
   pay: PayInfo;
   openLogin: () => void;
   reduced: boolean;
+  /** Kirgan foydalanuvchi (effektdan keyin; prerender va birinchi chizishda false). */
+  authed: boolean;
   /** Shu sahifadagi langar: silliq aylantirish (yo'q bo'lsa — oddiy havola). */
   go: (id: string) => (e: MouseEvent) => void;
 }
 
-export function LandingShell({ t, path, description, home, nav, title, children }: {
+export function LandingShell({ t, path, description, home, nav, title, langHref, children }: {
   t: LCopy;
   /** Kanonik yo'l: '/', '/ru', '/sat' … */
   path: string;
   description: string;
   /** Bosh sahifa (uz yoki ru): footer langarlari shu sahifada; til almashtirgich ko'rinadi. */
   home: boolean;
+  /** [langar id, matn]; id «/» bilan boshlansa — oddiy havola (boshqa sahifa). */
   nav: [string, string][];
   title: string;
+  /** Shu sahifaning boshqa tildagi versiyasi (bo'lsa — til almashtirgich ko'rinadi). */
+  langHref?: string;
   children: (s: Shell) => ReactNode;
 }) {
   const [cfg, setCfg] = useState<AppConfig | null>(null);
@@ -256,6 +264,9 @@ export function LandingShell({ t, path, description, home, nav, title, children 
   useEffect(() => {
     getConfig().then(setCfg).catch(() => setCfg(null));
   }, []);
+  // qo'llanmalarni kirgan foydalanuvchi ham ochadi: «Kirish» o'rniga «Ilovaga o'tish» (effektda — hydrate bir xil)
+  const [authed, setAuthed] = useState(false);
+  useEffect(() => setAuthed(authMode() !== 'anon'), []);
   // analitika (admin'da ID kiritilgan bo'lsa): har ochiq sahifa — bitta ko'rish
   const metrica = cfg?.analytics?.yandexMetrica ?? null;
   useEffect(() => {
@@ -320,23 +331,31 @@ export function LandingShell({ t, path, description, home, nav, title, children 
               <Logo size={32} />
             </a>
             <nav aria-label={t.navAria}>
-              {nav.map(([id, label]) => (
-                <a key={id} href={`#${id}`} onClick={go(id)}>{label}</a>
-              ))}
+              {nav.map(([id, label]) =>
+                id.startsWith('/') ? (
+                  <a key={id} href={id} aria-current={id === path ? 'page' : undefined}>{label}</a>
+                ) : (
+                  <a key={id} href={`#${id}`} onClick={go(id)}>{label}</a>
+                ),
+              )}
             </nav>
             <div className="lp-nav-r">
-              {home && (
-                <a className="lp-lang" href={t.langSwitch.href} hrefLang={t.lang === 'ru' ? 'uz' : 'ru'} aria-label={t.langSwitch.aria}>{t.langSwitch.label}</a>
+              {(home || langHref) && (
+                <a className="lp-lang" href={langHref ?? t.langSwitch.href} hrefLang={t.lang === 'ru' ? 'uz' : 'ru'} aria-label={t.langSwitch.aria}>{t.langSwitch.label}</a>
               )}
-              <button type="button" className="lp-btn ghost lp-btn-sm" onClick={openLogin}>{t.login}</button>
+              {authed ? (
+                <a className="lp-btn ink lp-btn-sm" href="/">{t.toApp}</a>
+              ) : (
+                <button type="button" className="lp-btn ghost lp-btn-sm" onClick={openLogin}>{t.login}</button>
+              )}
             </div>
           </div>
         </header>
 
-        <main id="asosiy">{children({ cfg, bot, tgStart, support, partner, pay, openLogin, reduced, go })}</main>
+        <main id="asosiy">{children({ cfg, bot, tgStart, support, partner, pay, openLogin, reduced, go, authed })}</main>
 
         <footer className="lp-foot">
-          <div className={`lp-wrap lp-foot-in${f.exams ? ' four' : ''}`}>
+          <div className={`lp-wrap lp-foot-in${f.exams ? ' five' : ' four'}`}>
             <div className="lp-foot-brand">
               <Logo size={28} />
               <p>{f.brand}</p>
@@ -355,6 +374,12 @@ export function LandingShell({ t, path, description, home, nav, title, children 
                 <a href="/cefr">CEFR Multilevel</a>
               </nav>
             )}
+            <nav aria-label={f.useful}>
+              <b>{f.useful}</b>
+              {f.usefulLinks.map(([href, label]) => (
+                <a key={href} href={href}>{label}</a>
+              ))}
+            </nav>
             <nav aria-label={f.contact}>
               <b>{f.contact}</b>
               <a href={`https://t.me/${bot}`} target="_blank" rel="noopener noreferrer">{f.bot}</a>

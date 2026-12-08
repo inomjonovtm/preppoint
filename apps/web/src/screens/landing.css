@@ -591,3 +591,12 @@
 
 /* kirish oynasi ochiq: orqadagi doimiy animatsiyalar to'xtaydi (protsessor bo'shaydi) */
 .lp-modal-open .lp-ex, .lp-modal-open .lp-mq-track, .lp-modal-open .lp-wave i, .lp-modal-open .lp-final-shapes i, .lp-modal-open .lp-srs-run, .lp-modal-open .lp-typing i { animation-play-state: paused; }
+
+/* footer: o'zbekchada 5 ustun (Mahsulot, Imtihonlar, Foydali, Aloqa, Hujjatlar) */
+.lp-foot-in.five { grid-template-columns: minmax(0, 1.3fr) repeat(5, minmax(0, 0.72fr)); gap: 24px; }
+@media (max-width: 1100px) {
+  .lp-foot-in.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .lp-foot-in.five .lp-foot-brand { grid-column: 1 / -1; }
+}
+@media (max-width: 960px) { .lp-foot-in.five { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .lp-foot-in.five { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

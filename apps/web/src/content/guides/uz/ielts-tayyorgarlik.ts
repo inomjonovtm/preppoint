@@ -1,0 +1,51 @@
+import type { Guide } from '../../types';
+
+/** Namuna maqola (boshqalari shu tuzilmada). Faktlar — docs/EXAM_FORMATS.md, 2-bo'lim (IELTS). */
+export const guide: Guide = {
+  slug: 'ielts-ga-qanday-tayyorlanish',
+  lang: 'uz',
+  exam: 'ielts',
+  title: "IELTS'ga qanday tayyorlanish: noldan imtihongacha reja",
+  description: "IELTS'ga mustaqil tayyorgarlik: format, har bo'lim uchun strategiya, necha oy kerakligi va kunlik reja namunasi. Bepul daraja testi bilan boshlang.",
+  h1: "IELTS'ga qanday tayyorlanish: noldan imtihongacha reja",
+  lead: "Qisqa javob: avval hozirgi darajangizni aniqlang, maqsad band va imtihon sanasini belgilang, keyin har kuni 40–90 daqiqa 4 ko'nikmani navbat bilan mashq qiling va har 1–2 haftada to'liq mock yeching.",
+  updated: '2026-12-08',
+  blocks: [
+    { t: 'h2', text: 'IELTS formati qisqacha' },
+    { t: 'p', text: "IELTS 4 ko'nikmani tekshiradi. Listening, Reading va Writing bir kunda, ketma-ket topshiriladi; Speaking — imtihonchi bilan alohida suhbat. Natija 0–9 band shkalasida, 0.5 qadam bilan." },
+    {
+      t: 'table',
+      head: ["Bo'lim", 'Vaqt', 'Hajm'],
+      rows: [
+        ['Listening', '30 daqiqa', '40 savol, 4 qism'],
+        ['Reading', '60 daqiqa', '40 savol, 3 matn'],
+        ['Writing', '60 daqiqa', '2 topshiriq (Task 2 ikki barobar og\'ir)'],
+        ['Speaking', '11–14 daqiqa', '3 qism'],
+      ],
+    },
+    { t: 'p', text: "Academic va General Training'da Listening va Speaking bir xil; Reading matnlari va Writing Task 1 farq qiladi. Chet elda o'qish uchun odatda **Academic** kerak bo'ladi." },
+    { t: 'h2', text: 'Necha oy tayyorlanish kerak' },
+    { t: 'p', text: "Bu boshlang'ich darajaga bog'liq. Umumiy mo'ljal: bir band ko'tarilish uchun muntazam mashq bilan taxminan 2–3 oy kerak bo'ladi. Shuning uchun birinchi qadam — haqiqiy darajani bilish: taxmin bilan reja tuzib bo'lmaydi." },
+    { t: 'cta' },
+    { t: 'h2', text: "Har bo'lim uchun strategiya" },
+    { t: 'h3', text: 'Listening' },
+    { t: 'ul', items: ["Audio boshlanishidan oldin savollarni o'qib, kalit so'zlarni belgilang.", "Javob so'zma-so'z emas, sinonim bilan keladi — sinonimlarni yig'ib boring.", "Imlo va so'z soni chegarasi («NO MORE THAN TWO WORDS») — eng ko'p ball yo'qotiladigan joy."] },
+    { t: 'h3', text: 'Reading' },
+    { t: 'ul', items: ["Har matnga taxminan 20 daqiqa ajrating.", "True / False / Not Given'da: False — matn aksini aytadi, Not Given — matnda bu haqda ma'lumot yo'q.", "Avval savol, keyin matndan kerakli joyni qidiring — butun matnni boshidan o'qimang."] },
+    { t: 'h3', text: 'Writing' },
+    { t: 'ul', items: ["Task 2 ga 40 daqiqa, Task 1 ga 20 daqiqa ajrating: Task 2 bahoda ikki barobar og'ir.", "Har inshoni 4 mezon bo'yicha tekshiring: topshiriqqa javob, izchillik, lug'at, grammatika.", "Yozgan ishingizga baho va izoh olmasangiz, xatolar takrorlanaveradi."] },
+    { t: 'h3', text: 'Speaking' },
+    { t: 'ul', items: ["Part 2 da 1 daqiqa tayyorlanish beriladi — reja tuzing: nima, qachon, nega, his-tuyg'u.", "Qisqa «yes/no» javob bermang: fikrni misol bilan kengaytiring.", "O'zingizni yozib oling va eshiting — talaffuz va pauzalar shunda ko'rinadi."] },
+    { t: 'h2', text: 'Kunlik reja namunasi (60 daqiqa)' },
+    { t: 'ol', items: ["Lug'at — 10 daqiqa (20 ta yangi so'z, oldingilarini takrorlash).", "Zaif ko'nikma bo'yicha mashq — 30 daqiqa.", "Kecha xato qilingan savollarni qayta yechish — 10 daqiqa.", "Speaking yoki Writing — 10 daqiqa (navbat bilan)."] },
+    { t: 'tip', text: "PrepPoint'da bu reja avtomatik tuziladi: har kecha natijalaringizga qarab ertangi kun qayta hisoblanadi, zaif mavzuga ko'proq vaqt beriladi." },
+  ],
+  faq: [
+    ['IELTS uchun eng kam necha band kerak?', "Bu universitet yoki dasturga bog'liq. Ko'p bakalavr dasturlari 6.0–6.5, magistratura 6.5–7.0 so'raydi. Aniq talabni o'qishga kirmoqchi bo'lgan joyingiz saytidan tekshiring."],
+    ["Academic yoki General — qaysi birini tanlash kerak?", "O'qish uchun odatda Academic, ish yoki migratsiya uchun ko'pincha General Training so'raladi."],
+    ['Uyda mustaqil tayyorlansa bo\'ladimi?', "Ha, agar reja, muntazam mock testlar va Writing/Speaking'ga izoh beradigan manba bo'lsa. Eng ko'p xato — rejasiz, faqat test yechish."],
+    ['IELTS natijasi qancha vaqt amal qiladi?', "Odatda 2 yil. Ba'zi tashkilotlar boshqacha talab qo'yishi mumkin."],
+  ],
+  related: ['ielts-band-qanday-hisoblanadi', 'ielts-writing-task-2', 'cefr-multilevel-nima'],
+  alt: 'kak-podgotovitsya-k-ielts',
+};

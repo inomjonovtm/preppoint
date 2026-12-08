@@ -151,6 +151,28 @@ export const EXAM_PAGES: Record<ExamSlug, ExamInfo> = {
   },
 };
 
+/** Shu imtihon bo'yicha qo'llanma va kalkulyatorlar (ichki havolalar; test/guides.test.ts mavjudligini tekshiradi). */
+export const EXAM_GUIDES: Record<ExamSlug, [string, string, string][]> = {
+  sat: [
+    ['/qollanma/sat-ga-qanday-tayyorlanish', "SAT'ga qanday tayyorlanish", 'Format, strategiya va oylik reja'],
+    ['/qollanma/sat-ball-tizimi', 'SAT ball tizimi', "400–1600: qaysi ball yaxshi va qanday hisoblanadi"],
+    ['/qollanma/sat-math-mavzulari', 'SAT Math mavzulari', "4 bo'lim, savol turlari va maslahatlar"],
+    ['/kalkulyator/sat-ball', 'SAT ball kalkulyatori', "To'g'ri javoblardan taxminiy ball"],
+  ],
+  ielts: [
+    ['/qollanma/ielts-ga-qanday-tayyorlanish', "IELTS'ga qanday tayyorlanish", "Noldan imtihongacha reja"],
+    ['/qollanma/ielts-band-qanday-hisoblanadi', 'IELTS band qanday hisoblanadi', 'Yaxlitlash qoidasi va jadvallar'],
+    ['/qollanma/ielts-writing-task-2', 'IELTS Writing Task 2', 'Insho turlari, tuzilma va mezonlar'],
+    ['/kalkulyator/ielts-band', 'IELTS band kalkulyatori', 'Overall bandni darhol hisoblang'],
+  ],
+  cefr: [
+    ['/qollanma/cefr-multilevel-nima', 'CEFR Multilevel nima', "4 bo'lim, vaqt va darajalar"],
+    ['/qollanma/cefr-multilevel-ball-tizimi', 'CEFR Multilevel ball tizimi', 'B1, B2, C1 uchun necha ball kerak'],
+    ['/qollanma/ielts-yoki-cefr-multilevel', 'IELTS yoki CEFR Multilevel', 'Qaysi birini tanlash kerak'],
+    ['/kalkulyator/cefr-ball', 'CEFR ball kalkulyatori', "Umumiy ball va darajangiz"],
+  ],
+};
+
 const NAV: [string, string][] = [
   ['format', 'Format'],
   ['reja', 'Reja'],
@@ -239,6 +261,20 @@ export function ExamPage({ exam }: { exam: ExamSlug }) {
           </section>
 
           <Pricing cfg={s.cfg} pay={s.pay} onLogin={s.openLogin} />
+          <section className="lp-sec lp-wrap" aria-labelledby="lp-xguide-t">
+            <SecHead id="lp-xguide-t" kicker="Bepul" title={`${e.short} bo'yicha qo'llanmalar`}>
+              Format, ball tizimi va tayyorgarlik — sodda tilda. <a className="lp-ulink" href="/qollanma">Hamma qo'llanmalar →</a>
+            </SecHead>
+            <div className="gd-cards">
+              {EXAM_GUIDES[exam].map(([href, name, sub]) => (
+                <a key={href} className={`gd-card${href.startsWith('/kalkulyator') ? ` tool ${exam}` : ''}`} href={href}>
+                  <span className={`gd-tag${href.startsWith('/kalkulyator') ? '' : ` ${exam}`}`}>{href.startsWith('/kalkulyator') ? 'Kalkulyator' : "Qo'llanma"}</span>
+                  <b>{name}</b>
+                  <small>{sub}</small>
+                </a>
+              ))}
+            </div>
+          </section>
           <Faq kicker="Savollar" title={`${e.short} bo'yicha savollar`} items={e.faq} />
           <FinalCta title={e.final} p="25–30 daqiqada darajangizni bilib olasiz. Pro bilan AI imtihoningizgacha yo'l tuzadi." tgStart={s.tgStart} onLogin={s.openLogin} />
         </>

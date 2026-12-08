@@ -1,0 +1,123 @@
+import type { Guide } from '../../types';
+
+/** Faktlar — docs/EXAM_FORMATS.md, 1-bo'lim (Digital SAT). */
+export const guide: Guide = {
+  slug: 'sat-ga-qanday-tayyorlanish',
+  lang: 'uz',
+  exam: 'sat',
+  title: "SAT'ga tayyorgarlik: qanday tayyorlanish va oylik reja",
+  description: "SAT ga qanday tayyorlanish: Digital SAT formati (4 modul, vaqt, savollar), adaptiv 2-modul, Reading and Writing va Math strategiyasi, oylik va haftalik reja.",
+  h1: "SAT'ga qanday tayyorlanish: format, strategiya va reja",
+  lead: "Qisqa javob: avval to'liq mock bilan hozirgi ballingizni bilib oling, maqsad ball va sanani belgilang, keyin har kuni Reading and Writing va Math'ni navbat bilan mashq qiling va har 1–2 haftada adaptiv mock yeching. Eng muhimi — 1-modulda aniq ishlashni o'rganish.",
+  updated: '2026-12-08',
+  blocks: [
+    { t: 'h2', text: 'Digital SAT formati: 4 modul va vaqt' },
+    { t: 'p', text: "Digital SAT ikki bo'limdan iborat: **Reading and Writing** va **Math**. Har bo'lim 2 modulga bo'lingan, ya'ni jami 4 modul. Imtihon kompyuterda, Bluebook dasturida topshiriladi." },
+    {
+      t: 'table',
+      head: ['Tartib', 'Modul', 'Savollar', 'Vaqt'],
+      rows: [
+        ['1', 'Reading and Writing, 1-modul', '27', '32 daqiqa'],
+        ['2', 'Reading and Writing, 2-modul', '27', '32 daqiqa'],
+        ['–', 'Tanaffus', '–', '10 daqiqa'],
+        ['3', 'Math, 1-modul', '22', '35 daqiqa'],
+        ['4', 'Math, 2-modul', '22', '35 daqiqa'],
+      ],
+    },
+    { t: 'p', text: "Jami **98 savol** va **134 daqiqa** (2 soat 14 daqiqa) test vaqti, bunga 10 daqiqalik tanaffus qo'shiladi. Har modulda 2 ta sinov (pretest) savoli bor: ular ballga kirmaydi va hech qanday belgi bilan ajratilmaydi. Shuning uchun har bir savolga jiddiy qarang." },
+    {
+      t: 'ul',
+      items: [
+        "Har modulning o'z taymeri bor. Modul ichida savollar orasida erkin yurish va savolni keyinroq ko'rish uchun belgilash mumkin.",
+        "Moduldan chiqqandan keyin unga qaytib bo'lmaydi. Vaqt tugasa, Bluebook sizni avtomatik keyingi qismga o'tkazadi.",
+        "Taymerni yashirish mumkin, lekin 5 daqiqa qolganda ogohlantirish chiqadi.",
+      ],
+    },
+    { t: 'h2', text: '2-modul qanday tanlanadi: adaptiv tizim' },
+    { t: 'p', text: "Digital SAT ko'p bosqichli adaptiv test. 1-modul hamma uchun bir xil: unda oson, o'rtacha va qiyin savollar aralash keladi. 1-modulda qanday ishlaganingizga qarab 2-modul o'rtacha hisobda **qiyinroq** yoki **osonroq** bo'ladi." },
+    { t: 'p', text: "Har bo'lim alohida yo'naltiriladi: Reading and Writing natijasi Math'dagi 2-modulga ta'sir qilmaydi. College Board 2-modulga o'tish chegarasini e'lon qilmaydi, shuning uchun internetdagi aniq raqamlar faqat taxmin." },
+    { t: 'p', text: "Amaliy xulosa: **1-modulda aniqlik juda muhim**. Shoshib, oson savollarda xato qilsangiz, osonroq 2-modulga tushishingiz mumkin, u yerda esa yuqori ball olish qiyinlashadi. Yakuniy ball hisoblanganda ikkala moduldagi savollar ham, ularning qiyinligi ham hisobga olinadi." },
+    { t: 'cta' },
+    { t: 'h2', text: 'Reading and Writing strategiyasi' },
+    { t: 'p', text: "Bu bo'limda har savolning o'z qisqa matni bor (25–150 so'z), ba'zan jadval yoki grafik bilan. Har savolda 4 ta variant va bitta eng to'g'ri javob bor. Savollar 4 sohaga bo'linadi:" },
+    {
+      t: 'ul',
+      items: [
+        "**Craft and Structure** (taxminan 28%): so'zning kontekstdagi ma'nosi, matn tuzilishi va maqsadi, ikki matnni solishtirish.",
+        "**Information and Ideas** (taxminan 26%): asosiy fikr va tafsilotlar, matn yoki grafikdan dalil topish, xulosa chiqarish.",
+        "**Standard English Conventions** (taxminan 26%): gap chegaralari, tinish belgilari, so'z shakli va moslashuv.",
+        "**Expression of Ideas** (taxminan 20%): ma'lumotni maqsadga mos jamlash (Rhetorical Synthesis) va bog'lovchi so'zlar (Transitions).",
+      ],
+    },
+    { t: 'p', text: "Modul ichida savollar shu tartibda keladi: avval Craft and Structure, keyin Information and Ideas, so'ng Standard English Conventions va oxirida Expression of Ideas. Bir xil ko'nikmani tekshiradigan savollar guruhlanib, osondan qiyinga qarab joylashadi. Bu tartibni bilsangiz, vaqtni oldindan taqsimlash osonlashadi." },
+    { t: 'h3', text: 'Amaliy maslahatlar' },
+    {
+      t: 'ul',
+      items: [
+        "Avval savolni o'qing: nima so'ralayotganini bilsangiz, qisqa matnni tezroq tushunasiz.",
+        "Javobni matndagi dalil bilan tasdiqlang. Matnda yozilmagan, «mantiqan to'g'ridek» ko'rinadigan variant ko'pincha tuzoq bo'ladi.",
+        "Grammatika uchun qoidalarni aniq biling: vergul, nuqtali vergul, ikki nuqta va tire qachon ishlatiladi.",
+        "Words in Context uchun akademik lug'at yig'ing va so'zlarni gap ichida o'rganing.",
+        "Har savolga o'rtacha 1 daqiqadan sal ko'proq vaqt bor (32 daqiqa, 27 savol). Bir savolda qotib qolmang: belgilab, keyin qayting.",
+      ],
+    },
+    { t: 'h2', text: 'Math strategiyasi va Desmos kalkulyatori' },
+    { t: 'p', text: "Math bo'limida 4 soha bor: Algebra va Advanced Math (har biri taxminan 35%), Problem-Solving and Data Analysis hamda Geometry and Trigonometry (har biri taxminan 15%). Savollarning taxminan 75% i 4 variantli test, taxminan 25% i esa javobni o'zingiz yozadigan savollar." },
+    { t: 'p', text: "**Kalkulyator barcha Math savollarida ruxsat etiladi.** Bluebook ichida Desmos kalkulyatori bor (grafik va ilmiy rejimlari bilan), xohlasangiz ruxsat etilgan qo'l kalkulyatoridan foydalanishingiz ham mumkin. Formulalar varag'i (reference sheet) ham butun bo'lim davomida ochiq turadi." },
+    {
+      t: 'ul',
+      items: [
+        "Desmos'ni oldindan o'rganing: tenglamalar sistemasini grafik orqali yechish, ildizlarni va parabola cho'qqisini topish ko'p vaqtni tejaydi.",
+        "Har modulda savollar osondan qiyinga qarab joylashgan. Boshidagi savollarda tez va aniq ishlang, oxirgi qiyin savollarga vaqt qoldiring.",
+        "Javobni o'zingiz yozadigan savollarda qoidaga amal qiling: musbat javob uchun 5 ta, manfiy javob uchun 6 ta belgi; %, vergul yoki $ yozilmaydi; aralash sonni 7/2 yoki 3.5 ko'rinishida kiriting.",
+        "Matnli masalalarda (savollarning taxminan 30% i) avval nima topilishi kerakligini yozib oling, keyin hisoblang.",
+      ],
+    },
+    { t: 'h2', text: 'Necha oy tayyorlanish kerak: oylik reja' },
+    { t: 'p', text: "Bu boshlang'ich ballingiz va maqsadingizga bog'liq. Ko'p o'quvchilarga muntazam mashq bilan odatda 2–4 oy kerak bo'ladi, ingliz tili yoki matematika asosi zaif bo'lsa, undan ham ko'proq. Quyidagi 3 oylik reja — umumiy namuna, uni o'z darajangizga moslang." },
+    {
+      t: 'table',
+      head: ['Oy', 'Asosiy vazifa', 'Natija'],
+      rows: [
+        ['1-oy', "Diagnostik mock, format bilan tanishish, grammatika qoidalari va Algebra asoslari", "Zaif sohalar ro'yxati"],
+        ['2-oy', "Soha bo'yicha mashq: Advanced Math, Information and Ideas, Desmos usullari", "Har sohada barqaror aniqlik"],
+        ['3-oy', "Har hafta to'liq adaptiv mock, xatolar tahlili, vaqtni boshqarish", "Imtihon ritmiga o'rganish"],
+      ],
+    },
+    { t: 'p', text: "Oxirgi 1–2 haftada yangi mavzu boshlamang: mock, xatolarni takrorlash va yaxshi dam olishga e'tibor bering." },
+    { t: 'h3', text: 'Mock testni qanday tahlil qilish kerak' },
+    {
+      t: 'ul',
+      items: [
+        "Har xatoni sababi bo'yicha ajrating: mavzuni bilmaslik, e'tiborsizlik yoki vaqt yetmasligi. Har biri uchun yechim boshqacha.",
+        "To'g'ri topilgan, lekin taxmin bilan belgilangan savollarni ham xato deb hisoblang va qayta ko'rib chiqing.",
+        "Qaysi soha va qaysi modulda ko'proq ball yo'qotganingizni yozib boring: keyingi haftaning rejasi shunga qarab tuziladi.",
+        "Xato qilingan savolni bir necha kundan keyin yana yeching. Yechimni yodlab qolish emas, usulni tushunish muhim.",
+      ],
+    },
+    { t: 'h2', text: 'Haftalik reja namunasi (kuniga 60–90 daqiqa)' },
+    {
+      t: 'ol',
+      items: [
+        "Dushanba — Reading and Writing: grammatika (Standard English Conventions) va 20 ta savol.",
+        "Seshanba — Math: Algebra va Advanced Math, Desmos bilan mashq.",
+        "Chorshanba — Reading and Writing: Craft and Structure va Information and Ideas.",
+        "Payshanba — Math: Problem-Solving and Data Analysis, Geometry and Trigonometry.",
+        "Juma — hafta davomida xato qilingan savollarni qayta yechish.",
+        "Shanba — to'liq mock test: 4 modul, real vaqt va tanaffus bilan.",
+        "Yakshanba — mock tahlili va dam olish.",
+      ],
+    },
+    { t: 'p', text: "Ko'p uchraydigan xato — faqat yoqqan bo'limni mashq qilish. Masalan, matematikasi kuchli o'quvchi Math'ni yechaveradi, Reading and Writing esa joyida qoladi. Umumiy ball ikki bo'lim yig'indisi, shuning uchun zaif bo'limga ko'proq vaqt bering. Yana bir xato — mockni vaqtsiz yechish: real imtihonda har modul alohida taymer bilan o'tadi, shuning uchun uyda ham vaqtni aniq o'lchang." },
+    { t: 'tip', text: "PrepPoint'dagi SAT mock testlarida 2-modul ham haqiqiy imtihondagidek adaptiv: 1-moduldagi natijangizga qarab qiyinroq yoki osonroq modul beriladi. Xato qilgan savollaringiz esa xatolar daftariga tushadi va 1, 3, 7, 14 va 30 kundan keyin qayta chiqadi." },
+  ],
+  faq: [
+    ['Digital SAT qancha davom etadi?', "Test vaqti 134 daqiqa (2 soat 14 daqiqa): Reading and Writing ikki modul, har biri 32 daqiqa; Math ikki modul, har biri 35 daqiqa. Ikki bo'lim orasida 10 daqiqa tanaffus bor."],
+    ["SAT'da kalkulyator ishlatsa bo'ladimi?", "Ha. Kalkulyator Math bo'limining barcha savollarida ruxsat etiladi. Bluebook ichida Desmos kalkulyatori bor, ruxsat etilgan qo'l kalkulyatoridan ham foydalanish mumkin."],
+    ['SAT 2-modulining qiyinligi nimaga bog\'liq?', "1-moduldagi natijangizga. Yaxshi ishlasangiz, qiyinroq 2-modul, aks holda osonroq 2-modul beriladi. Har bo'lim alohida yo'naltiriladi, aniq chegara esa rasman e'lon qilinmaydi."],
+    ["SAT'ga necha oy tayyorlanish kerak?", "Boshlang'ich ball va maqsadga bog'liq. Muntazam mashq bilan ko'pchilikka odatda 2–4 oy kerak bo'ladi. Avval diagnostik mock yechib, zaif sohalaringizni aniqlang."],
+    ["SAT'da noto'g'ri javob uchun ball ayiriladimi?", "Yo'q. Noto'g'ri javob uchun jarima yo'q, shuning uchun biror savolni bo'sh qoldirmang: bilmasangiz ham taxmin qilib belgilang."],
+  ],
+  related: ['sat-ball-tizimi', 'sat-math-mavzulari'],
+  alt: 'kak-podgotovitsya-k-sat',
+};

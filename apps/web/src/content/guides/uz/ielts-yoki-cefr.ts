@@ -1,0 +1,92 @@
+import type { Guide } from '../../types';
+
+/** IELTS va CEFR Multilevel taqqoslash. Faktlar — docs/EXAM_FORMATS.md, 2-bo'lim (IELTS) va 4-bo'lim (Multilevel). */
+export const guide: Guide = {
+  slug: 'ielts-yoki-cefr-multilevel',
+  lang: 'uz',
+  exam: null,
+  title: "IELTS yoki CEFR Multilevel: qaysi biri sizga mos? Taqqoslash",
+  description: "IELTS yoki CEFR Multilevel qaysi biri kerak? Format, vaqt, ball shkalasi va qayerda ishlatilishi bo'yicha taqqoslash jadvali hamda tanlash uchun 4 ta savol.",
+  h1: "IELTS yoki CEFR Multilevel: qaysi biri sizga mos?",
+  lead: "Qisqa javob: chet elda o'qish yoki xalqaro talab uchun odatda IELTS kerak bo'ladi, O'zbekistonda chet tilidan milliy sertifikat kerak bo'lsa — CEFR Multilevel. Ikkalasi ham 4 ko'nikmani tekshiradi, lekin formati, ball shkalasi va qayerda qabul qilinishi farq qiladi.",
+  updated: '2026-12-08',
+  blocks: [
+    { t: 'h2', text: 'Ikki imtihon qisqacha' },
+    { t: 'p', text: "**IELTS** — xalqaro ingliz tili imtihoni. U ikki turda bo'ladi: Academic va General Training. Listening, Reading va Writing bir kunda, tanaffussiz ketma-ket topshiriladi; Speaking imtihonchi bilan alohida suhbat ko'rinishida, o'sha kuni yoki 7 kun ichida o'tadi. Natija 0–9 band shkalasida, 0.5 qadam bilan beriladi." },
+    { t: 'p', text: "**CEFR Multilevel** (ko'p darajali test) — O'zbekistonda Bilim va malakalarni baholash agentligi o'tkazadigan imtihon. Chet tilidan milliy sertifikat aynan shu test orqali beriladi. Har ko'nikma 0–75 ball bilan baholanadi, umumiy ball — to'rt ko'nikmaning o'rtachasi, sertifikatda esa daraja ko'rsatiladi: B1, B2 yoki C1." },
+    { t: 'p', text: "Nomidagi «ko'p darajali» so'zi shuni anglatadi: bitta test bir nechta darajani o'lchaydi. Topshiriqlar osondan qiyinga qarab boradi: masalan, Writing'ning birinchi topshirig'i B1, oxirgisi C1 darajasiga, Speaking'ning birinchi savollari A1–A2, oxirgisi C1 darajasiga mo'ljallangan. IELTS ham bitta imtihonda barcha darajalarni o'lchaydi, faqat natijani CEFR harflari bilan emas, band bilan beradi." },
+    { t: 'h2', text: 'Format va davomiyligi: taqqoslash jadvali' },
+    {
+      t: 'table',
+      head: ["Bo'lim", 'IELTS', 'CEFR Multilevel'],
+      rows: [
+        ['Listening', "~30 daqiqa, 40 savol, 4 qism; audio 1 marta", "45 daqiqa, 35 savol, 6 qism; audio 2 marta"],
+        ['Reading', '60 daqiqa, 40 savol, 3 matn', '60 daqiqa, 35 savol, 5 qism'],
+        ['Writing', "60 daqiqa, 2 topshiriq (kamida 150 va 250 so'z)", "60 daqiqa, 3 topshiriq (~50, 120–150, 180–200 so'z)"],
+        ['Speaking', "11–14 daqiqa, imtihonchi bilan yuzma-yuz, 3 qism", "Kompyuterda, 4 qism, 8 savol; javoblar yozib olinadi"],
+        ['Natija', '0–9 band (0.5 qadam)', "Har ko'nikma 0–75; daraja B1, B2 yoki C1"],
+      ],
+    },
+    { t: 'p', text: "**Listening.** Eng sezilarli farq — audio necha marta eshittirilishi: IELTS'da bir marta, Multilevel'da ikki marta. Multilevel'da savollar 3 variantli test, bo'sh joy to'ldirish va moslashtirish (matching) turlarida. IELTS'da savol turlari ko'proq: xarita yoki diagramma belgilash, jadval va forma to'ldirish, qisqa javob va boshqalar." },
+    { t: 'p', text: "**Writing.** IELTS Academic'da Task 1 — grafik, jadval yoki diagrammani tasvirlash, General Training'da — xat; Task 2 har ikkisida insho va u bahoda ko'proq og'irlikka ega. Multilevel'da avval do'stga norasmiy xat (~50 so'z), keyin o'sha mavzuda rasmiy xat (120–150 so'z), oxirida onlayn post yoki maqola (180–200 so'z) yoziladi. Oxirgi topshiriq klassik insho emas, balki fikr va misollar bilan yozilgan blog yoki forum posti." },
+    { t: 'p', text: "**Speaking.** IELTS'da jonli suhbat: tanishuv savollari, 1 daqiqa tayyorlanib 2 daqiqagacha monolog va muhokama. Multilevel'da savollarni kompyuter beradi, javobingiz yozib olinadi. Har savolga vaqt belgilangan — 30 soniyadan 2 daqiqagacha; tayyorlanish vaqti faqat oxirgi ikki topshiriqda bor (1 daqiqadan). Kimga jonli suhbat qulay, kimga mikrofonga gapirish — buni oldindan bilib olgan yaxshi." },
+    { t: 'cta' },
+    { t: 'h2', text: 'Ball qanday hisoblanadi' },
+    { t: 'p', text: "**IELTS:** har ko'nikma 0–9 band oladi, umumiy band — to'rttasining o'rtachasi, eng yaqin yarim bandgacha yaxlitlanadi. Masalan, 6.5, 6.5, 5.0 va 7.0 bo'lsa, o'rtacha 6.25 chiqadi va umumiy band 6.5 bo'ladi. Writing va Speaking 4 tadan mezon bo'yicha baholanadi (masalan, lug'at boyligi va grammatik aniqlik)." },
+    { t: 'p', text: "**CEFR Multilevel:** har ko'nikma 0–75 ball, umumiy ball — o'rtachasi. Listening va Reading Rasch modeli bilan hisoblanadi, shuning uchun «nechta to'g'ri javob = necha ball» degan qat'iy jadval yo'q: natija variantga qarab biroz farq qiladi. Writing va Speaking har topshiriq bo'yicha umumiy (yaxlit) baholanadi." },
+    {
+      t: 'table',
+      head: ['Multilevel darajasi', 'Umumiy ball (0–75)'],
+      rows: [
+        ['C1', '65–75'],
+        ['B2', '51–64'],
+        ['B1', '38–50'],
+        ["B1 dan past", "38 dan kam — sertifikat berilmaydi"],
+      ],
+    },
+    { t: 'p', text: "Multilevel'da C2 darajasidagi savollar yo'q, shuning uchun eng yuqori natija — C1. IELTS shkalasi esa 9 bandgacha boradi." },
+    { t: 'p', text: "Muhim: IELTS bandi bilan Multilevel ballari o'rtasida rasmiy moslik jadvali yo'q. Internetda uchraydigan «6.5 band = B2» kabi jadvallar taxminiy, ularni rasmiy ekvivalent deb qabul qilmang." },
+    { t: 'h2', text: 'Qayerda qaysi biri kerak bo\'ladi' },
+    {
+      t: 'ul',
+      items: [
+        "**IELTS** — chet eldagi universitetlar, xalqaro dasturlar, ish va migratsiya uchun ko'p davlatlarda so'raladi. O'qish uchun odatda Academic, ish yoki migratsiya uchun ko'pincha General Training kerak.",
+        "**CEFR Multilevel** — O'zbekistonning chet tilidan milliy sertifikati. U asosan mamlakat ichidagi talablar uchun mo'ljallangan.",
+        "O'zbekistondagi ayrim tashkilotlar ikkalasini ham qabul qilishi mumkin. Qaysi sertifikat va qanday ball qabul qilinishi o'sha joyning rasmiy qoidalarida yoziladi.",
+      ],
+    },
+    { t: 'p', text: "Eng ishonchli yo'l — hujjat topshirmoqchi bo'lgan joyning talabini o'zingiz o'qish: qaysi sertifikat qabul qilinadi, minimal ball yoki daraja qancha, sertifikat qachon olingan bo'lishi kerak. Do'stlarning gapi yoki eski e'lonlarga tayanmang — talablar o'zgarib turadi." },
+    { t: 'h2', text: "Tayyorgarlikda nimaga e'tibor berish kerak" },
+    { t: 'p', text: "Imtihonni tanlagach, mashqni o'sha formatga moslang. Har bir ko'nikmada ikki imtihonning o'ziga xos «tuzog'i» bor:" },
+    {
+      t: 'ul',
+      items: [
+        "**Listening.** IELTS'da audio bir marta eshittiriladi, shuning uchun savollarni oldindan o'qib, kalit so'zlarni belgilash shart; imlo xatosi javobni noto'g'ri qiladi, so'z soni chegarasidan oshsangiz ham ball yo'qoladi. Multilevel'da audio ikki marta — birinchi eshitishda umumiy ma'noni, ikkinchisida javobni tekshiring. Bo'sh joylarga bitta so'z va/yoki raqam yoziladi.",
+        "**Reading.** IELTS'da 60 daqiqada 3 ta uzun matn va 40 savol — vaqtni taqsimlash asosiy masala. Multilevel'da 5 qism: qisqa matn va e'lonlardan taxminan 600 so'zli maqolalargacha; sarlavhalarni paragraflarga moslash va True/False/Not Given ham bor.",
+        "**Writing.** IELTS'da Task 2 bahoda ko'proq og'irlikka ega, unga taxminan 40 daqiqa ajrating. Multilevel'da agentlik 1-qismga taxminan 25, 2-qismga taxminan 35 daqiqa tavsiya qiladi; norasmiy va rasmiy xat uslubini farqlash baholanadi.",
+        "**Speaking.** IELTS'da imtihonchi bilan jonli muloqot — javobni misol bilan kengaytiring. Multilevel'da taymer bor: berilgan vaqtni to'liq ishlating, oxirgi savolda esa «tarafdor» va «qarshi» ro'yxatidan ikkitadan fikr tanlab, ikki tomonni ham asoslang.",
+      ],
+    },
+    { t: 'h2', text: 'Qanday tanlash kerak: 4 ta savol' },
+    {
+      t: 'ol',
+      items: [
+        "**Sertifikat qayerga kerak?** Chet eldagi o'qish yoki ish — odatda IELTS. O'zbekistondagi milliy talab — Multilevel.",
+        "**Talab qanday yozilgan?** «B2» yoki «C1» deb yozilgan bo'lsa, Multilevel natijasi shu darajani to'g'ridan-to'g'ri ko'rsatadi. «6.0 band» kabi yozilgan bo'lsa, IELTS kerak.",
+        "**Qaysi format sizga qulay?** Jonli suhbatmi yoki kompyuterga gapirishmi; audio bir martami yoki ikki marta; inshomi yoki xat va post.",
+        "**Hozirgi darajangiz qanday?** Multilevel'da B1 dan past natijaga sertifikat berilmaydi. Agar asos hali zaif bo'lsa, avval grammatika va lug'atni mustahkamlang, keyin imtihon formatiga o'ting.",
+      ],
+    },
+    { t: 'p', text: "Yaxshi xabar: ikkala imtihonga tayyorgarlik ko'p jihatdan bir xil. Lug'at, grammatika, tinglab tushunish, o'qish tezligi va yozish ko'nikmasi ikkalasida ham kerak. Farq asosan topshiriq turlari va vaqt taqsimotida. Shuning uchun umumiy tayyorgarlikdan boshlab, imtihon yaqinlashganda tanlagan imtihoningiz formatidagi mock testlarga o'tish mantiqli." },
+    { t: 'tip', text: "PrepPoint'da IELTS va CEFR Multilevel uchun rasmiy formatdagi mock testlar bor. Xato qilgan savollaringiz xatolar daftariga tushadi va 1, 3, 7, 14 va 30 kundan keyin qayta chiqadi — shunda bir xil xato qaysi imtihonni tanlasangiz ham kamroq takrorlanadi." },
+  ],
+  faq: [
+    ['IELTS yoki CEFR Multilevel — qaysi biri osonroq?', "Umuman olganda hech biri aniq osonroq emas, ular formati bilan farq qiladi. Multilevel'da Listening audiosi ikki marta eshittiriladi va Speaking kompyuterda o'tadi; IELTS'da audio bir marta, Speaking esa imtihonchi bilan yuzma-yuz. Qaysi sertifikat kerakligi va qaysi format sizga qulayligiga qarab tanlang."],
+    ['CEFR Multilevel sertifikati chet elda qabul qilinadimi?', "Multilevel — O'zbekistonning chet tilidan milliy sertifikati va u asosan mamlakat ichidagi talablar uchun mo'ljallangan. Chet eldagi universitet yoki tashkilotlar odatda IELTS kabi xalqaro sertifikat so'raydi. Aniq talabni o'sha joyning rasmiy saytidan tekshiring."],
+    ['IELTS bandini Multilevel darajasiga aylantirsa bo\'ladimi?', "IELTS bandi va Multilevel darajalari o'rtasida rasmiy moslik jadvali yo'q. Internetdagi jadvallar taxminiy. Agar sizdan aniq CEFR darajasi so'ralsa, Multilevel natijasi uni to'g'ridan-to'g'ri ko'rsatadi: B1, B2 yoki C1."],
+    ["Multilevel'da eng yuqori daraja qaysi?", "C1 — umumiy ball 65–75. Testda C2 darajasidagi savollar yo'q, shuning uchun shkala 75 ballda tugaydi. Umumiy ball 38 dan past bo'lsa, sertifikat berilmaydi."],
+    ['Ikkala imtihonga bir vaqtda tayyorlansa bo\'ladimi?', "Ha. Lug'at, grammatika va to'rt ko'nikma ikkala imtihonda ham kerak, farq asosan topshiriq turlari va vaqtda. Imtihon yaqinlashganda o'sha imtihon formatidagi mock testlarni yechib, formatga ko'nikib oling."],
+  ],
+  related: ['cefr-multilevel-nima', 'cefr-multilevel-ball-tizimi', 'ielts-band-qanday-hisoblanadi', 'ingliz-tili-darajalari-a1-c2'],
+  alt: 'ielts-ili-cefr-multilevel',
+};

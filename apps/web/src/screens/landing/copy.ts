@@ -25,6 +25,8 @@ export interface LCopy {
   navAria: string;
   nav: [string, string][];
   login: string;
+  /** Kirgan foydalanuvchiga (qo'llanma sahifalarida) «Kirish» o'rniga. */
+  toApp: string;
   langSwitch: { href: string; label: string; aria: string };
   hero: {
     tag: string;
@@ -137,6 +139,9 @@ export interface LCopy {
     offer: string;
     privacy: string;
     tm: string;
+    useful: string;
+    /** [href, matn] — qo'llanmalar va kalkulyatorlar. */
+    usefulLinks: [string, string][];
   };
   dialog: {
     title: string;
@@ -177,6 +182,7 @@ export const UZ: LCopy = {
     ['savollar', 'Savollar'],
   ],
   login: 'Kirish',
+  toApp: "Ilovaga o'tish",
   langSwitch: { href: '/ru', label: 'RU', aria: 'Русская версия' },
   hero: {
     tag: 'SAT · IELTS · CEFR Multilevel',
@@ -359,6 +365,13 @@ export const UZ: LCopy = {
     offer: 'Ommaviy oferta',
     privacy: 'Maxfiylik siyosati',
     tm: "SAT — College Board, IELTS — British Council, IDP va Cambridge savdo belgilari. PrepPoint ular bilan bog'liq emas; ilovadagi savollar mashq uchun tayyorlangan.",
+    useful: 'Foydali',
+    usefulLinks: [
+      ['/qollanma', "Qo'llanmalar"],
+      ['/kalkulyator/ielts-band', 'IELTS band kalkulyatori'],
+      ['/kalkulyator/sat-ball', 'SAT ball kalkulyatori'],
+      ['/kalkulyator/cefr-ball', 'CEFR ball kalkulyatori'],
+    ],
   },
   dialog: {
     title: 'Telegram orqali kirish',
@@ -397,6 +410,7 @@ export const RU: LCopy = {
     ['savollar', 'Вопросы'],
   ],
   login: 'Войти',
+  toApp: 'Открыть приложение',
   langSwitch: { href: '/', label: 'UZ', aria: "O'zbekcha versiya" },
   hero: {
     tag: 'SAT · IELTS · CEFR Multilevel',
@@ -579,6 +593,13 @@ export const RU: LCopy = {
     offer: 'Публичная оферта',
     privacy: 'Политика конфиденциальности',
     tm: 'SAT — товарный знак College Board, IELTS — товарные знаки British Council, IDP и Cambridge. PrepPoint с ними не связан; вопросы в приложении подготовлены для практики.',
+    useful: 'Полезное',
+    usefulLinks: [
+      ['/ru/guide', 'Гайды по экзаменам'],
+      ['/ru/kalkulyator/ielts-band', 'Калькулятор IELTS'],
+      ['/ru/kalkulyator/sat-ball', 'Калькулятор SAT'],
+      ['/ru/kalkulyator/cefr-ball', 'Калькулятор CEFR'],
+    ],
   },
   dialog: {
     title: 'Вход через Telegram',

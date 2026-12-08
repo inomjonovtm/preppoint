@@ -5,15 +5,28 @@ import { openTelegramLink, tg } from './telegram';
 import { LogoMark } from './components/logo';
 import { Landing } from './screens/Landing';
 import { ExamPage, type ExamSlug } from './screens/ExamPage';
+import { isGuidePath } from './prerenderPaths';
+import { isAppRoute } from './appRoutes';
 
 // Kirgan foydalanuvchi ilovasi va hujjatlar sahifasi — alohida bo'laklar: landing ochganlar ilova kodini yuklamaydi
 const MiniApp = lazy(() => import('./AppAuthed').then((m) => ({ default: m.MiniApp })));
 const Legal = lazy(() => import('./screens/Legal').then((m) => ({ default: m.Legal })));
+// qo'llanmalar, kalkulyatorlar va 404 — o'z bo'lagi (maqolalar matni asosiy bundle'ga kirmaydi)
+const GuidesPublic = lazy(() => import('./screens/guides/GuidesPublic'));
 const Loading = () => <div className="spinner" role="status" aria-label="Yuklanmoqda" />;
 
+/** Build'da tayyorlangan HTML'ni hydrate qiladi: Suspense chegarasi prerender.tsx dagi bilan bir xil. */
+function Guides() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <GuidesPublic />
+    </Suspense>
+  );
+}
+
 /**
- * Kirmagan brauzer: `/` — landing, `/legal/*` — hujjatlar; boshqa ilova manzillari (chuqur havolalar) —
- * landing'ga, «Kirish» oynasi ochiq holda; kirgandan so'ng o'sha manzilga qaytadi.
+ * Kirmagan brauzer: `/` — landing, `/legal/*` — hujjatlar, qo'llanma va kalkulyatorlar; ilova manzillari (chuqur
+ * havolalar) — landing'ga, «Kirish» oynasi ochiq holda (kirgandan so'ng o'sha manzilga qaytadi); boshqasi — 404.
  */
 function Public() {
   const loc = useLocation();
@@ -29,7 +42,8 @@ function Public() {
   const path = loc.pathname.replace(/\/+$/, '') || '/';
   if (path === '/ru') return <Landing lang="ru" />;
   if (path === '/sat' || path === '/ielts' || path === '/cefr') return <ExamPage exam={path.slice(1) as ExamSlug} />;
-  if (path !== '/') return <Navigate to="/" replace state={{ next: loc.pathname + loc.search, login: true }} />;
+  if (path !== '/' && isAppRoute(path)) return <Navigate to="/" replace state={{ next: loc.pathname + loc.search, login: true }} />;
+  if (path !== '/') return <Guides />;
   return <Landing />;
 }
 
@@ -53,6 +67,7 @@ function TgReopen() {
 }
 
 export function App() {
+  const loc = useLocation();
   // Telegram (initData) → Mini App; brauzer: saqlangan sessiya → ilova, aks holda — ochiq sahifa.
   // Kirish/chiqish (`pp:auth`) va boshqa oynadagi o'zgarish (storage) qayta tanlaydi.
   const [mode, setMode] = useState(authMode);
@@ -65,6 +80,8 @@ export function App() {
       window.removeEventListener('storage', f);
     };
   }, []);
+  // qo'llanma va kalkulyatorlar — kirgan foydalanuvchiga ham ochiq sahifa (Mini App ichida emas)
+  if (isGuidePath(loc.pathname) && !tg()?.initData) return <Guides />;
   if (mode === 'anon') return tgWithoutInit() ? <TgReopen /> : <Public />;
   // kalit: chiqib qayta kirganda sessiya noldan yuklanadi
   return (

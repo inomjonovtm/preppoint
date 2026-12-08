@@ -3,14 +3,15 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { ROUTE_META } from './src/seo';
+import { allRoutes, sitemapXml } from './src/seoRoutes';
 import { renderRoute } from './src/seoRender';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
 /**
- * Build oxirida har ochiq yo'l uchun dist/<yo'l>/index.html (o'z sarlavhasi, tavsifi, canonical va og) — Telegram va
- * ijtimoiy tarmoqlar havola ko'rinishini JS'siz HTML'dan oladi. nginx: try_files $uri $uri/index.html /index.html.
+ * Build oxirida har ochiq yo'l uchun dist/<yo'l>/index.html (o'z sarlavhasi, tavsifi, canonical, og, hreflang va
+ * JSON-LD) — Telegram va ijtimoiy tarmoqlar havola ko'rinishini JS'siz HTML'dan oladi; dist/sitemap.xml ham shu
+ * ro'yxatdan (qo'llanma qo'shilsa, sitemap o'zi yangilanadi). nginx: try_files $uri $uri/index.html.
  */
 function routeHtml(): Plugin {
   let ssr = false;
@@ -25,11 +26,13 @@ function routeHtml(): Plugin {
       if (ssr) return;
       const dist = join(root, 'dist');
       const html = readFileSync(join(dist, 'index.html'), 'utf8');
-      for (const [path, meta] of Object.entries(ROUTE_META)) {
+      const routes = allRoutes();
+      for (const [path, meta] of Object.entries(routes)) {
         const dir = path === '/' ? dist : join(dist, ...path.slice(1).split('/'));
         mkdirSync(dir, { recursive: true });
         writeFileSync(join(dir, 'index.html'), renderRoute(html, path, meta));
       }
+      writeFileSync(join(dist, 'sitemap.xml'), sitemapXml(routes));
     },
   };
 }

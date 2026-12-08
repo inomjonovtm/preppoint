@@ -1,0 +1,103 @@
+import type { Guide } from '../../types';
+
+/** Faktlar — docs/EXAM_FORMATS.md, 1.5 (Digital SAT scoring). Rasmiy xom→ball jadvali yo'q. */
+export const guide: Guide = {
+  slug: 'sat-ball-tizimi',
+  lang: 'uz',
+  exam: 'sat',
+  title: 'SAT ball tizimi: SAT necha balldan va qaysi ball yaxshi',
+  description: "SAT ball 400–1600 oralig'ida: ikki bo'lim 200–800 dan, 10 ballik qadam bilan. Ball qanday hisoblanadi, xato javobga jarima bormi va SAT yaxshi ball qancha.",
+  h1: 'SAT ball tizimi: necha balldan va qaysi ball yaxshi hisoblanadi',
+  lead: "Qisqa javob: Digital SAT 400 dan 1600 gacha baholanadi. Reading and Writing va Math har biri 200–800 ball, umumiy ball esa ikkalasining yig'indisi; hammasi 10 ballik qadam bilan. Noto'g'ri javob uchun ball ayirilmaydi.",
+  updated: '2026-12-08',
+  blocks: [
+    { t: 'h2', text: 'SAT necha balldan: shkala' },
+    { t: 'p', text: "SAT natijasi ikki bo'lim balli va umumiy balldan iborat. Har bir raqam 10 ga karrali bo'ladi: masalan, 650 yoki 1320 bo'lishi mumkin, 655 esa bo'lmaydi." },
+    {
+      t: 'table',
+      head: ["Ko'rsatkich", 'Oraliq', 'Qadam'],
+      rows: [
+        ['Reading and Writing', '200–800', '10 ball'],
+        ['Math', '200–800', '10 ball'],
+        ['Umumiy ball', '400–1600', '10 ball'],
+      ],
+    },
+    { t: 'p', text: "Umumiy ball — oddiy yig'indi. Masalan, Reading and Writing'dan 640 va Math'dan 710 olsangiz, umumiy ball **1350** bo'ladi. Avvalgi qog'oz SAT'dagi subscore va cross-test ballari endi berilmaydi: hisobotda faqat ikki bo'lim va umumiy ball ko'rsatiladi." },
+    { t: 'p', text: "Shuni yodda tuting: bo'lim shkalasi 0 dan emas, 200 dan boshlanadi. Shuning uchun ballni foizga aylantirib, «necha foiz to'g'ri» deb hisoblash noto'g'ri. Masalan, 800 dan 600 ball «75% to'g'ri javob» degani emas." },
+    { t: 'h2', text: 'SAT ball qanday hisoblanadi' },
+    { t: 'p', text: "Ball faqat to'g'ri javoblar soniga qarab emas, qaysi savollarga to'g'ri javob berganingizga qarab ham hisoblanadi. College Board IRT (Item Response Theory) usulidan foydalanadi: har savolning qiyinligi va boshqa xususiyatlari hisobga olinadi." },
+    {
+      t: 'ul',
+      items: [
+        "**Jarima yo'q.** Noto'g'ri javob uchun ball ayirilmaydi. College Board ham savolni bo'sh qoldirgandan ko'ra taxmin qilib belgilash yaxshiroq deb tushuntiradi.",
+        "**Sinov savollari hisobga olinmaydi.** Har modulda 2 ta pretest savoli bor, ular ballga ta'sir qilmaydi, lekin qaysi biri ekanini bilib bo'lmaydi.",
+        "**Adaptiv yo'l muhim.** 1-moduldagi natijangizga qarab qiyinroq yoki osonroq 2-modul beriladi. Ball ikkala moduldagi barcha hisoblanadigan savollar asosida chiqariladi.",
+        "**Bir xil to'g'ri javoblar — har xil ball.** IRT tufayli to'g'ri javoblar soni bir xil bo'lgan ikki o'quvchi turli ball olishi mumkin.",
+      ],
+    },
+    { t: 'p', text: "Oddiy misol: ikki o'quvchi Reading and Writing'da bir xil sondagi savolga to'g'ri javob berdi. Biri qiyinroq 2-modulga tushgan va qiyin savollarni ham yechgan, ikkinchisi osonroq 2-modulda ishlagan. Ularning bo'lim ballari farq qilishi mumkin, chunki to'g'ri javoblar soni bir xil bo'lsa ham, savollar qiyinligi har xil." },
+    { t: 'cta' },
+    { t: 'h2', text: "Nega rasmiy «to'g'ri javob → ball» jadvali yo'q" },
+    { t: 'p', text: "Eski qog'oz SAT'da har test uchun xom ballni yakuniy ballga aylantiradigan jadval bo'lardi. **Adaptiv Digital SAT uchun bunday rasmiy jadval yo'q.** Ball qaysi savollarga to'g'ri javob berganingizga va qaysi 2-modulga tushganingizga bog'liq, shuning uchun bitta umumiy jadval tuzib bo'lmaydi." },
+    { t: 'p', text: "Bluebook'dagi rasmiy amaliy testlar haqiqiy IRT hisobidan foydalanadi, lekin jadval e'lon qilinmaydi. Tayyorgarlik saytlaridagi jadvallar esa **taxminiy**. Ularga ko'ra, bitta qo'shimcha to'g'ri javob odatda taxminan 10–20 ball beradi; yuqori ballar atrofida va qiyin 2-modulda bu farq kattaroq bo'lishi mumkin." },
+    { t: 'p', text: "Xuddi shunday, osonroq 2-modulga tushgan o'quvchi qancha yuqori ball olishi mumkinligi ham rasman aytilmagan, turli manbalar turlicha taxmin qiladi. Shuning uchun har qanday «SAT ball kalkulyatori» natijasini mo'ljal sifatida qabul qiling, aniq ball sifatida emas." },
+    { t: 'p', text: "Unda o'z ballingizni qanday bilish mumkin? Eng ishonchli yo'l — Bluebook'dagi rasmiy to'liq amaliy testlar, chunki ular haqiqiy IRT hisobidan foydalanadi. Boshqa mocklar ham foydali, lekin ularning natijasini aniq raqam emas, taxminiy oraliq deb biling. Bitta testdan ko'ra bir nechta mock natijasining o'rtachasi ancha ishonchli mo'ljal beradi." },
+    { t: 'h2', text: 'Qaysi SAT ball yaxshi hisoblanadi' },
+    { t: 'p', text: "«Yaxshi ball» maqsadingizga bog'liq: qayerga hujjat topshirayotganingiz va u yerda qanday talab borligi muhim. Aniq talabni har doim o'qishga kirmoqchi bo'lgan joyingizning rasmiy saytidan tekshiring." },
+    { t: 'p', text: "College Board'ning rasmiy mo'ljali — **College and Career Readiness benchmark**: Reading and Writing uchun **480**, Math uchun **530**. Bu ballarga yetgan o'quvchi kollejning birinchi kurs fanlariga tayyor bo'lish ehtimoli yuqori deb hisoblanadi. Ikki benchmark yig'indisi 1010 ga teng, demak umumiy ball 1010 dan past bo'lsa, kamida bitta bo'lim benchmark'ga yetmagan bo'ladi." },
+    {
+      t: 'table',
+      head: ['Umumiy ball', 'Umumiy mo\'ljal (rasmiy toifa emas)'],
+      rows: [
+        ['1010 dan past', "Kamida bitta bo'lim benchmark'dan past; asoslar ustida ishlash kerak"],
+        ['1010–1200', "Benchmark darajasi yoki undan biroz yuqori; mustahkam asos"],
+        ['1200–1400', "Kuchli natija; ko'p dasturlar uchun raqobatbardosh bo'lishi mumkin"],
+        ['1400–1600', "Juda yuqori natija; eng raqobatli dasturlarga hujjat topshirishda yordam beradi"],
+      ],
+    },
+    { t: 'p', text: "Bo'limlar balansiga ham qarang. Ba'zi dasturlar ma'lum bir bo'limga, masalan, muhandislik yo'nalishlarida Math'ga ko'proq e'tibor berishi mumkin. Shuning uchun faqat umumiy ballga emas, har bir bo'lim balliga ham maqsad qo'ying." },
+    { t: 'p', text: "Yana bir maslahat: natijangizni do'stlaringiz yoki internetdagi «rekord» ballar bilan emas, o'z maqsadingiz va avvalgi mock natijangiz bilan solishtiring. Har bir tayyorgarlik bosqichida qancha o'sganingizni ko'rish motivatsiyani ham saqlaydi." },
+    { t: 'h2', text: 'Misollar: SAT natijasini qanday o\'qish kerak' },
+    {
+      t: 'table',
+      head: ['O\'quvchi', 'Reading and Writing', 'Math', 'Umumiy', 'Izoh'],
+      rows: [
+        ['Aziz', '520', '600', '1120', "Ikkala bo'lim ham benchmark'dan yuqori"],
+        ['Malika', '450', '640', '1090', "Umumiy ball 1010 dan yuqori, lekin Reading and Writing 480 dan past"],
+        ['Jasur', '700', '760', '1460', "Ikkala bo'lim ham juda kuchli"],
+      ],
+    },
+    { t: 'p', text: "Malikaning misoli muhim: umumiy ball yaxshi ko'rinsa ham, bitta bo'lim benchmark'ga yetmagan bo'lishi mumkin. Shuning uchun natijani tahlil qilganda avval har bir bo'limga, keyin umumiy ballga qarang. Malika uchun eng tez yo'l — Reading and Writing'ga ko'proq vaqt ajratish, chunki u yerda o'sish uchun joy ko'proq." },
+    { t: 'h3', text: 'Maqsad ballni qanday tanlash kerak' },
+    {
+      t: 'ol',
+      items: [
+        "Hujjat topshirmoqchi bo'lgan dasturlarning rasmiy talabini yoki qabul qilinganlarning odatiy ballini bilib oling.",
+        "Ustiga biroz zaxira qo'shing: imtihon kunida natija mockdagidan past chiqishi mumkin.",
+        "Maqsadni ikki bo'limga bo'ling, masalan, 1300 = 620 + 680. Shunda har bo'lim uchun aniq mo'ljal bo'ladi.",
+        "Hozirgi mock natijangiz bilan solishtiring va farqni tayyorgarlik oylariga taqsimlang.",
+      ],
+    },
+    { t: 'h2', text: 'SAT ballni qanday oshirish mumkin' },
+    {
+      t: 'ul',
+      items: [
+        "**1-modulda aniq ishlang.** Oson va o'rtacha savollardagi e'tiborsizlik xatolari sizni osonroq 2-modulga tushirishi mumkin.",
+        "**Hech bir savolni bo'sh qoldirmang.** Jarima yo'q, vaqt tugashidan oldin qolgan savollarni taxmin bilan belgilang.",
+        "**Xatolarni qayta yeching.** Bir marta ko'rib chiqish yetmaydi: xato qilingan savolni bir necha kundan keyin yana yechib ko'ring.",
+        "**Zaif sohaga ko'proq vaqt bering.** Har bo'lim 4 sohadan iborat; qaysi sohada ko'p ball yo'qotayotganingizni bilib, o'shani mashq qiling.",
+        "**To'liq mock bilan vaqtni o'lchang.** Har modul alohida taymer bilan o'tadi; real sharoitda mashq qilmasangiz, imtihonda vaqt yetmay qolishi mumkin.",
+      ],
+    },
+    { t: 'tip', text: "PrepPoint'da har mock va mashqdan keyin ballingiz bashorati har kecha yangilanadi. SAT mocklaridagi 2-modul esa haqiqiy imtihondagidek adaptiv, shuning uchun natija sizning real yo'lingizni ko'rsatadi. Bu ham taxminiy ball, lekin qaysi bo'lim o'sayotgani va qaysi biri joyida turganini aniq ko'rasiz." },
+  ],
+  faq: [
+    ['SAT necha balldan baholanadi?', "Digital SAT 400–1600 ball oralig'ida baholanadi. Reading and Writing va Math har biri 200–800 ball, umumiy ball ikkalasining yig'indisi. Barcha ballar 10 ballik qadam bilan beriladi."],
+    ["SAT'da noto'g'ri javob uchun ball ayiriladimi?", "Yo'q, noto'g'ri javob uchun jarima yo'q. Shuning uchun savolni bo'sh qoldirgandan ko'ra taxmin qilib belgilash yaxshiroq."],
+    ["SAT'da nechta to'g'ri javob necha ball beradi?", "Digital SAT uchun rasmiy jadval yo'q. Ball IRT usulida hisoblanadi va qaysi savollarga to'g'ri javob berganingizga hamda qaysi 2-modulga tushganingizga bog'liq. Tayyorgarlik saytlaridagi jadvallar faqat taxminiy."],
+    ['SAT benchmark nima?', "College Board'ning College and Career Readiness benchmark'i: Reading and Writing uchun 480, Math uchun 530. Bu ballarga yetgan o'quvchi kollejning birinchi kurs fanlariga tayyor bo'lish ehtimoli yuqori deb hisoblanadi."],
+    ['SAT uchun yaxshi ball qancha?', "Bu siz hujjat topshiradigan dasturga bog'liq. Umumiy mo'ljal sifatida 1200 dan yuqori ball kuchli, 1400 dan yuqori ball juda yuqori natija hisoblanadi. Aniq talabni dasturning rasmiy saytidan tekshiring."],
+  ],
+  related: ['sat-ga-qanday-tayyorlanish', 'sat-math-mavzulari'],
+  alt: 'sistema-ballov-sat',
+};

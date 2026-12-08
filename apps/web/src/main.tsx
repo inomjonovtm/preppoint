@@ -7,7 +7,7 @@ import './styles.css';
 import { setupTelegram, tg } from './telegram';
 import { ErrorBoundary, installErrorReporting } from './errors';
 import { authMode } from './api';
-import { prerenderPathOf } from './prerenderPaths';
+import { isGuidePath, prerenderPathOf } from './prerenderPaths';
 import { App } from './App';
 
 installErrorReporting();
@@ -32,7 +32,8 @@ const root = document.getElementById('root')!;
 const pre = root.dataset.pre;
 const here = prerenderPathOf(location.pathname);
 // Telegram ichida (initData'siz ham) hydrate yo'q: App u yerda landing emas, boshqa ekran chizadi
-if (pre && here === pre && authMode() === 'anon' && !tg()) {
+// qo'llanmalar kirgan foydalanuvchiga ham shu HTML bilan ko'rinadi (App ularni Mini App'siz chizadi)
+if (pre && here === pre && (authMode() === 'anon' || isGuidePath(location.pathname)) && !tg()) {
   document.documentElement.classList.remove('pp-cr');
   hydrateRoot(root, tree);
 } else {
