@@ -16,7 +16,7 @@
 .sub-dot.off { background: var(--neu); }
 
 .rowi.sub-rc { grid-template-columns: 12px minmax(0, 1fr) auto; }
-.sub-off { font-style: normal; font: 700 11.5px var(--body); background: var(--ielts); color: #111; border-radius: 999px; padding: 2px 7px; margin-left: 8px; vertical-align: 1px; }
+.sub-off { font-style: normal; font: 700 11.5px var(--body); background: var(--ielts); color: var(--ink); border-radius: 999px; padding: 2px 7px; margin-left: 8px; vertical-align: 1px; }
 .sub-amt { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
 .sub-amt b { color: var(--ink); font-weight: 700; font-size: 14px; }
 .sub-amt b.struck { text-decoration: line-through; color: var(--mut); }
@@ -28,7 +28,7 @@
 /* Chek oynasi */
 .rc { display: flex; flex-direction: column; gap: 14px; }
 .rc-head { display: flex; justify-content: space-between; align-items: center; }
-.rc-st { font: 700 12px var(--body); padding: 5px 10px; border-radius: 999px; background: var(--ielts); color: #111; }
+.rc-st { font: 700 12px var(--body); padding: 5px 10px; border-radius: 999px; background: var(--ielts); color: var(--ink); }
 .rc-st.back { background: var(--neu); color: var(--bad); }
 .rc-sum { font: 800 34px var(--head); letter-spacing: -1px; line-height: 1; }
 .rc-list { margin: 0; border-top: 1px dashed rgba(17, 17, 17, 0.18); border-bottom: 1px dashed rgba(17, 17, 17, 0.18); padding: 6px 0; }

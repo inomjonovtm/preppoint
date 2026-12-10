@@ -8,7 +8,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { cefrLevel, cefrLevelLabel, type AiReviewView, type AttemptAnalysis, type AttemptRes, type ExamCode, type ResultQuestion, type ResultView, type ScoreSection, type SkillReviewView } from '@marra/shared';
 import { ApiError, PaywallError, api } from '../api';
 import { haptic } from '../telegram';
-import { BackLink, ErrorBox, Rich, Spinner, fmtUzs, useBack, usePaywall } from '../components/ui';
+import { BackLink, ErrorBox, Rich, Spinner, fmtUzs, useApiErrorHandler, useBack, usePaywall } from '../components/ui';
 import { useLoad } from '../hooks';
 import { useSession } from '../session';
 import { ReportButton, TutorButton } from '../components/learn';
@@ -609,6 +609,38 @@ const FILTERS: [Filter, string][] = [
   ['empty', "Bo'sh"],
 ];
 
+/** Natijadan to'g'ridan-to'g'ri eng zaif mavzu bo'yicha smart mashq (savollar darajaga moslashadi). */
+function WeakDrill({ examCode, topicId, title }: { examCode: ExamCode; topicId: string; title: string }) {
+  const { me } = useSession();
+  const nav = useNavigate();
+  const { handle, toast } = useApiErrorHandler();
+  const [busy, setBusy] = useState(false);
+  const goal = me.goals.find((g) => g.examCode === examCode) ?? null;
+  if (!goal) return null;
+  const go = async () => {
+    if (busy) return;
+    haptic('tap');
+    setBusy(true);
+    try {
+      const d = await api<{ id: string }>('/drills', { body: { goalId: goal.id, topicId } });
+      nav(`/drill/${d.id}`);
+    } catch (e) {
+      handle(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="rs2-drill">
+      <button type="button" className="btn btn-primary" onClick={() => void go()} disabled={busy}>
+        Shu mavzuni mashq qilish
+      </button>
+      <small>{title}: 8 ta savol, qiyinligi javoblaringizga moslashadi.</small>
+      {toast}
+    </div>
+  );
+}
+
 export function Result() {
   useBack('/');
   const { attemptId } = useParams();
@@ -710,6 +742,7 @@ export function Result() {
               </li>
             ))}
           </ul>
+          <WeakDrill examCode={r.examCode} topicId={weakTopics[0].topicId} title={weakTopics[0].title} />
         </section>
       )}
 

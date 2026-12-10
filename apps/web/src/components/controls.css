@@ -66,7 +66,7 @@
 .cal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 14px; }
 .cal-g .w { color: var(--mut); font-size: 11px; font-weight: 700; padding: 4px 0; }
 .cal-g button { border: 0; background: transparent; border-radius: 999px; padding: 0; cursor: pointer; font-weight: 500; min-height: 42px; font-size: 15px; }
-.cal-g button:disabled { color: #c9c4b8; cursor: default; }
+.cal-g button:disabled { color: var(--edge); cursor: default; }
 .cal-g button.mark { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .cal-g button.sel { background: var(--ink); color: #fff; font-weight: 700; }
 .cal-g button:not(:disabled):not(.sel):not(.mark):hover { background: var(--bg); }

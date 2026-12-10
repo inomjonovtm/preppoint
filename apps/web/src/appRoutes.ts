@@ -6,7 +6,7 @@
  */
 export const APP_SEGMENTS = [
   'plan', 'tests', 'result', 'stats', 'day', 'ustoz', 'progress', 'profile', 'pro', 'review', 'vocab', 'support',
-  'devices', 'speaking', 'onboarding', 'add-exam', 'unlock', 'play', 'legal',
+  'devices', 'speaking', 'onboarding', 'add-exam', 'unlock', 'play', 'drill', 'legal',
 ] as const;
 
 export const APP_ROUTE_RE = new RegExp(`^/(${APP_SEGMENTS.join('|')})(/|$)`);

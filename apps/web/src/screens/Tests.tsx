@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { meHasExamPro, type AttemptView, type StatsRes, type SubjectView, type TestCard } from '@marra/shared';
+import { meHasExamPro, type AttemptView, type DrillView, type StatsRes, type SubjectView, type TestCard } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
@@ -138,6 +138,22 @@ export function Tests() {
     }
   };
 
+  /** Mavzu bo'yicha smart mashq: savollar o'quvchi darajasiga moslashadi (Pro). */
+  const startDrill = async (topicId: string) => {
+    haptic('tap');
+    if (!goal || busy) return;
+    if (!goalPro) return paywall('pro_required');
+    setBusy('drill');
+    try {
+      const d = await api<DrillView>('/drills', { body: { goalId: goal.id, topicId } });
+      nav(`/drill/${d.id}`);
+    } catch (e) {
+      handle(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const subjTitle = useMemo(() => new Map((subjects.data ?? []).map((s) => [s.id, s.title])), [subjects.data]);
   const list = useMemo(() => tests.data ?? [], [tests.data]);
   const accuracy = useMemo(() => new Map((stats.data?.topics ?? []).map((t) => [t.title, t.accuracy])), [stats.data]);
@@ -224,9 +240,17 @@ export function Tests() {
           <h1 className="page-t">{curTopic.title}</h1>
           <small className="tnum">{curTopic.tests.length} mashq{curTopic.done ? ` · ${curTopic.done} yechilgan` : ''}</small>
         </div>
+        {goal && curTopic.key !== 'other' && (
+          <div className="tl-smart">
+            <button type="button" className="btn btn-primary" disabled={busy === 'drill'} onClick={() => void startDrill(curTopic.key)}>
+              Smart mashq
+            </button>
+            <small>8 ta savol. Har javobdan keyin qiyinlik sizga moslashadi.</small>
+          </div>
+        )}
         {next && (
-          <button type="button" className="tl-go" disabled={busy === next.id} onClick={() => void start(next)}>
-            {next.inProgressAttemptId || (started && !allDone) ? 'Davom etish' : allDone ? 'Yana mashq qilish' : 'Boshlash'}
+          <button type="button" className={goal && curTopic.key !== 'other' ? 'btn btn-outline tl-go2' : 'tl-go'} disabled={busy === next.id} onClick={() => void start(next)}>
+            {next.inProgressAttemptId || (started && !allDone) ? 'Testni davom ettirish' : allDone ? 'Testni qayta yechish' : "To'liq testni boshlash"}
           </button>
         )}
         {byLevel.map(({ l, tests: ts }) => (

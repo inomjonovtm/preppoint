@@ -2,7 +2,7 @@
  * Maqsad bo'yicha mavzular o'zlashtirishi (`@marra/shared` → computeMastery): shu imtihon testlaridagi barcha
  * yakunlangan urinishlar (`result.topics`), Writing / Speaking uchun AI baholari va onboarding bahosi (prior).
  */
-import { computeMastery, priorFromProfile, type AiBand, type MasteryEvidence, type TopicMastery } from '@marra/shared';
+import { computeMastery, drillTopicEvidence, priorFromProfile, type AiBand, type DrillItem, type MasteryEvidence, type TopicMastery } from '@marra/shared';
 import type { Goal } from '@prisma/client';
 import { prisma } from '../db';
 import { readProfile } from './profile';
@@ -53,6 +53,12 @@ export async function goalMastery(goal: Goal, today: string): Promise<{ mastery:
     kind: (['diagnostic', 'mock', 'practice', 'review'].includes(a.kind) ? a.kind : 'practice') as MasteryEvidence['kind'],
     topics: (a.result as { topics?: MasteryEvidence['topics'] } | null)?.topics ?? [],
   }));
+  // Smart mashqlar: har javob — dalil (tugallanmagan sessiya javoblari ham; qayta urinishlar sanalmaydi)
+  const drills = await prisma.drill.findMany({ where: { userId: goal.userId, examCode: goal.examCode }, select: { items: true, startedAt: true }, orderBy: { startedAt: 'desc' }, take: 300 });
+  for (const d of drills) {
+    const totals = drillTopicEvidence(Array.isArray(d.items) ? (d.items as unknown as DrillItem[]) : []);
+    if (totals.length) evidence.push({ date: d.startedAt.toISOString().slice(0, 10), kind: 'practice', topics: totals });
+  }
 
   // Writing / Speaking: AI bahosi → shu urinish testidagi o'sha turdagi savollar mavzulariga
   const reviews = attempts.length

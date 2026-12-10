@@ -1,14 +1,17 @@
 /**
  * Ochiq sahifalarning umumiy qismi: menyu, footer, kirish oynasi, /api/config, sahifa meta-ma'lumotlari, harakat
- * yordamchilari va bir nechta sahifada takrorlanadigan bo'limlar (narxlar, yakuniy chaqiriq).
- * Uslub: krem / oq / qora + imtihon ranglari, tekis yuzalar va kapsula tugmalar (soya, gradient, 3D «lab» yo'q).
+ * yordamchilari va bir nechta sahifada takrorlanadigan bo'limlar (narxlar, savollar, yakuniy chaqiriq).
+ * Uslub: «Daftar» (docs/DESIGN.md) — ko'kimtir qog'oz, oq kartalar, ko'k siyoh; bosiladigan narsalar pastki qirrali
+ * (`.btn`, styles.css). Sarlavha ustida «eyebrow» yozuv yo'q, aylantirganda ochilish animatsiyasi yo'q: harakat
+ * faqat hero ochilishida (bir marta) va foydalanuvchi amaliga javoban.
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { AppConfig, PayProvider } from '@marra/shared';
 import { authMode, getConfig } from '../../api';
 import { trackPublicPage } from '../../analytics';
-import { Logo, LogoMark } from '../../components/logo';
+import { Logo } from '../../components/logo';
+import { Nur } from '../../components/nur';
 import { TgIcon, WebLoginDialog, hasPendingLogin } from '../WebLogin';
 import { UZ, type AiKey, type LCopy, type PayInfo } from './copy';
 import { ORIGIN, ROUTE_META } from '../../seo';
@@ -52,29 +55,6 @@ export function useInView<T extends Element>(ref: RefObject<T>, threshold = 0.25
     return () => io.disconnect();
   }, [ref, threshold]);
   return v;
-}
-
-/** `.lp-rv` elementlar ko'rinishga kirganda bir marta `.in` oladi (har xil kirish turlari — CSS'da data-rv). */
-function useReveal(root: RefObject<HTMLElement>, key: string) {
-  useEffect(() => {
-    const els = root.current?.querySelectorAll<HTMLElement>('.lp-rv') ?? [];
-    if (typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      els.forEach((e) => e.classList.add('in'));
-      return;
-    }
-    const io = new IntersectionObserver(
-      (es) =>
-        es.forEach((e) => {
-          if (e.isIntersecting) {
-            e.target.classList.add('in');
-            io.unobserve(e.target);
-          }
-        }),
-      { threshold: 0.15, rootMargin: '0px 0px -6% 0px' },
-    );
-    els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
-  }, [root, key]);
 }
 
 /** 0 → 1 sikl: `period` ms, faqat `on` bo'lsa. Kamaytirilgan harakatda — o'zgarmas. */
@@ -167,22 +147,24 @@ export function Soon() {
   return <span className="lp-soon">{useT().soon}</span>;
 }
 
-/** Vositalar kartasi (AI ustoz, imtihon sahifalari): AI qismi o'chiq bo'lsa — «Tez orada». */
-export function ToolCard({ c, name, sub, i, off }: { c: string; name: string; sub: string; i: number; off: boolean }) {
+/** Vositalar kartasi (imtihon sahifalari): AI qismi o'chiq bo'lsa — «Tez orada». `i` — eski chaqiruvlar uchun (ishlatilmaydi). */
+export function ToolCard({ c, name, sub, off }: { c: string; name: string; sub: string; i?: number; off: boolean }) {
   return (
-    <div className={`lp-tool ${c} lp-rv`} data-rv="up" style={{ '--i': i } as V}>
+    <div className={`lp-tool ${c}`}>
       <b>{name}{off && <Soon />}</b>
       <span>{sub}</span>
     </div>
   );
 }
 
-export function SecHead({ id, kicker, title, children, light, badge }: { id: string; kicker: string; title: ReactNode; children?: ReactNode; light?: boolean; badge?: ReactNode }) {
+/**
+ * Bo'lim sarlavhasi. `kicker` — eski chaqiruvlar (imtihon sahifalari) uchun qabul qilinadi, lekin chizilmaydi:
+ * «Daftar» tizimida sarlavha ustidagi mayda yozuv yo'q (docs/DESIGN.md).
+ */
+export function SecHead({ id, title, children, light, badge }: { id: string; kicker?: string; title: ReactNode; children?: ReactNode; light?: boolean; badge?: ReactNode }) {
   return (
-    <div className={`lp-sh lp-rv${light ? ' light' : ''}`} data-rv="up">
-      <span className="lp-kicker">{kicker}</span>
-      {badge}
-      <h2 id={id}>{title}</h2>
+    <div className={`lp-sh${light ? ' light' : ''}`}>
+      <h2 id={id}>{title}{badge}</h2>
       {children && <p>{children}</p>}
     </div>
   );
@@ -255,7 +237,6 @@ export function LandingShell({ t, path, description, home, nav, title, langHref,
   // foydalanuvchi «Kirish»ni o'zi bosdimi (telefonda bot shunda darhol ochiladi)
   const [clicked, setClicked] = useState(false);
   const next = st.next && st.next.startsWith('/') && !st.next.startsWith('//') ? st.next : '/';
-  const root = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   // telefonda pastki tugma: bosh qismdan o'tgach, yakuniy chaqiriq va footer'dan oldin
   const [stick, setStick] = useState(false);
@@ -274,7 +255,6 @@ export function LandingShell({ t, path, description, home, nav, title, langHref,
     trackPublicPage(metrica, `${location.origin}${path}${location.search}`);
   }, [metrica, path]);
   usePageMeta(title, description, path, t.lang);
-  useReveal(root, path);
   useEffect(() => {
     const f = () => {
       const y = window.scrollY;
@@ -323,7 +303,7 @@ export function LandingShell({ t, path, description, home, nav, title, langHref,
 
   return (
     <LangCtx.Provider value={t}>
-      <div className={`lp${login ? ' lp-modal-open' : ''}`} ref={root} lang={t.lang}>
+      <div className={`lp${login ? ' lp-modal-open' : ''}`} lang={t.lang}>
         <a className="lp-skip" href="#asosiy">{t.skip}</a>
         <header className={`lp-nav${scrolled ? ' scrolled' : ''}`}>
           <div className="lp-wrap lp-nav-in">
@@ -344,9 +324,9 @@ export function LandingShell({ t, path, description, home, nav, title, langHref,
                 <a className="lp-lang" href={langHref ?? t.langSwitch.href} hrefLang={t.lang === 'ru' ? 'uz' : 'ru'} aria-label={t.langSwitch.aria}>{t.langSwitch.label}</a>
               )}
               {authed ? (
-                <a className="lp-btn ink lp-btn-sm" href="/">{t.toApp}</a>
+                <a className="btn btn-primary btn-sm" href="/">{t.toApp}</a>
               ) : (
-                <button type="button" className="lp-btn ghost lp-btn-sm" onClick={openLogin}>{t.login}</button>
+                <button type="button" className="btn btn-outline btn-sm" onClick={openLogin}>{t.login}</button>
               )}
             </div>
           </div>
@@ -384,7 +364,7 @@ export function LandingShell({ t, path, description, home, nav, title, langHref,
               <b>{f.contact}</b>
               <a href={`https://t.me/${bot}`} target="_blank" rel="noopener noreferrer">{f.bot}</a>
               <a href={support} target="_blank" rel="noopener noreferrer">{f.support}</a>
-              <a {...homeLink('markazlar')}>{f.centers}</a>
+              <a id="markazlar" href={partner} target="_blank" rel="noopener noreferrer">{f.centers}</a>
             </nav>
             <nav aria-label={f.docs}>
               <b>{f.docs}</b>
@@ -399,7 +379,7 @@ export function LandingShell({ t, path, description, home, nav, title, langHref,
         </footer>
 
         <div className={`lp-sticky${stick && !login ? ' on' : ''}`} aria-hidden={!stick || undefined}>
-          <a className="lp-btn ink" href={tgStart} target="_blank" rel="noopener noreferrer" tabIndex={stick ? undefined : -1}><TgIcon />{t.sticky}</a>
+          <a className="btn btn-primary btn-block" href={tgStart} target="_blank" rel="noopener noreferrer" tabIndex={stick ? undefined : -1}><TgIcon />{t.sticky}</a>
         </div>
 
         {login && <WebLoginDialog next={next} onClose={closeLogin} openBot={clicked} t={t.dialog} />}
@@ -420,16 +400,16 @@ export function Pricing({ cfg, pay, onLogin }: { cfg: AppConfig | null; pay: Pay
   const saving = m && y ? Math.max(0, Math.round((1 - y / ((m * 365) / 30)) * 100)) : 0;
   return (
     <section id="narxlar" className="lp-sec lp-wrap" aria-labelledby="lp-price-t">
-      <SecHead id="lp-price-t" kicker={t.kicker} title={t.title}>{t.p}</SecHead>
+      <SecHead id="lp-price-t" title={t.title}>{t.p}</SecHead>
       <div className="lp-price">
-        <article className="lp-plan-c lp-rv" data-rv="left">
+        <article className="lp-plan-c">
           <b className="lp-plan-n">{t.freeName}</b>
           <div className="lp-p">{t.freePrice}</div>
           <small className="lp-p-sub">{t.freeSub}</small>
           <ul>{t.freeList.map((x) => <li key={x}>{x}</li>)}</ul>
-          <button type="button" className="lp-btn ghost2" onClick={onLogin}>{t.freeCta}</button>
+          <button type="button" className="btn btn-outline" onClick={onLogin}>{t.freeCta}</button>
         </article>
-        <article className="lp-plan-c pro lp-rv" data-rv="right">
+        <article className="lp-plan-c pro">
           <div className="lp-plan-top">
             <b className="lp-plan-n">PrepPoint Pro</b>
             <div className="lp-seg" role="group" aria-label={t.segAria}>
@@ -444,7 +424,7 @@ export function Pricing({ cfg, pay, onLogin }: { cfg: AppConfig | null; pay: Pay
           <small className="lp-p-sub">{yearly ? t.year(saving) : t.month}</small>
           <ul>{t.proList.map((x) => <li key={x}>{x}</li>)}</ul>
           {soon.length > 0 && <p className="lp-p-soon">{t.soonLine(soon)}</p>}
-          <button type="button" className="lp-btn lime" onClick={onLogin}>{t.proCta}</button>
+          <button type="button" className="btn btn-lime" onClick={onLogin}>{t.proCta}</button>
         </article>
       </div>
       <p className="lp-price-note">
@@ -456,12 +436,13 @@ export function Pricing({ cfg, pay, onLogin }: { cfg: AppConfig | null; pay: Pay
   );
 }
 
-export function Faq({ items, kicker, title }: { items: [string, string][]; kicker: string; title: string }) {
+/** Savol-javob. `kicker` — eski chaqiruvlar uchun qabul qilinadi, chizilmaydi (SecHead izohiga qarang). */
+export function Faq({ items, title }: { items: [string, string][]; kicker?: string; title: string }) {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="savollar" className="lp-sec lp-wrap lp-faq-sec" aria-labelledby="lp-faq-t">
-      <SecHead id="lp-faq-t" kicker={kicker} title={title} />
-      <div className="lp-faq lp-rv" data-rv="up">
+      <SecHead id="lp-faq-t" title={title} />
+      <div className="lp-faq">
         {items.map(([q, a], i) => {
           const on = open === i;
           return (
@@ -489,18 +470,17 @@ export function FinalCta({ title, p, tgStart, onLogin }: { title: string; p: str
   const t = useT().hero;
   return (
     <section className="lp-sec lp-wrap" aria-labelledby="lp-final-t">
-      <div className="lp-final lp-rv" data-rv="zoom">
-        <div className="lp-final-shapes" aria-hidden="true">
-          <i className="a" />
-          <i className="b" />
-          <i className="c" />
+      <div className="lp-final">
+        <div className="lp-final-copy">
+          <h2 id="lp-final-t">{title}</h2>
+          <p>{p}</p>
+          <div className="lp-cta">
+            <a className="btn btn-lime" href={tgStart} target="_blank" rel="noopener noreferrer"><TgIcon />{t.tg}</a>
+            <button type="button" className="btn btn-white" onClick={onLogin}>{t.browser}</button>
+          </div>
         </div>
-        <LogoMark size={56} light />
-        <h2 id="lp-final-t">{title}</h2>
-        <p>{p}</p>
-        <div className="lp-cta">
-          <a className="lp-btn lime" href={tgStart} target="_blank" rel="noopener noreferrer"><TgIcon />{t.tg}</a>
-          <button type="button" className="lp-btn ghost" onClick={onLogin}>{t.browser}</button>
+        <div className="lp-final-nur" aria-hidden="true">
+          <Nur size={168} />
         </div>
       </div>
     </section>

@@ -3,12 +3,12 @@ import { STT_MAX_BYTES, TTS_MAX_CHARS, setPersona, voiceStt, voiceTts } from '..
 import { markVocabDone } from '../../services/planDone';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { ReferralRes, ReviewAnswerRes, ReviewNextRes, ReviewSummary, TutorChatState, TutorPersonaReq, TutorRes, TutorStreamEvent, TutorSttRes, VocabDeckView, VocabGradeRes, VocabMyRes, VocabNextRes, VocabPracticeAnswerRes, VocabPracticeRes, VocabSummary } from '@marra/shared';
+import type { ReferralRes, ReviewAnswerRes, ReviewNextRes, ReviewSummary, TutorChatState, TutorExplainEvent, TutorPersonaReq, TutorRes, TutorStreamEvent, TutorSttRes, VocabDeckView, VocabGradeRes, VocabMyRes, VocabNextRes, VocabPracticeAnswerRes, VocabPracticeRes, VocabSummary } from '@marra/shared';
 import { HttpError, badRequest, rateLimited } from '../../lib/errors';
 import { hit } from '../../lib/rateLimit';
 // xatolar daftari: modul yuklanganda yakunlash hook'i (onAttemptSubmitted) ro'yxatdan o'tadi
 import { answerReview, nextReview, reviewSummary } from '../../services/review';
-import { tutorExplain } from '../../services/tutor';
+import { tutorExplain, tutorExplainPrepare } from '../../services/tutor';
 import { referralInfo } from '../../services/referral';
 import { reportQuestion } from '../../services/reports';
 import { answerVocabPractice, gradeVocab, vocabDecks, vocabMy, vocabNext, vocabPractice, vocabSummary } from '../../services/vocab';
@@ -16,7 +16,7 @@ import { answerVocabPractice, gradeVocab, vocabDecks, vocabMy, vocabNext, vocabP
 /**
  * O'quvchi funksiyalari (foydalanuvchi tokeni bilan):
  *  /review/summary, /review/next, /review/:cardId/answer — xatolar daftari
- *  /tutor — AI ustoz (Pro)
+ *  /tutor, /tutor/stream — AI ustoz «Nega xato?» (Pro): oqimsiz JSON va oqimli (SSE) tushuntirish
  *  /tutor/chat, /tutor/chat/stream — Ustoz Nur chati; /tutor/persona — uslub; /tutor/voice/stt, /tutor/voice/tts — ovozli rejim
  *  /referral — taklif havolasi
  *  /questions/:id/report — savol shikoyati
@@ -50,11 +50,43 @@ export async function learnRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // ───────── AI ustoz (Pro) ─────────
+  const tutorBody = z.object({ questionId: id, attemptId: id.optional(), cardId: id.optional(), drillId: id.optional(), answer: answerZ.optional() });
+  const tutorReq = (body: unknown) => {
+    const b = tutorBody.parse(body ?? {});
+    if (!b.attemptId && !b.cardId && !b.drillId) throw badRequest('attemptId, drillId yoki cardId kerak');
+    return b;
+  };
+  /** Oqimsiz javob (eski ilova nusxalari; yangi ilova — oqim ochilmasa zaxira sifatida). */
   app.post('/tutor', async (req): Promise<TutorRes> => {
     if (!(await hit(req.userId, 'tutor'))) throw rateLimited();
-    const b = z.object({ questionId: id, attemptId: id.optional(), cardId: id.optional(), answer: answerZ.optional() }).parse(req.body ?? {});
-    if (!b.attemptId && !b.cardId) throw badRequest('attemptId yoki cardId kerak');
-    return tutorExplain(req.userId, b);
+    return tutorExplain(req.userId, tutorReq(req.body));
+  });
+  /**
+   * «Nega xato?» oqim bilan (SSE, TutorExplainEvent): tushuntirish so'zma-so'z keladi. Tekshiruv xatolari
+   * (400/402/404/429/503) — oqimdan oldin, oddiy JSON. Keshda bo'lsa — bitta `done`. Mijoz uzilsa ham javob oxirigacha
+   * yoziladi va keshga tushadi (qisqa, xarajati allaqachon qilingan — qayta ochilganda darhol chiqadi).
+   */
+  app.post('/tutor/stream', async (req, reply) => {
+    if (!(await hit(req.userId, 'tutor'))) throw rateLimited();
+    const job = await tutorExplainPrepare(req.userId, tutorReq(req.body));
+    reply.hijack();
+    reply.raw.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no', connection: 'keep-alive' });
+    const open = () => !reply.raw.writableEnded && !reply.raw.destroyed;
+    const emit = (e: TutorExplainEvent) => {
+      if (open()) reply.raw.write(`data: ${JSON.stringify(e)}\n\n`);
+    };
+    const ping = setInterval(() => open() && reply.raw.write(': ping\n\n'), 15_000);
+    try {
+      const r = await job.run((text) => emit({ type: 'delta', text }));
+      emit({ type: 'done', explanation: r.explanation, similar: r.similar, cached: r.cached });
+    } catch (err) {
+      // provayder xato matni foydalanuvchiga chiqmaydi (xizmat allaqachon logga yozgan)
+      if (!(err instanceof HttpError)) req.log.warn({ err }, 'tutor explain stream failed');
+      emit({ type: 'error', code: err instanceof HttpError ? err.code : 'ai_failed', message: err instanceof HttpError && err.message ? err.message : "AI javob bera olmadi. Qayta urinib ko'ring" });
+    } finally {
+      clearInterval(ping);
+      reply.raw.end();
+    }
   });
 
   // ───────── Taklif ─────────

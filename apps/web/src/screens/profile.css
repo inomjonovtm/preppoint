@@ -6,7 +6,7 @@
 
 /* Minimal «Profil»: ism qatori va oq ro'yxat kartalar — soya, gradient va 3D yo'q. */
 .pf-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.pf-ava { width: 56px; height: 56px; border-radius: 50%; background: var(--ielts); color: #111; display: grid; place-items: center; font: 800 24px var(--head); flex: none; }
+.pf-ava { width: 56px; height: 56px; border-radius: 50%; background: var(--ielts); color: var(--ink); display: grid; place-items: center; font: 800 24px var(--head); flex: none; }
 .pf-who { min-width: 0; display: flex; flex-direction: column; }
 .pf-who b { font: 800 20px var(--head); letter-spacing: -0.5px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-who span { font-size: 14px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -21,7 +21,7 @@
 .pf-row.pf-static:hover, .pf-row.pf-static:active { background: transparent; }
 .pf-l { flex: none; font-weight: 700; font-size: 15.5px; }
 .pf-v { flex: 1 1 0; min-width: 0; text-align: right; font-size: 14px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pf-row > svg { flex: none; color: #b3ada1; }
+.pf-row > svg { flex: none; color: #9aa3c2; }
 
 /* Ichki sahifalar */
 .pf-sub .back { margin-bottom: -8px; }

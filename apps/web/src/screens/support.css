@@ -8,7 +8,7 @@
 .su-empty { background: #fff; border-radius: 28px; padding: 24px 22px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .su-empty b { font: 800 22px var(--head); letter-spacing: -0.6px; line-height: 1.15; }
 .su-empty p { margin: 0; color: var(--mut); line-height: 1.5; font-size: 15px; }
-.su-empty-mark { width: 48px; height: 48px; border-radius: 50%; background: var(--ielts); color: #111; display: grid; place-items: center; font: 800 24px var(--head); margin-bottom: 6px; }
+.su-empty-mark { width: 48px; height: 48px; border-radius: 50%; background: var(--ielts); color: var(--ink); display: grid; place-items: center; font: 800 24px var(--head); margin-bottom: 6px; }
 
 .su-feed { display: flex; flex-direction: column; gap: 14px; }
 .su-older { align-self: center; border: 0; background: var(--neu); border-radius: 999px; padding: 0 16px; min-height: 40px; font: 700 13px var(--body); cursor: pointer; }
@@ -23,8 +23,8 @@
 .su-msg p { margin: 0; font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .su-msg time { align-self: flex-end; font-size: 11px; font-weight: 600; color: var(--mut); font-variant-numeric: tabular-nums; }
 .su-msg.user { align-self: flex-end; background: #fff; border-bottom-right-radius: 6px; }
-.su-msg.admin { align-self: flex-start; background: var(--ielts); color: #111; border-bottom-left-radius: 6px; padding-top: 12px; }
-.su-msg.admin time { color: #111; }
+.su-msg.admin { align-self: flex-start; background: var(--ielts); color: var(--ink); border-bottom-left-radius: 6px; padding-top: 12px; }
+.su-msg.admin time { color: var(--ink); }
 .su-who { font: 800 13px var(--head); letter-spacing: -0.2px; }
 .su-thread.closed .su-msg { opacity: 0.72; }
 @keyframes su-in { from { opacity: 0; transform: translateY(6px); } }
@@ -41,7 +41,7 @@
 .su-box { display: flex; align-items: flex-end; gap: 8px; background: #fff; border: 2px solid transparent; border-radius: 26px; padding: 5px 5px 5px 16px; transition: border-color 0.2s; }
 .su-box:focus-within { border-color: var(--ink); }
 .su-box textarea { flex: 1; min-width: 0; border: 0; background: transparent; resize: none; outline: none; font-size: 16px; line-height: 1.4; padding: 9px 0; max-height: 140px; }
-.su-box textarea::placeholder { color: #a8a397; }
+.su-box textarea::placeholder { color: #9aa3c2; }
 .su-send { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; display: grid; place-items: center; cursor: pointer; flex: none; transition: transform 0.15s var(--ease), opacity 0.2s; }
 .su-send:disabled { opacity: 0.3; cursor: default; }
 .su-send:active:not(:disabled) { transform: scale(0.92); }

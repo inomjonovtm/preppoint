@@ -15,7 +15,7 @@ a.ns-row, button.ns-row { cursor: pointer; transition: background-color 0.2s; }
 a.ns-row:hover, button.ns-row:hover { background: var(--hover); }
 a.ns-row:active, button.ns-row:active { background: var(--neu); }
 .ns-row:focus-visible { outline: 3px solid var(--sat); outline-offset: -3px; }
-.ns-row > svg { flex: none; color: #b3ada1; }
+.ns-row > svg { flex: none; color: #9aa3c2; }
 .ns-l { flex: none; font-weight: 700; font-size: 15.5px; }
 .ns-v { flex: 1 1 0; min-width: 0; text-align: right; font-size: 14px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ns-l2 { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 10px 0; }
@@ -27,7 +27,7 @@ a.ns-row:active, button.ns-row:active { background: var(--neu); }
 .ns-topic-t { display: flex; align-items: baseline; gap: 12px; }
 .ns-topic-t span { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ns-topic-t b { flex: none; font-size: 15px; }
-.ns-bar { display: block; height: 4px; border-radius: 4px; background: #e6e2d8; overflow: hidden; }
+.ns-bar { display: block; height: 4px; border-radius: 4px; background: var(--well); overflow: hidden; }
 .ns-bar i { display: block; height: 100%; border-radius: 4px; background: var(--ink); }
 .ns-bar i.lo { background: var(--milliy); }
 .ns-bar i.mid { background: var(--sat); }

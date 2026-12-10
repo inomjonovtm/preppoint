@@ -265,7 +265,7 @@ export async function adminCenterRoutes(app: FastifyInstance) {
       prisma.$queryRaw<{ d: string }[]>`
         SELECT DISTINCT to_char(submitted_at + interval '5 hours', 'YYYY-MM-DD') AS d FROM attempts WHERE user_id = ${userId} AND status = 'submitted' AND submitted_at IS NOT NULL
         UNION
-        SELECT DISTINCT to_char(created_at + interval '5 hours', 'YYYY-MM-DD') AS d FROM events WHERE user_id = ${userId} AND name = 'review_answer'`,
+        SELECT DISTINCT to_char(created_at + interval '5 hours', 'YYYY-MM-DD') AS d FROM events WHERE user_id = ${userId} AND name IN ('review_answer', 'drill_answer')`,
     ]);
     const active = days.map((r) => r.d);
     const from = addDaysStr(today, -27);

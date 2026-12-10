@@ -11,7 +11,7 @@
 .vs-heard { margin: 0; font-size: 13px; color: var(--mut); text-align: center; }
 .vs-card { width: 100%; }
 .vs-play { border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: 700 14px var(--body); padding: 12px 20px; min-height: 44px; cursor: pointer; }
-.vs-note { margin: 0; font-size: 13.5px; font-weight: 600; color: #b23a22; text-align: center; }
+.vs-note { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--bad-d); text-align: center; }
 
 .vs-controls { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 8px 0 14px; }
 .vs-side { width: 48px; height: 48px; border-radius: 50%; border: 0; background: #fff; color: var(--ink); display: grid; place-items: center; cursor: pointer; flex: none; }

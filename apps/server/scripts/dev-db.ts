@@ -16,6 +16,9 @@ const pg = new EmbeddedPostgres({
   persistent: true,
   // Windows'da standart WIN1252 bo'lib qoladi — emoji va kirill uchun UTF-8 shart
   initdbFlags: ['--encoding=UTF8', '--locale=C'],
+  // Production'dagi kabi UTC: aks holda server kompyuter vaqt zonasini oladi va `timestamp >= $1` (Date) taqqoslashlari
+  // Toshkent kunining ilk 5 soatida noto'g'ri ishlaydi (lug'at / reja testlari tunda yiqiladi)
+  postgresFlags: ['-c', 'timezone=UTC'],
 });
 
 async function main() {

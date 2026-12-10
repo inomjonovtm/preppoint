@@ -1,0 +1,125 @@
+/* Smart mashq (dr-) — «Daftar» uslubi: bo'lakli progress, qalin tugmalar, yashil/qizil natija varag'i. */
+.dr { gap: 12px; }
+.dr-session { display: flex; flex-direction: column; gap: 12px; }
+
+/* Yuqori qator: chiqish, bo'lakli progress, XP */
+.dr-top { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.dr-x { flex: none; width: 44px; height: 44px; margin-left: -10px; border: 0; background: transparent; color: var(--mut); border-radius: 14px; display: grid; place-items: center; cursor: pointer; }
+.dr-x:hover { color: var(--ink); background: var(--neu); }
+.dr-x:focus-visible, .dr .dr-fb-link:focus-visible { outline: 3px solid var(--sat); outline-offset: 2px; }
+.dr-segs { flex: 1; display: flex; gap: 4px; min-width: 0; }
+.dr-segs i { flex: 1; height: 10px; border-radius: 5px; background: var(--well); transition: background-color 0.25s; }
+.dr-segs i.was { background: var(--sat); opacity: 0.45; }
+.dr-segs i.ok { background: var(--ok); }
+.dr-segs i.no { background: var(--bad); }
+.dr-segs i.cur { background: var(--sat); }
+.dr-xp { flex: none; display: inline-flex; align-items: center; gap: 5px; font: 800 16px var(--head); color: var(--sun-d); min-width: 44px; justify-content: flex-end; }
+.dr-xp svg { color: var(--sun); }
+
+/* Mavzu va qiyinlik */
+.dr-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.dr-topicname { flex: 1; min-width: 0; font: 800 17px var(--head); letter-spacing: -0.3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dr-level { flex: none; display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; color: var(--mut); }
+.dr-dots { display: inline-flex; gap: 3px; }
+.dr-dots i { width: 9px; height: 9px; border-radius: 3px; background: var(--well); transition: background-color 0.3s; }
+.dr-dots i.on { background: var(--sat); }
+.dr-level.up { color: var(--sat); animation: dr-pop 0.45s var(--ease); }
+.dr-level.down { animation: dr-pop 0.45s var(--ease); }
+@keyframes dr-pop { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
+
+.dr-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
+.dr-tag { font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--neu); color: var(--ink); }
+.dr-tag.review, .dr-tag.retry { background: var(--bad-soft); color: var(--bad-d); }
+.dr-tag.ai { background: var(--ielts); }
+.dr-tag.run { background: var(--sun-soft); color: #8a5200; }
+
+/* Savol (variant tugmalari — player.css) */
+.dr .pl-prompt { font-size: 18.5px; }
+
+/* Tekshirilgan javob */
+.dr .rv-card .rs-opt { border-radius: 18px; border: 2px solid var(--edge); }
+.dr .rv-card .rs-opt.ok { background: var(--ok-soft); border-color: var(--ok); }
+.dr .rv-card .rs-opt.ok .l { background: var(--ok); color: #fff; }
+.dr .rv-card .rs-opt.no { background: var(--bad-soft); border-color: var(--bad); }
+.dr .rv-card .rs-opt.no .l { background: var(--bad); color: #fff; }
+.dr .rv-card .rs-opt .l { border-radius: 9px; }
+.dr .rs-ans .ok { background: var(--ok-soft); }
+.dr .rs-ans .no { background: var(--bad-soft); }
+
+/* Natija varag'i */
+.dr-fb { border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; animation: dr-sheet 0.28s var(--ease) backwards; }
+.dr-fb.ok { background: var(--ok-soft); }
+.dr-fb.no { background: var(--bad-soft); }
+@keyframes dr-sheet { from { opacity: 0; transform: translateY(14px); } }
+.dr-fb-h { display: flex; align-items: center; gap: 10px; }
+.dr-fb-ic { flex: none; width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; color: #fff; }
+.dr-fb.ok .dr-fb-ic { background: var(--ok); }
+.dr-fb.no .dr-fb-ic { background: var(--bad); }
+.dr-fb-h b { flex: 1; font: 800 19px var(--head); letter-spacing: -0.3px; }
+.dr-fb.ok .dr-fb-h b { color: var(--ok-d); }
+.dr-fb.no .dr-fb-h b { color: var(--bad-d); }
+.dr-fb-xp { flex: none; font: 800 15px var(--head); color: var(--sun-d); background: #fff; padding: 5px 10px; border-radius: 999px; }
+.dr-fb-move { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+.dr-fb-expl { font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; background: #fff; border-radius: 16px; padding: 12px 14px; }
+.dr-fb-links { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.dr .dr-fb-link { border: 0; background: transparent; padding: 0; min-height: 44px; display: inline-flex; align-items: center; font: 700 15px var(--body); color: var(--sat); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.dr .dr-fb-link:hover { color: var(--ink); }
+
+/* Pastki tugma */
+.dr-dock { padding-top: 8px; }
+.dr .dr-go { width: 100%; min-height: 54px; font-size: 16.5px; font-weight: 800; }
+.dr .dr-go.ok { background: var(--ok); color: #fff; --lipc: var(--ok-d); }
+.dr .dr-go.no { background: var(--bad); color: #fff; --lipc: var(--bad-d); }
+
+.dr-confirm-p { margin: 6px 0 14px; font-size: 15px; line-height: 1.5; }
+.dr-confirm { display: flex; flex-direction: column; gap: 10px; }
+
+/* ── Yakun ── */
+.dr-fin { display: flex; flex-direction: column; gap: 14px; padding-top: 8px; }
+.dr-fin-hero { background-color: #fff; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 24px 24px; background-position: -1px -1px; border: 2px solid var(--edge); box-shadow: 0 4px 0 var(--edge); border-radius: 28px; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 6px; }
+.dr-fin-hero small { font-size: 14px; font-weight: 700; color: var(--mut); }
+.dr-fin-hero h1 { margin: 0; font: 800 34px/1.05 var(--head); letter-spacing: -1.2px; }
+.dr-fin-score { margin: 2px 0 10px; font: 800 22px var(--head); letter-spacing: -0.4px; }
+.dr-fin-xp { display: flex; align-items: center; gap: 14px; background: #fff; border: 2px solid var(--edge); border-radius: 20px; padding: 10px 14px; }
+.dr-fin-xp > div { display: flex; flex-direction: column; min-width: 0; }
+.dr-fin-xp b { font: 800 26px var(--head); letter-spacing: -0.6px; color: var(--sun-d); }
+.dr-fin-xp span { font-size: 14px; font-weight: 600; color: var(--mut); }
+.dr-ring { flex: none; }
+.dr-ring.full circle:first-child { stroke: var(--sun-soft); }
+
+.dr-fin-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.dr-fin-facts > div { background: var(--card); border: 2px solid var(--edge); border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dr-fin-facts small { font-size: 13px; font-weight: 700; color: var(--mut); }
+.dr-fin-facts b { font: 800 19px var(--head); letter-spacing: -0.3px; }
+.dr-fin-facts span { font-size: 13px; font-weight: 600; color: var(--mut); }
+.dr-fin-facts .dr-level { font-size: 0; gap: 0; }
+
+.dr-fin-topics { background: var(--card); border: 2px solid var(--edge); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.dr-fin-topics h2 { margin: 0; font: 800 18px var(--head); letter-spacing: -0.3px; }
+.dr-topic { display: flex; flex-direction: column; gap: 6px; }
+.dr-topic-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.dr-topic-h b { font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dr-topic-h span { flex: none; font-size: 13.5px; font-weight: 700; color: var(--mut); }
+.dr-topic-bar { position: relative; height: 12px; border-radius: 6px; background: var(--neu); overflow: hidden; }
+.dr-topic-bar i { position: absolute; top: 0; bottom: 0; left: 0; }
+.dr-topic-bar .was { background: var(--sat); border-radius: 6px 0 0 6px; }
+.dr-topic-bar .gain { background: var(--ielts-d); animation: dr-grow 0.7s 0.35s var(--ease) backwards; transform-origin: left; }
+.dr-topic-bar .loss { background: var(--bad); opacity: 0.35; }
+@keyframes dr-grow { from { transform: scaleX(0); } }
+.dr-topic small { font-size: 13px; font-weight: 700; color: var(--mut); display: flex; gap: 8px; }
+.dr-topic em { font-style: normal; }
+.dr-topic em.up { color: var(--ok-d); }
+.dr-topic em.down { color: var(--bad-d); }
+
+.dr-fin-note { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--mut); padding: 0 4px; max-width: 60ch; }
+.dr-fin-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.dr-fin-actions .btn { min-height: 54px; font-size: 16px; }
+
+@media (min-width: 1024px) {
+  .dr { max-width: 720px; }
+  .dr-fin-actions { flex-direction: row; }
+  .dr-fin-actions .btn { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dr-fb, .dr-level.up, .dr-level.down, .dr-topic-bar .gain { animation: none; }
+}

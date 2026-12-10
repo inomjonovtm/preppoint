@@ -44,8 +44,11 @@ model User {
   referredById       String?   @map("referred_by_id")
   /// Taklif mukofoti berilgan vaqt (ikki tomonga bir marta)
   referralRewardedAt DateTime? @map("referral_rewarded_at")
+  /// Tajriba ballari (smart mashqlar): to'g'ri javob, ketma-ketlik va sessiya yakuni uchun
+  xp                 Int       @default(0)
 
   subscriptions    Subscription[]
+  drills           Drill[]
   payments         Payment[]
   orders           PaymentOrder[]
   promoRedemptions PromoRedemption[]
@@ -497,6 +500,7 @@ model Goal {
   user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   items PlanItem[]
   days  GoalDay[]
+  drills Drill[]
 
   @@index([userId, active])
   @@map("goals")
@@ -902,4 +906,40 @@ model UserSession {
 
   @@index([userId])
   @@map("user_sessions")
+}
+
+/// Smart mashq: moslashuvchan qisqa sessiya. Savollar bazadan o'quvchi darajasiga qarab bittalab tanlanadi,
+/// javob darhol tekshiriladi, qiyinlik (level) har javobdan keyin o'zgaradi.
+model Drill {
+  id         String    @id @default(cuid())
+  userId     String    @map("user_id")
+  goalId     String    @map("goal_id")
+  examCode   String    @map("exam_code")
+  /// Rejadagi mashq (bo'lsa) — yakunlanganda bajarildi deb belgilanadi
+  planItemId String?   @map("plan_item_id")
+  /// Diqqat markazidagi mavzular
+  topicIds   String[]  @map("topic_ids")
+  /// active | done | abandoned
+  status     String    @default("active")
+  /// Rejalashtirilgan savollar soni
+  size       Int
+  /// Joriy qiyinlik bahosi (1..3)
+  level      Float
+  /// Hozir ko'rsatilgan, javob kutilayotgan savol
+  currentId  String?   @map("current_id")
+  /// Javoblar: [{ q, topicId, d, kind: new|review|retry, unit, given, correct, ms, at }] (oxirgisi javobsiz bo'lishi mumkin)
+  items      Json      @default("[]")
+  /// { title, levelFrom, before: { topicId: pct|null }, weights: { topicId: w }, pool: [[id, topicIdx, d, unitIdx, seen, sort]] }
+  meta       Json      @default("{}")
+  result     Json?
+  xp         Int       @default(0)
+  startedAt  DateTime  @default(now()) @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([goalId, startedAt])
+  @@map("drills")
 }

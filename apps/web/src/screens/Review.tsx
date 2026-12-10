@@ -50,7 +50,7 @@ function snippet(md: string): string {
 const topicOf = (it: ReviewItem) => `${it.subjectTitle}${it.topicTitle ? ` · ${it.topicTitle}` : ''}`;
 
 /** Listening audiosi takrorlashda: istalgancha tinglash mumkin (o'z tugmamiz, brauzer pleyeri emas). */
-function ReplayAudio({ url }: { url: string }) {
+export function ReplayAudio({ url }: { url: string }) {
   const ref = useRef<HTMLAudioElement>(null);
   const [on, setOn] = useState(false);
   const [pos, setPos] = useState(0);

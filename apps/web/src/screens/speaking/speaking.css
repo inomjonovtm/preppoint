@@ -1,17 +1,17 @@
 /* AI Speaking — docs/DESIGN_SPEC.md: krem fon, oq kartalar, qora matn; IELTS — laym, CEFR — qora.
    Soya, gradient, emoji yo'q. «Harakatni kamaytirish» da animatsiyalar o'chadi. */
 
-.spk-home, .spk-screen { --x: var(--ielts); --x-on: #111; --x-soft: #eef8cc; }
-.spk-home.cefr, .spk-screen.cefr { --x: #111; --x-on: #fff; --x-soft: #e9e5db; }
+.spk-home, .spk-screen { --x: var(--ielts); --x-on: var(--ink); --x-soft: #eef8cc; }
+.spk-home.cefr, .spk-screen.cefr { --x: var(--ink); --x-on: #fff; --x-soft: var(--well); }
 
 /* ── Kirish kartasi (Testlar) ── */
 .spk-entry { background: var(--ink); color: #fff; border-radius: 22px; padding: 14px 16px; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 72px; text-decoration: none; transition: transform 0.15s var(--ease); }
 .spk-entry:active { transform: scale(0.98); }
 .spk-entry:focus-visible { outline: 3px solid var(--sat); outline-offset: 2px; }
-.spk-entry-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--ielts); color: #111; display: grid; place-items: center; }
+.spk-entry-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--ielts); color: var(--ink); display: grid; place-items: center; }
 .spk-entry .tc-t { font-weight: 700; font-size: 15px; line-height: 1.3; display: block; }
 .spk-entry .tc-s { font-size: 13px; color: rgba(255, 255, 255, 0.72); margin-top: 2px; display: block; }
-.spk-entry-go { width: 36px; height: 36px; border-radius: 50%; background: var(--ielts); color: #111; display: grid; place-items: center; }
+.spk-entry-go { width: 36px; height: 36px; border-radius: 50%; background: var(--ielts); color: var(--ink); display: grid; place-items: center; }
 
 /* ── /speaking ── */
 .spk-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
@@ -24,8 +24,8 @@
 .spk-pick-b { border: 0; border-radius: 26px; min-height: 120px; padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; cursor: pointer; background: #fff; color: var(--ink); outline: 3px solid transparent; outline-offset: 3px; transition: transform 0.15s var(--ease), background-color 0.2s, color 0.2s, outline-color 0.2s; }
 .spk-pick-b b { font: 800 34px var(--head); letter-spacing: -1.2px; line-height: 1; }
 .spk-pick-b span { font-size: 13px; font-weight: 600; }
-.spk-pick-b.ielts.on { background: var(--ielts); color: #111; }
-.spk-pick-b.cefr.on { background: #111; color: #fff; }
+.spk-pick-b.ielts.on { background: var(--ielts); color: var(--ink); }
+.spk-pick-b.cefr.on { background: var(--ink); color: #fff; }
 .spk-pick-b.on { outline-color: rgba(17, 17, 17, 0.14); }
 .spk-pick-b:active { transform: scale(0.98); }
 .spk-pick-b:focus-visible { outline-color: var(--sat); }
@@ -36,7 +36,7 @@
 .spk-parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .spk-parts li { display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 14px; line-height: 1.35; }
 .spk-parts li + li { border-top: 1px solid var(--line); }
-.spk-pn { min-width: 40px; height: 32px; padding: 0 8px; border-radius: 999px; background: var(--x-soft); color: #111; display: grid; place-items: center; font: 800 13px var(--head); flex: none; }
+.spk-pn { min-width: 40px; height: 32px; padding: 0 8px; border-radius: 999px; background: var(--x-soft); color: var(--ink); display: grid; place-items: center; font: 800 13px var(--head); flex: none; }
 
 .spk-mic { background: #fff; border-radius: 22px; padding: 14px 16px; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
 .spk-mic-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--bg); display: grid; place-items: center; transition: background-color 0.2s; }
@@ -66,8 +66,8 @@
 .spk-hrow .tc-t { font-weight: 700; font-size: 15px; display: block; }
 .spk-hrow .tc-s { font-size: 13px; color: var(--mut); display: block; }
 .spk-hx { height: 36px; border-radius: 12px; display: grid; place-items: center; font: 800 12px var(--head); letter-spacing: -0.2px; }
-.spk-hx.ielts { background: var(--ielts); color: #111; }
-.spk-hx.cefr { background: #111; color: #fff; }
+.spk-hx.ielts { background: var(--ielts); color: var(--ink); }
+.spk-hx.cefr { background: var(--ink); color: #fff; }
 
 /* ── Imtihon ── */
 .spk-screen { max-width: 760px; gap: 14px; }
@@ -157,7 +157,7 @@
 .spk-score-n { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .spk-score-n b { font: 800 64px/1 var(--head); letter-spacing: -2.5px; }
 .spk-score-n span { font-size: 14px; font-weight: 600; }
-.spk-score-n .spk-level { align-self: center; font: 800 15px var(--head); padding: 6px 12px; border-radius: 999px; background: #fff; color: #111; }
+.spk-score-n .spk-level { align-self: center; font: 800 15px var(--head); padding: 6px 12px; border-radius: 999px; background: #fff; color: var(--ink); }
 .spk-score-p { margin: 6px 0 0; font-size: 15px; line-height: 1.5; }
 .spk-crit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 @media (min-width: 640px) { .spk-crit { grid-template-columns: 1fr 1fr; } }

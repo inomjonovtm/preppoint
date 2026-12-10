@@ -11,6 +11,9 @@
  *    (chat va ovozli rejim xarajati birga — `TUTOR_USAGE`).
  *  - Uslub (`persona`, User.settings.tutorPersona) va ovozli xabar (`voice`) — keshlangan SYSTEM blokidan keyin alohida
  *    keshlanmagan system bloki (kesh prefiksi buzilmaydi). Ovozli rejim xizmati — tutorVoice.ts.
+ *  - Tezlik: kontekst so'rovlari parallel; mavzular o'zlashtirishi (eng qimmat qism) ~60 soniya xotirada keshlanadi.
+ *  - `give_question` moslashuvchan: mavzu aytilmasa — eng zaif mavzu, qiyinlik o'zlashtirishdan, avval hali
+ *    yechilmagan savollar; chatda bir marta berilgan savol qayta berilmaydi.
  */
 import type Anthropic from '@anthropic-ai/sdk';
 import type { Goal, Prisma, Question, TutorMessage } from '@prisma/client';
@@ -18,8 +21,11 @@ import { z } from 'zod';
 import {
   addDaysStr,
   diffDays,
+  focusTopics,
   gradeAnswer,
   isExamCode,
+  levelBand,
+  startLevel,
   tashkentDayStartOf,
   tashkentMonth,
   tashkentToday,
@@ -37,7 +43,7 @@ import { anthropicClient, askJson, claudeCost, fenceText, type AiClient } from '
 import { questionPublic } from './attempts';
 import { goalMastery } from './goalMastery';
 import { testScope } from './plans';
-import { REVIEW_INTERVALS } from './review';
+import { REVIEW_INTERVALS, isAnswered } from './review';
 import { settings } from './settings';
 import { hasAnyPro } from './subscription';
 
@@ -53,7 +59,7 @@ const SYSTEM = `You are "Ustoz Nur", the AI tutor inside PrepPoint — an Uzbek 
 Language: reply in Uzbek (Latin script); keep English examples, grammar rules, formulas and exam terms in English. If the student writes in Russian or English, reply in that language.
 Style: warm, direct and concise — usually 2–6 short lines; longer only when solving something step by step. Use **bold** for key words, "- " lists and LaTeX in $...$ for maths. No headings, at most one emoji.
 You know this student: the <context> block holds their exam, target, days left, today's plan, weakest topics, recent mistakes and latest results. Personalise with it; never invent scores, dates or facts that are not there.
-Practice questions: when the student asks for a test, exercise, question or practice — or a quick check of understanding would help — call give_question. It shows one real question from PrepPoint's question bank as an interactive card the student answers inside the chat. Never write practice questions yourself in text and never reveal a card's answer before the student answers. Pick the topic from the topic list in the context (their weakest topic if they did not name one). After calling it add at most one short line (what to watch out for), never the answer.
+Practice questions: when the student asks for a test, exercise, question or practice — or a quick check of understanding would help — call give_question. It shows one real question from PrepPoint's question bank as an interactive card the student answers inside the chat. Never write practice questions yourself in text and never reveal a card's answer before the student answers. Pass a topic only when the student names one or you are drilling a specific topic (use its title from the topic list in the context); otherwise leave topic and difficulty out — PrepPoint then picks their weakest topic at the right difficulty from questions they have not solved yet. Set difficulty only when the student asks for an easier or harder one. After calling it add at most one short line (what to watch out for), never the answer.
 When the student answers a card you receive a [Card answer] message with their choice, whether it was right, the correct answer and the official explanation. If wrong: explain the mistake in 2–4 lines (wrong answers go to their «Xatolarim» list automatically). If right: confirm briefly and add one tip. Then offer a next step: another question, an easier or harder one, or a full test.
 For a longer session on a topic call offer_test — it shows a card that starts a full timed practice test in the app (results count towards their plan).
 App sections you may point to: Bosh sahifa (bugungi reja), Testlar, Xatolarim (spaced repetition of their mistakes), Speaking imtihon (IELTS), Lug'at, Profil. Do not promise anything else.
@@ -67,8 +73,8 @@ const TOOLS: Anthropic.Beta.BetaToolUnion[] = [
     input_schema: {
       type: 'object',
       properties: {
-        topic: { type: 'string', description: 'Topic title from the context topic list (optional). Prefer the weakest topic when the student did not name one.' },
-        difficulty: { type: 'string', enum: ['easy', 'medium', 'hard'], description: 'Optional difficulty.' },
+        topic: { type: 'string', description: "Topic title from the context topic list (optional). Omit it unless the student named a topic: the app then picks the student's weakest topic." },
+        difficulty: { type: 'string', enum: ['easy', 'medium', 'hard'], description: "Optional. Omit it to match the student's level in that topic; set it when the student asks for an easier or harder question." },
       },
       additionalProperties: false,
     },
@@ -234,28 +240,71 @@ async function chatGoal(userId: string, exam?: ExamCode): Promise<Goal | null> {
   );
 }
 
-/** Faqat shu foydalanuvchining ma'lumotlari: maqsad, reja, mavzular, xatolar, so'nggi natijalar. */
-async function chatContext(userId: string, goal: Goal | null, today: string): Promise<string> {
+/**
+ * Mavzular o'zlashtirishi — kontekstning eng qimmat qismi (barcha urinishlar, smart mashqlar, AI baholari o'qiladi),
+ * har xabarda qayta hisoblanmasin: jarayon xotirasida ~60 soniya (foydalanuvchi + maqsad bo'yicha), hajmi cheklangan.
+ * Chatdagi kartalar o'zlashtirishga ta'sir qilmaydi; test yoki smart mashqdan keyingi o'zgarish ≤ 1 daqiqada ko'rinadi.
+ */
+const MASTERY_TTL_MS = 60_000;
+const MASTERY_CACHE_MAX = 500;
+type GoalMastery = Awaited<ReturnType<typeof goalMastery>>;
+const masteryCache = new Map<string, { at: number; data: Promise<GoalMastery> }>();
+
+/** Keshni tozalash (testlar; holat xabarlar orasida o'zgartirilganda). */
+export function resetChatContextCache(): void {
+  masteryCache.clear();
+}
+
+function cachedMastery(goal: Goal, today: string): Promise<GoalMastery> {
+  const key = `${goal.userId}:${goal.id}:${goal.subjectSlug ?? ''}:${goal.variant ?? ''}:${today}`;
+  const now = Date.now();
+  const hit = masteryCache.get(key);
+  // Math.abs: soat orqaga surilsa ham yozuv abadiy «yangi» bo'lib qolmaydi
+  if (hit && Math.abs(now - hit.at) < MASTERY_TTL_MS) return hit.data;
+  // so'rov ketayotganda kelgan ikkinchi chaqiruv ham shu va'dani oladi (bir vaqtda ikki marta hisoblanmaydi)
+  const data = goalMastery(goal, today);
+  masteryCache.delete(key);
+  masteryCache.set(key, { at: now, data });
+  data.catch(() => {
+    if (masteryCache.get(key)?.data === data) masteryCache.delete(key);
+  });
+  // eng eski yozuvlar chiqariladi (Map kiritish tartibini saqlaydi)
+  for (const k of masteryCache.keys()) {
+    if (masteryCache.size <= MASTERY_CACHE_MAX) break;
+    masteryCache.delete(k);
+  }
+  return data;
+}
+
+/** Faqat shu foydalanuvchining ma'lumotlari: maqsad, reja, mavzular, xatolar, so'nggi natijalar. So'rovlar parallel. */
+export async function chatContext(userId: string, goal: Goal | null, today: string): Promise<string> {
+  const [forGoal, cards, due] = await Promise.all([
+    goal
+      ? Promise.all([
+          prisma.planItem.findMany({ where: { goalId: goal.id, date: today }, select: { kind: true, status: true, minutes: true, topicId: true } }),
+          cachedMastery(goal, today),
+          prisma.attempt.findMany({
+            where: { userId, status: 'submitted', test: { subject: { examCode: goal.examCode } } },
+            orderBy: { submittedAt: 'desc' },
+            take: 3,
+            select: { submittedAt: true, result: true, test: { select: { title: true, kind: true } } },
+          }),
+        ])
+      : null,
+    prisma.reviewCard.findMany({ where: { userId }, orderBy: { lastAt: 'desc' }, take: 5, select: { question: { select: { prompt: true, correct: true } } } }),
+    prisma.reviewCard.count({ where: { userId, box: { lt: 5 }, dueOn: { lte: today } } }),
+  ]);
   const lines: string[] = [];
-  if (goal) {
+  if (goal && forGoal) {
+    const [items, { mastery, topics }, attempts] = forGoal;
     lines.push(
       `Exam: ${goal.examCode.toUpperCase()}${goal.variant ? ` ${goal.variant}` : ''}${goal.subjectSlug ? ` (${goal.subjectSlug})` : ''}, target ${goal.target}, exam date ${goal.examDate} (${diffDays(today, goal.examDate)} days left), ${goal.minutesPerDay} min/day.`,
     );
-    const [items, { mastery, topics }] = await Promise.all([
-      prisma.planItem.findMany({ where: { goalId: goal.id, date: today }, select: { kind: true, status: true, minutes: true, topicId: true } }),
-      goalMastery(goal, today),
-    ]);
     const title = new Map(topics.map((t) => [t.id, t.title]));
     lines.push(items.length ? `Today's tasks: ${items.map((i) => `${(i.topicId && title.get(i.topicId)) || i.kind} (${i.minutes} min, ${i.status})`).join('; ')}.` : "Today's tasks: none (rest day or no plan yet).");
     const scored = topics.filter((t) => (mastery[t.id]?.n ?? 0) > 0).sort((a, b) => mastery[a.id].m - mastery[b.id].m);
     if (scored.length) lines.push(`Weakest topics: ${scored.slice(0, 4).map((t) => `${t.title} ${Math.round(mastery[t.id].m * 100)}%`).join('; ')}.`);
     if (topics.length) lines.push(`Topic list (for give_question / offer_test): ${topics.slice(0, 40).map((t) => t.title).join('; ')}.`);
-    const attempts = await prisma.attempt.findMany({
-      where: { userId, status: 'submitted', test: { subject: { examCode: goal.examCode } } },
-      orderBy: { submittedAt: 'desc' },
-      take: 3,
-      select: { submittedAt: true, result: true, test: { select: { title: true, kind: true } } },
-    });
     const res = attempts
       .map((a) => {
         const r = a.result as { score?: { display?: string } } | null;
@@ -264,9 +313,7 @@ async function chatContext(userId: string, goal: Goal | null, today: string): Pr
       .filter(Boolean);
     if (res.length) lines.push(`Latest results: ${res.join('; ')}.`);
   } else lines.push('No active Pro exam goal yet.');
-  const cards = await prisma.reviewCard.findMany({ where: { userId }, orderBy: { lastAt: 'desc' }, take: 5, select: { question: { select: { prompt: true, correct: true } } } });
   if (cards.length) lines.push(`Recent mistakes:\n${cards.map((c, i) => `${i + 1}. ${clip(oneLine(c.question.prompt), 200)} — correct: ${clip(JSON.stringify(c.question.correct), 60)}`).join('\n')}`);
-  const due = await prisma.reviewCard.count({ where: { userId, box: { lt: 5 }, dueOn: { lte: today } } });
   if (due) lines.push(`Xatolarim: ${due} mistakes due for review today.`);
   return lines.join('\n');
 }
@@ -274,6 +321,7 @@ async function chatContext(userId: string, goal: Goal | null, today: string): Pr
 // ───────────────────────── Vositalar ─────────────────────────
 
 const DIFF = { easy: 1, medium: 2, hard: 3 } as const;
+const DIFF_NAME = ['easy', 'medium', 'hard'] as const;
 
 async function topicIds(goal: Goal, topic?: string): Promise<string[] | null> {
   const t = topic?.trim();
@@ -286,41 +334,101 @@ async function topicIds(goal: Goal, topic?: string): Promise<string[] | null> {
   return rows.map((r) => r.id);
 }
 
-/** Bankdan tasodifiy savol: mavzu va qiyinlik bo'yicha, avval chatda berilmaganlardan; topilmasa shartlar yumshatiladi. */
-export async function pickQuestion(userId: string, goal: Goal, input: z.infer<typeof giveZ>, rand: () => number = Math.random) {
-  const seenRows = await prisma.tutorMessage.findMany({ where: { userId, kind: 'quiz' }, orderBy: { createdAt: 'desc' }, take: 300, select: { data: true } });
-  // Xatolarim'dagi savollar ham — ularning to'g'ri javobi kontekstda («Recent mistakes»)
-  const mistakes = await prisma.reviewCard.findMany({ where: { userId }, orderBy: { lastAt: 'desc' }, take: 200, select: { questionId: true } });
-  const avoid = mistakes.map((m) => m.questionId);
-  const seen = [...seenRows.map((r) => (r.data as unknown as QuizData | null)?.questionId).filter((x): x is string => !!x), ...avoid];
-  const topics = await topicIds(goal, input.topic);
+/** Bitta tanlov uchun xotiraga olinadigan nomzodlar (faqat id, mavzu, qiyinlik) — ko'pi bilan. */
+const CANDIDATE_MAX = 2000;
+/** Mavzu aytilmaganda ko'rib chiqiladigan eng zaif mavzular. */
+const FOCUS_TOPICS = 3;
+
+/** O'quvchi javob bergan savollar: yakunlangan urinishlar va smart mashqlar (har biridan so'nggi 200 ta). */
+async function answeredIds(userId: string, goal: Goal): Promise<Set<string>> {
+  const [attempts, drills] = await Promise.all([
+    prisma.attempt.findMany({ where: { userId, status: 'submitted', test: testScope(goal) }, orderBy: { submittedAt: 'desc' }, take: 200, select: { answers: true } }),
+    prisma.drill.findMany({ where: { userId, examCode: goal.examCode }, orderBy: { startedAt: 'desc' }, take: 200, select: { items: true } }),
+  ]);
+  const out = new Set<string>();
+  for (const a of attempts) {
+    if (!a.answers || typeof a.answers !== 'object' || Array.isArray(a.answers)) continue;
+    for (const [qid, v] of Object.entries(a.answers as Record<string, unknown>)) if (isAnswered(v)) out.add(qid);
+  }
+  for (const d of drills) {
+    if (!Array.isArray(d.items)) continue;
+    for (const it of d.items as unknown as ({ q?: unknown; correct?: unknown } | null)[]) if (it && typeof it.q === 'string' && it.correct !== undefined) out.add(it.q);
+  }
+  return out;
+}
+
+/** Vaznli tasodifiy tanlov (`r` — 0..1). */
+function weighted<T>(rows: { x: T; w: number }[], r: number): T {
+  let t = r * rows.reduce((s, x) => s + x.w, 0);
+  for (const row of rows) {
+    t -= row.w;
+    if (t < 0) return row.x;
+  }
+  return rows[rows.length - 1].x;
+}
+
+/**
+ * Bankdan moslashuvchan savol.
+ *  - Mavzu: model aytgan mavzu (topilsa — faqat shu); aytilmasa — o'quvchining eng zaif mavzulari (zaifi ko'proq tushadi).
+ *  - Qiyinlik: model aytgani; aytilmasa — shu mavzudagi o'zlashtirishdan (`startLevel` → `levelBand`).
+ *  - Yangilik: avval o'quvchi hali yechmagan savollar (urinishlar va smart mashqlar bo'yicha).
+ *  - Hech qachon: shu chatda allaqachon berilgan savol va Xatolarim'dagi savol (uning javobi kontekstda turadi).
+ * Aytilgan mavzuda savol qolmagan bo'lsa — boshqa (zaif) mavzudan, `matchedTopic: false`. Hech narsa qolmasa — null.
+ */
+export async function pickQuestion(userId: string, goal: Goal, input: z.infer<typeof giveZ>, rand: () => number = Math.random, today = tashkentToday()) {
+  const [shownRows, mistakes, answered, { mastery }, asked] = await Promise.all([
+    prisma.tutorMessage.findMany({ where: { userId, kind: 'quiz' }, orderBy: { createdAt: 'desc' }, take: 300, select: { data: true } }),
+    prisma.reviewCard.findMany({ where: { userId }, orderBy: { lastAt: 'desc' }, take: 200, select: { questionId: true } }),
+    answeredIds(userId, goal),
+    cachedMastery(goal, today),
+    topicIds(goal, input.topic),
+  ]);
+  const never = [...new Set([...shownRows.map((r) => (r.data as unknown as QuizData | null)?.questionId).filter((x): x is string => !!x), ...mistakes.map((m) => m.questionId)])];
   const base: Prisma.QuestionWhereInput = {
     type: { in: [...QUIZ_TYPES] },
     scored: true,
     section: { audioMediaId: null, test: { ...testScope(goal), kind: { not: 'diagnostic' } } },
+    ...(never.length ? { id: { notIn: never } } : {}),
   };
-  const topicW: Prisma.QuestionWhereInput = topics ? { topicId: { in: topics } } : {};
-  const diffW: Prisma.QuestionWhereInput = input.difficulty ? { difficulty: DIFF[input.difficulty] } : {};
-  const fresh: Prisma.QuestionWhereInput = seen.length ? { id: { notIn: seen } } : {};
-  const tries: Prisma.QuestionWhereInput[] = [
-    { ...base, ...topicW, ...diffW, ...fresh },
-    { ...base, ...topicW, ...fresh },
-    ...(topics?.length ? [{ ...base, ...topicW, ...(avoid.length ? { id: { notIn: avoid } } : {}) }] : []),
-    { ...base, ...fresh },
-    avoid.length ? { ...base, id: { notIn: avoid } } : base,
-  ];
-  for (const where of tries) {
-    const n = await prisma.question.count({ where });
-    if (!n) continue;
-    const q = await prisma.question.findFirst({
-      where,
-      orderBy: { id: 'asc' },
-      skip: Math.min(n - 1, Math.floor(rand() * n)),
-      include: { topic: { select: { title: true } }, section: { select: { passage: { select: { title: true, body: true } }, test: { select: { subject: { select: { title: true, examCode: true } } } } } } },
-    });
-    if (q) return { q, matchedTopic: !topics || (q.topicId != null && topics.includes(q.topicId)) };
+  // qaysi mavzularda savol qolgan
+  const groups = await prisma.question.groupBy({ by: ['topicId'], where: base, _count: { _all: true } });
+  if (!groups.length) return null;
+  const available = groups.map((g) => g.topicId).filter((x): x is string => !!x);
+  const explicit = asked?.length ? asked.filter((id) => available.includes(id)) : [];
+  // aytilgan mavzu — o'zi; aks holda zaif mavzular (bahosi bor zaiflar → hali bahosizlar → kuchlilar)
+  const focus = explicit.length ? explicit.map((topicId) => ({ topicId, weight: 1 })) : focusTopics(mastery, available, FOCUS_TOPICS);
+  const pool = await prisma.question.findMany({
+    where: focus.length ? { ...base, topicId: { in: focus.map((f) => f.topicId) } } : base,
+    select: { id: true, topicId: true, difficulty: true },
+    orderBy: { id: 'asc' },
+    take: CANDIDATE_MAX,
+  });
+  if (!pool.length) return null;
+
+  const fresh = (c: { id: string }) => !answered.has(c.id);
+  let list = pool;
+  if (!explicit.length && focus.length > 1) {
+    // yechilmagan savoli bor mavzular ichidan, zaiflik vazni bilan
+    const withFresh = focus.filter((f) => pool.some((c) => c.topicId === f.topicId && fresh(c)));
+    const from = (withFresh.length ? withFresh : focus).filter((f) => pool.some((c) => c.topicId === f.topicId));
+    if (from.length) {
+      const topicId = weighted(from.map((f) => ({ x: f.topicId, w: f.weight })), rand());
+      list = pool.filter((c) => c.topicId === topicId);
+    }
   }
-  return null;
+  const want = (topicId: string | null): number => (input.difficulty ? DIFF[input.difficulty] : levelBand(startLevel(topicId ? mastery[topicId] : null)));
+  const ranked = list
+    .map((c) => ({ id: c.id, seen: fresh(c) ? 0 : 1, gap: Math.abs(Math.min(3, Math.max(1, c.difficulty)) - want(c.topicId)) }))
+    .sort((a, b) => a.seen - b.seen || a.gap - b.gap || (a.id < b.id ? -1 : 1));
+  // eng mos guruh (yangi + qiyinligi eng yaqin) ichidan tasodifiy
+  const best = ranked.filter((r) => r.seen === ranked[0].seen && r.gap === ranked[0].gap);
+  const chosen = best[Math.min(best.length - 1, Math.floor(rand() * best.length))];
+  const q = await prisma.question.findUnique({
+    where: { id: chosen.id },
+    include: { topic: { select: { title: true } }, section: { select: { passage: { select: { title: true, body: true } }, test: { select: { subject: { select: { title: true, examCode: true } } } } } } },
+  });
+  if (!q) return null;
+  return { q, matchedTopic: !asked || (q.topicId != null && asked.includes(q.topicId)) };
 }
 
 const testSelect = { id: true, title: true, minutes: true, sections: { select: { minutes: true, _count: { select: { questions: true } } } } } as const;
@@ -365,11 +473,10 @@ export interface TurnInput {
 
 /** Tekshiruvlar va o'quvchi xabarini saqlash. Xato — HttpError (oqim boshlanmasdan, oddiy JSON javob). */
 export async function startTurn(userId: string, input: TurnInput, today = tashkentToday()): Promise<Turn> {
-  const { pro, persona } = await tutorUser(userId);
+  // uchala tekshiruv mustaqil — parallel; xatolar tartibi avvalgidek (402 → 503)
+  const [{ pro, persona }, key, goal] = await Promise.all([tutorUser(userId), chatKey(), chatGoal(userId, input.exam)]);
   if (!pro) throw new HttpError(402, 'pro_required', 'Pro kerak');
-  const key = await chatKey();
   if (!key) throw new HttpError(503, 'ai_unavailable', 'Ustoz hozircha dam olmoqda');
-  const goal = await chatGoal(userId, input.exam);
   const voice = !!input.voice;
   if (input.text !== undefined) {
     const text = input.text.trim();
@@ -482,11 +589,14 @@ export async function runTurn(turn: Turn, emit: Emit, opts: { client?: AiClient;
   };
 
   try {
-    const rows = (await prisma.tutorMessage.findMany({ where: { userId, id: { not: turn.userMessage.id } }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: HISTORY })).reverse();
-    const qIds = rows.filter((r) => r.kind === 'quiz').map((r) => (r.data as unknown as QuizData | null)?.questionId).filter((x): x is string => !!x);
-    const prompts = new Map((qIds.length ? await prisma.question.findMany({ where: { id: { in: qIds } }, select: { id: true, prompt: true } }) : []).map((q) => [q.id, q.prompt]));
-    const history = historyToMessages(rows.map((r) => (r.kind === 'quiz' ? { ...r, questionPrompt: prompts.get((r.data as unknown as QuizData | null)?.questionId ?? '') } : r)));
-    const context = await chatContext(userId, goal, today);
+    // tarix va kontekst bir-biriga bog'liq emas — parallel (birinchi so'zgacha bo'lgan vaqt qisqaradi)
+    const loadHistory = async () => {
+      const rows = (await prisma.tutorMessage.findMany({ where: { userId, id: { not: turn.userMessage.id } }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: HISTORY })).reverse();
+      const qIds = rows.filter((r) => r.kind === 'quiz').map((r) => (r.data as unknown as QuizData | null)?.questionId).filter((x): x is string => !!x);
+      const prompts = new Map((qIds.length ? await prisma.question.findMany({ where: { id: { in: qIds } }, select: { id: true, prompt: true } }) : []).map((q) => [q.id, q.prompt]));
+      return historyToMessages(rows.map((r) => (r.kind === 'quiz' ? { ...r, questionPrompt: prompts.get((r.data as unknown as QuizData | null)?.questionId ?? '') } : r)));
+    };
+    const [history, context] = await Promise.all([loadHistory(), chatContext(userId, goal, today)]);
     // tarix oxiri ham «user» bo'lsa (javobsiz qolgan xabar) — API ketma-ket user xabarlarini birlashtiradi
     const messages: Anthropic.Beta.BetaMessageParam[] = [...history, { role: 'user', content: `<context>\n${fenceText(context, ...TAGS)}\n</context>\n\n${turn.prompt}` }];
 
@@ -538,7 +648,7 @@ export async function runTurn(turn: Turn, emit: Emit, opts: { client?: AiClient;
       messages.push({ role: 'assistant', content: msg.content as unknown as Anthropic.Beta.BetaContentBlockParam[] });
       const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
       for (const use of uses) {
-        const r = await runTool(use, goal, userId, count, addCard, opts.rand);
+        const r = await runTool(use, goal, userId, count, addCard, opts.rand, today);
         results.push({ type: 'tool_result', tool_use_id: use.id, content: r.text, ...(r.error ? { is_error: true } : {}) });
       }
       messages.push({ role: 'user', content: results });
@@ -568,14 +678,15 @@ async function runTool(
   count: { questions: number; tests: number },
   addCard: (kind: 'quiz' | 'test', data: QuizData | TestData) => Promise<void>,
   rand?: () => number,
+  today?: string,
 ): Promise<{ text: string; error?: boolean }> {
   if (!goal) return { text: 'The student has no active Pro exam goal, so there is no question bank to use. Suggest choosing an exam in the app first.', error: true };
   if (use.name === 'give_question') {
     if (count.questions >= MAX_QUESTIONS_PER_TURN) return { text: 'Limit: at most 3 question cards per reply. Wait for the student to answer.', error: true };
     const p = giveZ.safeParse(use.input ?? {});
     if (!p.success) return { text: 'Invalid input.', error: true };
-    const found = await pickQuestion(userId, goal, p.data, rand);
-    if (!found) return { text: 'No suitable question in the bank right now. Tell the student and suggest another topic or a full test.', error: true };
+    const found = await pickQuestion(userId, goal, p.data, rand, today);
+    if (!found) return { text: 'No suitable new question in the bank right now (none available, or the student has already had them all in this chat). Tell the student and suggest another topic, a full test or their «Xatolarim» review.', error: true };
     const { q, matchedTopic } = found;
     const ex = q.section.test.subject.examCode;
     await addCard('quiz', { questionId: q.id, examCode: isExamCode(ex) ? ex : (goal.examCode as ExamCode), subject: q.section.test.subject.title, topic: q.topic?.title ?? null });
@@ -583,7 +694,7 @@ async function runTool(
     const opts = optionList(q);
     return {
       text: [
-        `Card shown${q.topic ? ` (topic: ${q.topic.title})` : ''}${p.data.topic && !matchedTopic ? ` — no question found for "${p.data.topic}", picked another topic` : ''}.`,
+        `Card shown (${q.topic ? `topic: ${q.topic.title}, ` : ''}difficulty: ${DIFF_NAME[Math.min(3, Math.max(1, q.difficulty)) - 1]})${p.data.topic && !matchedTopic ? ` — no question found for "${p.data.topic}", picked another topic` : ''}.`,
         q.section.passage ? `It is a reading question on the passage "${q.section.passage.title}" (shown in the card): ${clip(oneLine(q.section.passage.body), 600)}` : '',
         `Question: ${clip(oneLine(q.prompt), 600)}`,
         opts.length ? `Options: ${opts.map((o, i) => `${LETTERS[i]}) ${clip(oneLine(o), 100)}`).join(' | ')}` : `Type: ${q.type}`,

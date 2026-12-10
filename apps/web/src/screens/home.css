@@ -1,6 +1,6 @@
 /* Bosh sahifa — Pro (hm-). PrepPoint uslubi: tekis oq kartalar, kapsula tugmalar; soya, gradient va 3D «lab» yo'q. */
 .hm-head { display: flex; align-items: center; gap: 12px; }
-.hm-ava { flex: none; width: 46px; height: 46px; border-radius: 999px; background: var(--ielts); display: grid; place-items: center; font: 800 20px var(--head); color: #111; }
+.hm-ava { flex: none; width: 46px; height: 46px; border-radius: 999px; background: var(--ielts); display: grid; place-items: center; font: 800 20px var(--head); color: var(--ink); }
 .hm-hi { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .hm-hi b { font: 800 22px var(--head); letter-spacing: -0.4px; overflow-wrap: anywhere; }
 .hm-hi small { font-size: 12px; color: var(--mut); }
@@ -12,17 +12,17 @@
 .hm-today { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px; background: var(--ink); color: #fff; border-radius: 26px; padding: 18px; text-decoration: none; transition: transform 0.15s var(--ease); }
 .hm-today:active { transform: translateY(2px); }
 .hm-ring { position: absolute; right: 14px; top: 14px; }
-.hm-today small { font-size: 13px; color: #c9c9c9; }
+.hm-today small { font-size: 13px; color: #c3c9e4; }
 .hm-today > b { font: 800 26px var(--head); line-height: 1.05; max-width: 60%; }
 .hm-sx { display: flex; gap: 6px; flex-wrap: wrap; }
-.hm-sx i { font-style: normal; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: #333; }
-.hm-sx i.on { background: var(--ielts); color: #111; }
-.hm-rest { font-size: 14px; color: #c9c9c9; }
-.hm-go { align-self: flex-start; background: var(--ielts); color: #111; font-weight: 700; font-size: 15px; padding: 12px 18px; border-radius: 999px; }
-.hm-go.done { background: #333; color: #fff; }
+.hm-sx i { font-style: normal; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: #2a3160; }
+.hm-sx i.on { background: var(--ielts); color: var(--ink); }
+.hm-rest { font-size: 14px; color: #c3c9e4; }
+.hm-go { align-self: flex-start; background: var(--ielts); color: var(--ink); font-weight: 700; font-size: 15px; padding: 12px 18px; border-radius: 999px; }
+.hm-go.done { background: #2a3160; color: #fff; }
 
 .hm-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.hm-tile { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 6px; min-height: 140px; padding: 14px 14px 64px; border-radius: 22px; text-decoration: none; color: #111; box-sizing: border-box; transition: transform 0.15s var(--ease); }
+.hm-tile { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 6px; min-height: 140px; padding: 14px 14px 64px; border-radius: 22px; text-decoration: none; color: var(--ink); box-sizing: border-box; transition: transform 0.15s var(--ease); }
 .hm-tile:active { transform: translateY(2px); }
 .hm-tile b { font-size: 15px; }
 .hm-tile span { font-size: 12px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
@@ -62,7 +62,7 @@
 .hm2-next > b { font: 800 26px/1.15 var(--head); letter-spacing: -0.6px; }
 .hm2-go { border: 0; border-radius: 999px; min-height: 52px; background: var(--ielts); color: var(--ink); font: 800 16px var(--body); cursor: pointer; margin-top: 4px; }
 .hm2-go:disabled { opacity: 0.6; }
-.hm2-all { align-self: center; color: #cfcfcf; font-size: 13px; font-weight: 700; text-decoration: none; padding: 8px 12px; min-height: 36px; display: inline-flex; align-items: center; }
+.hm2-all { align-self: center; color: #c3c9e4; font-size: 13px; font-weight: 700; text-decoration: none; padding: 8px 12px; min-height: 36px; display: inline-flex; align-items: center; }
 .hm2-nur { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 22px; padding: 12px 14px; text-decoration: none; color: var(--ink); min-height: 44px; }
 .hm2-nur .us-nur { flex: none; }
 .hm2-nur span { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -75,3 +75,88 @@
 .hm2-row > span { flex: 1; display: flex; flex-direction: column; }
 .hm2-row b { font-size: 15px; }
 .hm2-row small { font-size: 13px; color: var(--mut); }
+
+/* ── Bosh sahifa «Daftar» (hm3-) ── */
+.hm3 { max-width: 600px; }
+.hm3-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.hm3-head > div:first-child { min-width: 0; flex: 1 1 100%; }
+/* telefonda: yuqorida holat qatori (ketma-ketlik, imtihon), pastida salom */
+.hm3-head-r { order: -1; flex: 1 1 100%; justify-content: space-between; }
+.hm3-head h1 { margin: 0; font: 800 30px/1.05 var(--head); letter-spacing: -1px; overflow-wrap: anywhere; }
+.hm3-head p { margin: 6px 0 0; font-size: 14.5px; font-weight: 600; color: var(--mut); white-space: nowrap; }
+.hm3-head p b { color: var(--ink); font: 800 16px var(--head); }
+.hm3-head-r { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hm3-streak { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 12px; border-radius: 14px; background: #fff; border: 2px solid var(--edge); color: #9aa3c2; }
+.hm3-streak b { font: 800 16px var(--head); color: var(--mut); }
+.hm3-streak.on { background: var(--sun-soft); border-color: #ffd98a; color: var(--sun); }
+.hm3-streak.on b { color: #8a5200; }
+
+.hm3-grid { display: flex; flex-direction: column; gap: 14px; }
+.hm3-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+/* Katakli «bugun» kartasi */
+.hm3-today { background-color: #fff; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 24px 24px; background-position: -1px -1px; border: 2px solid var(--edge); box-shadow: 0 4px 0 var(--edge); border-radius: 28px; padding: 20px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+.hm3-today-t { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.hm3-today-t > div { min-width: 0; }
+.hm3-today small { font-size: 13.5px; font-weight: 700; color: var(--mut); }
+.hm3-today h2 { margin: 6px 0 4px; font: 800 27px/1.08 var(--head); letter-spacing: -0.9px; overflow-wrap: anywhere; }
+.hm3-today p { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--mut); max-width: 44ch; }
+.hm3-today .hm3-xp { font: 800 16px var(--head); color: var(--ink); }
+.hm3 .hm3-go { width: 100%; min-height: 56px; font-size: 17px; font-weight: 800; margin-top: 2px; }
+
+/* Vazifalar: katakchali ro'yxat */
+.hm3-tasks { list-style: none; margin: 0; padding: 0; background: #fff; border: 2px solid var(--edge); border-radius: 22px; overflow: hidden; }
+.hm3-tasks li + li { border-top: 2px solid var(--neu); }
+.hm3-task { width: 100%; border: 0; background: transparent; color: var(--ink); display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 64px; text-align: left; font: inherit; cursor: pointer; transition: background-color 0.15s; }
+.hm3-task:hover { background: var(--hover); }
+.hm3-task:focus-visible { outline: 3px solid var(--sat); outline-offset: -3px; }
+.hm3-task > svg { flex: none; color: #9aa3c2; }
+.hm3-box { flex: none; width: 26px; height: 26px; border-radius: 9px; border: 2.5px solid var(--edge); display: grid; place-items: center; color: #fff; }
+.hm3-task.cur .hm3-box { border-color: var(--sat); }
+.hm3-task.done .hm3-box { background: var(--ok); border-color: var(--ok); }
+.hm3-task-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hm3-task-t b { font-size: 15.5px; line-height: 1.3; }
+.hm3-task-t small { font-size: 13px; color: var(--mut); }
+.hm3-task.done .hm3-task-t b { color: var(--mut); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
+/* Smart mashq va Xatolarim */
+.hm3-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.hm3-tile { border: 0; text-align: left; font: inherit; text-decoration: none; cursor: pointer; border-radius: 22px; padding: 14px 14px 12px; min-height: 136px; display: flex; flex-direction: column; gap: 5px; transition: transform 0.08s ease-out, box-shadow 0.08s ease-out; }
+.hm3-tile:only-child { grid-column: 1 / -1; min-height: 0; }
+.hm3-tile b { font: 800 18px/1.15 var(--head); letter-spacing: -0.4px; }
+.hm3-tile span { flex: 1; font-size: 13.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hm3-tile small { font-size: 13px; font-weight: 700; }
+.hm3-tile.drill { background: var(--sat); color: #fff; box-shadow: 0 4px 0 var(--sat-d); }
+.hm3-tile.drill span { color: #dbe1ff; }
+.hm3-tile.review { background: #fff; color: var(--ink); border: 2px solid var(--edge); box-shadow: 0 4px 0 var(--edge); }
+.hm3-tile.review span { color: var(--mut); }
+.hm3-tile.review.due { background: var(--bad-soft); border-color: #ffc9c4; box-shadow: 0 4px 0 #ffc9c4; }
+.hm3-tile.review.due small { color: var(--bad-d); }
+.hm3-tile:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
+.hm3-tile:disabled { opacity: 0.6; cursor: default; }
+.hm3-tile:focus-visible, .hm3-nur:focus-visible, .hm3-score:focus-visible { outline: 3px solid var(--sat); outline-offset: 2px; }
+
+.hm3-nur { display: flex; align-items: center; gap: 12px; background: #fff; border: 2px solid var(--edge); border-radius: 22px; padding: 12px 14px; text-decoration: none; color: var(--ink); min-height: 44px; }
+.hm3-nur .us-nur { flex: none; }
+.hm3-nur > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hm3-nur b { font-size: 15px; }
+.hm3-nur small { font-size: 13.5px; line-height: 1.4; color: var(--mut); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hm3-nur > svg, .hm3-score > svg { flex: none; color: #9aa3c2; }
+
+.hm3-score { display: flex; align-items: center; gap: 14px; background: #fff; border: 2px solid var(--edge); border-radius: 22px; padding: 12px 16px; text-decoration: none; color: var(--ink); }
+.hm3-score > span { display: flex; flex-direction: column; min-width: 0; }
+.hm3-score small { font-size: 13px; font-weight: 600; color: var(--mut); }
+.hm3-score b { font: 800 26px var(--head); letter-spacing: -0.7px; }
+.hm3-score > i { flex: 1; height: 0; border-top: 3px dashed var(--edge); min-width: 20px; }
+
+@media (min-width: 1024px) {
+  .shell .screen.hm3 { max-width: 1060px; }
+  .hm3-head { flex-wrap: nowrap; }
+  .hm3-head > div:first-child { flex: 1 1 auto; }
+  .hm3-head-r { order: 0; flex: none; }
+  .hm3-head h1 { font-size: 38px; letter-spacing: -1.4px; }
+  .hm3-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 24px; align-items: start; }
+  .hm3-today { padding: 26px 26px 24px; }
+  .hm3-today h2 { font-size: 34px; letter-spacing: -1.2px; }
+  .hm3 .hm3-go { width: auto; min-width: 240px; align-self: flex-start; }
+}

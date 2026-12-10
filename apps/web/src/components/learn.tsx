@@ -2,14 +2,15 @@
  * O'rganish vositalari: xatolar daftari xulosasi (umumiy kesh), «Nega xato qildim?» (AI ustoz)
  * va «Savolda xato bor» (shikoyat) oynalari. Natija ro'yxati va takrorlash sessiyasida ishlatiladi.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { addDaysStr, meHasAnyPro, tashkentToday, type ReportReason, type ReviewSummary, type TutorRes } from '@marra/shared';
-import { ApiError, PaywallError, api } from '../api';
+import { addDaysStr, meHasAnyPro, tashkentToday, type ReportReason, type ReviewSummary, type TutorExplainEvent, type TutorReq, type TutorRes } from '@marra/shared';
+import { ApiError, PaywallError, api, apiStream } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
-import { Rich, fmtDayStr, useApiErrorHandler, usePaywall } from './ui';
+import { Rich, fmtDayStr, richHtml, useApiErrorHandler, usePaywall } from './ui';
 import { Sheet } from './controls';
+import { settledText } from './liveText';
 import './learn.css';
 
 // ── Xatolar daftari xulosasi: bir marta yuklanadi, bir nechta joyda (menyu, Bosh sahifa, Testlar) ──
@@ -195,27 +196,96 @@ function Similar({ s }: { s: NonNullable<TutorRes['similar']> }) {
   );
 }
 
-type TutorState = { s: 'loading' } | { s: 'done'; r: TutorRes } | { s: 'off' } | { s: 'error'; msg: string };
+/** Oqim paytida ekran shu oraliqda yangilanadi (~10 marta/soniya) — har harfda KaTeX qayta chizilmasin. */
+const PAINT_MS = 100;
 
-function TutorSheet({ req, onClose, title = 'Nega xato qildim?' }: { req: { questionId: string; attemptId?: string; cardId?: string; answer?: unknown }; onClose: () => void; title?: string }) {
+/** Yozilayotgan matn (kursor bilan). Yarim yozilgan belgilar xato bermaydi; chizib bo'lmasa — oddiy matn. */
+function LiveText({ text }: { text: string }) {
+  const html = useMemo(() => {
+    try {
+      return richHtml(settledText(text));
+    } catch {
+      return null;
+    }
+  }, [text]);
+  if (html === null) return <div className="rich tu-text tu-live raw" aria-busy>{text}</div>;
+  return <div className="rich tu-text tu-live" aria-busy dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+type TutorState = { s: 'loading'; slow?: boolean } | { s: 'stream'; text: string } | { s: 'done'; r: TutorRes } | { s: 'off' } | { s: 'error'; msg: string };
+
+/**
+ * «Nega xato?» oynasi. Tushuntirish oqim bilan keladi (POST /tutor/stream): birinchi so'zgacha «Nur yozmoqda…»,
+ * keyin matn yozilib boradi. Oqim ochilmasa (eski server, tarmoq, oqimni bilmaydigan WebView) — oqimsiz POST /tutor.
+ */
+function TutorSheet({ req, onClose, title = 'Nega xato qildim?' }: { req: TutorReq; onClose: () => void; title?: string }) {
   const paywall = usePaywall();
   const [st, setSt] = useState<TutorState>({ s: 'loading' });
   const [round, setRound] = useState(0);
   useEffect(() => {
     let live = true;
+    const ac = new AbortController();
+    let buf = '';
+    let events = 0;
+    // `done` yoki `error` keldi — keyingi hodisalar va oqim yopilishi e'tiborga olinmaydi
+    let settled = false;
+    let timer: number | undefined;
+    const paint = () => {
+      timer = undefined;
+      if (live && !settled) setSt({ s: 'stream', text: buf });
+    };
+    const fail = (e: unknown) => {
+      if (!live) return;
+      if (e instanceof PaywallError) {
+        onClose();
+        paywall('tutor');
+      } else if (e instanceof ApiError && (e.status === 503 || e.code === 'ai_unavailable')) setSt({ s: 'off' });
+      else setSt({ s: 'error', msg: e instanceof Error ? e.message : "Aloqa xatosi" });
+    };
+    const fallback = () => {
+      setSt({ s: 'loading', slow: true });
+      api<TutorRes>('/tutor', { body: req })
+        .then((r) => live && setSt({ s: 'done', r }))
+        .catch(fail);
+    };
     setSt({ s: 'loading' });
-    api<TutorRes>('/tutor', { body: req })
-      .then((r) => live && setSt({ s: 'done', r }))
+    apiStream<TutorExplainEvent>(
+      '/tutor/stream',
+      req,
+      (ev) => {
+        if (!live || settled) return;
+        events++;
+        if (ev.type === 'delta') {
+          buf += ev.text;
+          if (timer === undefined) timer = window.setTimeout(paint, PAINT_MS);
+          return;
+        }
+        settled = true;
+        window.clearTimeout(timer);
+        if (ev.type === 'done') setSt({ s: 'done', r: { explanation: ev.explanation, similar: ev.similar ?? null, cached: ev.cached } });
+        else setSt({ s: 'error', msg: ev.message || "AI javob bera olmadi. Qayta urinib ko'ring" });
+      },
+      ac.signal,
+    )
+      .then(() => {
+        if (!live || settled) return;
+        window.clearTimeout(timer);
+        // oqim `done`siz yopildi: hech narsa kelmagan bo'lsa — oqimsiz yo'l; aks holda qayta urinish (server javobni keshlab qo'yadi)
+        if (events === 0) fallback();
+        else setSt({ s: 'error', msg: "Javob oxirigacha yetib kelmadi. Qayta urinib ko'ring" });
+      })
       .catch((e: unknown) => {
-        if (!live) return;
-        if (e instanceof PaywallError) {
-          onClose();
-          paywall('tutor');
-        } else if (e instanceof ApiError && (e.status === 503 || e.code === 'ai_unavailable')) setSt({ s: 'off' });
-        else setSt({ s: 'error', msg: e instanceof Error ? e.message : "Aloqa xatosi" });
+        if (!live || settled) return;
+        window.clearTimeout(timer);
+        if (events > 0) setSt({ s: 'error', msg: "Aloqa uzildi. Qayta urinib ko'ring" });
+        // aniq javoblar (Pro kerak, limit, AI o'chiq) — o'z holicha; qolgan hammasi — oqim ochilmadi, oqimsiz yo'l
+        else if (e instanceof PaywallError || (e instanceof ApiError && (e.status === 429 || e.status === 503 || e.code === 'ai_unavailable'))) fail(e);
+        else fallback();
       });
     return () => {
       live = false;
+      window.clearTimeout(timer);
+      ac.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round]);
@@ -225,7 +295,13 @@ function TutorSheet({ req, onClose, title = 'Nega xato qildim?' }: { req: { ques
         <span className="tu-tag ink">AI ustoz</span>
         <div className="title">{title}</div>
       </div>
-      {st.s === 'loading' && (
+      {st.s === 'loading' && !st.slow && (
+        <div className="tu-typing" role="status">
+          <span className="tu-dots" aria-hidden><i /><i /><i /></span>
+          Nur yozmoqda…
+        </div>
+      )}
+      {st.s === 'loading' && st.slow && (
         <div className="tu-load" role="status">
           <div className="tu-loadl"><span className="spinner sm" />Javobingizni tahlil qilyapman…</div>
           <i className="sk" style={{ width: '92%' }} />
@@ -234,6 +310,7 @@ function TutorSheet({ req, onClose, title = 'Nega xato qildim?' }: { req: { ques
           <i className="sk" style={{ width: '40%' }} />
         </div>
       )}
+      {st.s === 'stream' && <LiveText text={st.text} />}
       {st.s === 'off' && (
         <div className="tu-calm">
           <b>AI ustoz hozircha ishlamayapti</b>
@@ -260,12 +337,14 @@ function TutorSheet({ req, onClose, title = 'Nega xato qildim?' }: { req: { ques
 /**
  * «Nega xato qildim?» — Pro bo'lmasa qulf oynasi, aks holda AI ustoz oynasi. `label` — tugma va oyna sarlavhasi
  * (bo'sh javob: «Qanday yechiladi?», to'g'ri javob: «Nega to'g'ri?»); `link` — kichik matn tugmasi (to'g'ri javoblar uchun).
+ * Javob manbai — bittasi: `attemptId` (yakunlangan urinish), `drillId` (smart mashq sessiyasi — javob serverda
+ * sessiyadan olinadi) yoki `cardId` + `answer` (xatolar daftari).
  */
-export function TutorButton({ questionId, attemptId, cardId, answer, className, label = 'Nega xato qildim?', link = false }: { questionId: string; attemptId?: string; cardId?: string; answer?: unknown; className?: string; label?: string; link?: boolean }) {
+export function TutorButton({ questionId, attemptId, cardId, drillId, answer, className, label = 'Nega xato qildim?', link = false }: { questionId: string; attemptId?: string; cardId?: string; drillId?: string; answer?: unknown; className?: string; label?: string; link?: boolean }) {
   const { me } = useSession();
   const paywall = usePaywall();
   const [open, setOpen] = useState(false);
-  const req = { questionId, ...(attemptId ? { attemptId } : {}), ...(cardId ? { cardId } : {}), ...(answer !== undefined ? { answer } : {}) };
+  const req: TutorReq = { questionId, ...(attemptId ? { attemptId } : {}), ...(cardId ? { cardId } : {}), ...(drillId ? { drillId } : {}), ...(answer !== undefined ? { answer } : {}) };
   return (
     <>
       <button

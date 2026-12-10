@@ -3,9 +3,9 @@ import { addDaysStr, tashkentToday } from '@marra/shared';
 import { prisma } from '../../src/db';
 import { loadSettings, updateSettings } from '../../src/services/settings';
 import type { TutorStreamEvent } from '@marra/shared';
-import { chatState, runTurn, sendChat, startTurn } from '../../src/services/tutorChat';
+import { chatContext, chatState, pickQuestion, resetChatContextCache, runTurn, sendChat, startTurn } from '../../src/services/tutorChat';
 import type { AiClient } from '../../src/services/ai/anthropic';
-import { makeTest, makeUser, resetDb } from './helpers';
+import { makeTest, makeUser, resetDb, subjectId } from './helpers';
 
 const today = tashkentToday();
 
@@ -27,6 +27,7 @@ beforeEach(async () => {
   await resetDb();
   await prisma.$executeRawUnsafe('TRUNCATE tutor_messages, ai_usage CASCADE');
   await loadSettings(true);
+  resetChatContextCache();
 });
 
 describe('Ustoz Nur chati', () => {
@@ -222,5 +223,176 @@ describe('kartadagi javobni tekshirish (review topilmalari)', () => {
       const item = ev.find((e) => e.type === 'item') as Extract<TutorStreamEvent, { type: 'item' }> | undefined;
       if (item) expect(item.message.quiz?.question.id).not.toBe(q.id);
     }
+  });
+});
+
+// ───────── give_question: moslashuvchan tanlov; kontekst keshi ─────────
+
+/**
+ * SAT Math o'quvchisi: ikki mavzu (har birida oson / o'rta / qiyin 2 tadan savol). Dalil: birinchi mavzu zaif
+ * (1/10 → ~17%, daraja «oson»), ikkinchisi kuchli (10/10 → ~92%, daraja «qiyin»).
+ */
+async function satStudent() {
+  const { user } = await makeUser({ pro: true });
+  const goal = await prisma.goal.create({ data: { userId: user.id, examCode: 'sat', target: 1400, examDate: addDaysStr(today, 60), minutesPerDay: 30, studyDays: [1, 2, 3, 4, 5, 6, 7], reminderAt: '08:00', baseline: {}, proSince: today } });
+  const sid = await subjectId('sat', 'math');
+  const [weak, strong] = await prisma.topic.findMany({ where: { subjectId: sid }, orderBy: { sort: 'asc' }, take: 2 });
+  const bank = (topic: { id: string; title: string }) =>
+    prisma.test.create({
+      data: {
+        subjectId: sid,
+        kind: 'practice',
+        title: `Mashq: ${topic.title}`,
+        minutes: 10,
+        status: 'published',
+        topicId: topic.id,
+        sections: { create: [{ title: 'Savollar', questions: { create: [1, 2, 3].flatMap((d) => [0, 1].map((i) => ({ sort: d * 10 + i, type: 'single', prompt: `Masala d${d} #${i}`, options: ['A', 'B', 'C', 'D'], correct: 'a', explanation: 'Izoh', topicId: topic.id, difficulty: d }))) } }] },
+      },
+      include: { sections: { include: { questions: true } } },
+    });
+  const tw = await bank(weak);
+  const ts = await bank(strong);
+  // sana — bugungi Toshkent kuni (UTC bo'yicha ham): dalil eskirish koeffitsiyentisiz, foizlar kun vaqtiga bog'liq emas
+  const at = new Date(`${today}T06:00:00.000Z`);
+  const evidence = (topics: { topicId: string; correct: number; total: number }[], answers: Record<string, unknown> = {}) =>
+    prisma.attempt.create({ data: { userId: user.id, testId: tw.id, kind: 'practice', status: 'submitted', deadlineAt: at, submittedAt: at, answers: answers as object, result: { topics } } });
+  await evidence([{ topicId: weak.id, correct: 1, total: 10 }, { topicId: strong.id, correct: 10, total: 10 }]);
+  const byLevel = (t: typeof tw, d: number) => t.sections[0].questions.filter((q) => q.difficulty === d).sort((a, b) => a.sort - b.sort);
+  return { user, goal, weak, strong, tw, ts, evidence, byLevel };
+}
+
+const shown = (userId: string, questionId: string) => prisma.tutorMessage.create({ data: { userId, role: 'assistant', kind: 'quiz', text: '', data: { questionId } } });
+
+describe('give_question: moslashuvchan tanlov', () => {
+  it("mavzu aytilmasa — eng zaif mavzu; qiyinlik shu mavzudagi o'zlashtirishdan; aytilgan mavzu va qiyinlik hurmat qilinadi", async () => {
+    const { user, goal, weak, strong } = await satStudent();
+    const a = await pickQuestion(user.id, goal, {}, () => 0);
+    expect(a).toMatchObject({ matchedTopic: true, q: { topicId: weak.id, difficulty: 1 } });
+    // vaznli tanlov: zaif mavzu ko'p tushadi, lekin kuchlisi ham chiqib turadi (tasodif oxirida)
+    const far = await pickQuestion(user.id, goal, {}, () => 0.99);
+    expect(far).toMatchObject({ q: { topicId: strong.id, difficulty: 3 } });
+
+    const b = await pickQuestion(user.id, goal, { topic: strong.title }, () => 0);
+    expect(b).toMatchObject({ matchedTopic: true, q: { topicId: strong.id, difficulty: 3 } });
+    const c = await pickQuestion(user.id, goal, { topic: strong.title.toUpperCase(), difficulty: 'easy' }, () => 0.99);
+    expect(c).toMatchObject({ matchedTopic: true, q: { topicId: strong.id, difficulty: 1 } });
+    const d = await pickQuestion(user.id, goal, { difficulty: 'hard' }, () => 0);
+    expect(d).toMatchObject({ q: { topicId: weak.id, difficulty: 3 } });
+    // bunday mavzu yo'q — moslashuvchan tanlovga qaytadi va buni bildiradi
+    const e = await pickQuestion(user.id, goal, { topic: 'mavjud emas mavzu' }, () => 0);
+    expect(e).toMatchObject({ matchedTopic: false, q: { topicId: weak.id, difficulty: 1 } });
+  });
+
+  it("avval hali yechilmagan savollar (urinishlar + smart mashq); mavzuda yangisi qolmasa — keyingi zaif mavzu", async () => {
+    const { user, goal, weak, strong, tw, ts, evidence, byLevel } = await satStudent();
+    const [e1, e2] = byLevel(tw, 1);
+    const [m1, m2] = byLevel(tw, 2);
+    const [h1, h2] = byLevel(tw, 3);
+    // oson savollar testda yechilgan (bo'sh qoldirilgani — yechilmagan), bitta o'rtachasi smart mashqda; javobsiz element sanalmaydi
+    await evidence([], { [e1.id]: 'a', [e2.id]: 'b', [h1.id]: '' });
+    const drill = await prisma.drill.create({ data: { userId: user.id, goalId: goal.id, examCode: 'sat', size: 8, level: 1, items: [{ q: m1.id, topicId: weak.id, d: 2, kind: 'new', given: 'b', correct: false }, { q: m2.id, topicId: weak.id, d: 2, kind: 'new' }] } });
+    resetChatContextCache();
+    const a = await pickQuestion(user.id, goal, {}, () => 0);
+    // zaif mavzu, daraja «oson»: yangi savollar ichida eng yaqini — o'rtacha (m2); yechilgan osonlari emas
+    expect(a!.q.id).toBe(m2.id);
+    const hard = await pickQuestion(user.id, goal, { topic: weak.title, difficulty: 'easy' }, () => 0);
+    expect(hard!.q.id).toBe(m2.id);
+
+    // zaif mavzuning hammasi yechilgan — yangi savoli bor keyingi mavzudan
+    await prisma.drill.update({ where: { id: drill.id }, data: { items: [m1, m2, h1, h2].map((q) => ({ q: q.id, topicId: weak.id, d: q.difficulty, kind: 'new', given: 'a', correct: true })) } });
+    const b = await pickQuestion(user.id, goal, {}, () => 0);
+    expect(b).toMatchObject({ q: { topicId: strong.id, difficulty: 3 } });
+    // aytilgan mavzuda faqat yechilganlari qolgan bo'lsa ham — shu mavzudan (takror, lekin chatda hali berilmagan)
+    const c = await pickQuestion(user.id, goal, { topic: weak.title }, () => 0);
+    expect(c).toMatchObject({ matchedTopic: true, q: { topicId: weak.id, difficulty: 1 } });
+
+    // hammasi yechilgan — baribir savol beriladi (zaif mavzu, mos qiyinlik)
+    await evidence([], Object.fromEntries(ts.sections[0].questions.map((q) => [q.id, 'a'])));
+    const d = await pickQuestion(user.id, goal, {}, () => 0);
+    expect(d).toMatchObject({ q: { topicId: weak.id, difficulty: 1 } });
+  });
+
+  it("chatda berilgan va Xatolarim'dagi savol hech qachon qaytarilmaydi; bank tugasa — null", async () => {
+    const { user, goal, weak, ts } = await satStudent();
+    const card = ts.sections[0].questions[0];
+    await prisma.reviewCard.create({ data: { userId: user.id, questionId: card.id, examCode: 'sat', dueOn: today } });
+    const got = new Set<string>();
+    for (let i = 0; i < 11; i++) {
+      const r = await pickQuestion(user.id, goal, i % 3 === 0 ? { topic: weak.title } : i % 3 === 1 ? { difficulty: 'hard' } : {});
+      expect(r).not.toBeNull();
+      expect(got.has(r!.q.id)).toBe(false);
+      expect(r!.q.id).not.toBe(card.id);
+      got.add(r!.q.id);
+      await shown(user.id, r!.q.id);
+    }
+    expect(got.size).toBe(11);
+    expect(await pickQuestion(user.id, goal, {})).toBeNull();
+    expect(await pickQuestion(user.id, goal, { topic: weak.title })).toBeNull();
+  });
+
+  it("oqimli chat: vosita natijasida mavzu va qiyinlik; ikkinchi savol boshqa savol", async () => {
+    await updateSettings({ 'ai.anthropicKey': 'sk-ant-test' });
+    const { user, weak } = await satStudent();
+    const turn = (): Block[][] => [[{ type: 'tool_use', id: 'tu1', name: 'give_question', input: {} }], [{ type: 'text', text: 'Yeching.' }]];
+    const s = fakeStream([...turn(), ...turn()]);
+    const first = (await run(user.id, { exam: 'sat', text: 'savol ber' }, s.client)).find((e) => e.type === 'item') as Extract<TutorStreamEvent, { type: 'item' }>;
+    expect(first.message.quiz?.topic).toBe(weak.title);
+    const result = (s.calls[1].messages.at(-1)!.content as { content: string }[])[0].content;
+    expect(result).toContain(`Card shown (topic: ${weak.title}, difficulty: easy)`);
+    expect(result).not.toContain('Izoh');
+    const second = (await run(user.id, { exam: 'sat', text: 'yana' }, s.client)).find((e) => e.type === 'item') as Extract<TutorStreamEvent, { type: 'item' }>;
+    expect(second.message.quiz?.question.id).not.toBe(first.message.quiz?.question.id);
+    expect(second.message.quiz?.topic).toBe(weak.title);
+  });
+});
+
+describe("chat konteksti: o'zlashtirish keshi", () => {
+  it("60 soniya ichida qayta hisoblanmaydi (matn bir xil); muddat o'tgach yoki tozalangach yangilanadi", async () => {
+    const { user, goal, weak, strong, evidence } = await satStudent();
+    const first = await chatContext(user.id, goal, today);
+    expect(first).toContain(`Weakest topics: ${weak.title} 17%; ${strong.title} 92%.`);
+    expect(first).toContain('Topic list (for give_question / offer_test): ');
+    expect(first).toContain(`${weak.title}; ${strong.title}; `);
+    expect(first).toContain('Exam: SAT, target 1400');
+
+    // o'zlashtirish o'zgardi (zaif mavzuda 40/40) — kesh muddati ichida kontekst avvalgidek
+    await evidence([{ topicId: weak.id, correct: 40, total: 40 }]);
+    expect(await chatContext(user.id, goal, today)).toBe(first);
+    const [x, y] = await Promise.all([chatContext(user.id, goal, today), chatContext(user.id, goal, today)]);
+    expect(x).toBe(first);
+    expect(y).toBe(first);
+
+    // keshlanmaydigan qismlar (xatolar daftari) darhol ko'rinadi
+    const q = await prisma.question.findFirstOrThrow({ where: { topicId: weak.id } });
+    await prisma.reviewCard.create({ data: { userId: user.id, questionId: q.id, examCode: 'sat', dueOn: today } });
+    const withCard = await chatContext(user.id, goal, today);
+    expect(withCard).toContain('Xatolarim: 1 mistakes due for review today.');
+    expect(withCard).toContain(`Weakest topics: ${weak.title} 17%`);
+
+    // tozalash (testlar uchun) — darhol yangi qiymat
+    resetChatContextCache();
+    expect(await chatContext(user.id, goal, today)).toContain(`${weak.title} 81%`);
+
+    // yana o'zgardi (kuchli mavzuda 0/40): kesh ichida eski qiymat, 61 soniyadan keyin — yangisi
+    await evidence([{ topicId: strong.id, correct: 0, total: 40 }]);
+    expect(await chatContext(user.id, goal, today)).toContain(`${strong.title} 92%`);
+    const now = Date.now();
+    const spy = vi.spyOn(Date, 'now').mockReturnValue(now + 61_000);
+    try {
+      expect(await chatContext(user.id, goal, today)).toContain(`${strong.title} 21%`);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("boshqa foydalanuvchining keshi aralashmaydi", async () => {
+    const a = await satStudent();
+    const ctxA = await chatContext(a.user.id, a.goal, today);
+    const { user } = await makeUser({ pro: true });
+    const goal = await prisma.goal.create({ data: { userId: user.id, examCode: 'sat', target: 1200, examDate: addDaysStr(today, 30), minutesPerDay: 20, studyDays: [1, 2, 3, 4, 5, 6, 7], reminderAt: '08:00', baseline: {}, proSince: today } });
+    const ctxB = await chatContext(user.id, goal, today);
+    expect(ctxA).toContain('Weakest topics:');
+    expect(ctxB).not.toContain('Weakest topics:');
+    expect(ctxB).toContain('target 1200');
   });
 });

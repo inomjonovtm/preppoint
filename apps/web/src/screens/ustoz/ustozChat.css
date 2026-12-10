@@ -11,7 +11,7 @@
 .uc-who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
 .uc-who b { font: 800 18px var(--head); letter-spacing: -0.3px; }
 .uc-who small { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--mut); margin-top: 3px; }
-.uc-who small i { width: 7px; height: 7px; border-radius: 50%; background: #1f8a4c; }
+.uc-who small i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok-d); }
 .uc-who small i.on { animation: uc-pulse 1s ease-in-out infinite; }
 .uc-mode { flex: none; border: 0; cursor: pointer; font: 700 12.5px var(--body); padding: 8px 14px; min-height: 36px; border-radius: 999px; background: var(--ink); color: #fff; }
 .uc-exam { flex: none; font: 700 12.5px var(--body); padding: 8px 12px; border-radius: 999px; background: var(--card); }
@@ -35,12 +35,12 @@
 .uc-quiz { align-self: stretch; background: var(--card); border: 2px solid var(--ink); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .uc-quiz.done { border-color: transparent; }
 .uc-q-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 700 12px var(--body); color: var(--mut); }
-.uc-q-tag { background: var(--ielts); color: #111; padding: 4px 10px; border-radius: 999px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uc-q-tag { background: var(--ielts); color: var(--ink); padding: 4px 10px; border-radius: 999px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uc-quiz .pl-qv { gap: 10px; }
 .uc-q-foot { display: flex; gap: 8px; flex-wrap: wrap; }
 .uc-q-verdict { font: 700 14px var(--body); padding: 10px 12px; border-radius: 14px; }
-.uc-q-verdict.ok { background: #e3f5ea; color: #145c33; }
-.uc-q-verdict.no { background: #fde4e1; color: #8f1d1d; }
+.uc-q-verdict.ok { background: var(--ok-soft); color: var(--ok-d); }
+.uc-q-verdict.no { background: var(--bad-soft); color: var(--bad-d); }
 .uc-q-why { background: var(--neu); border-radius: 14px; padding: 10px 12px; font-size: 14px; line-height: 1.5; }
 .uc-q-why b { display: block; font-size: 13px; margin-bottom: 2px; }
 
@@ -65,7 +65,7 @@
 .uc-form:focus-within { border-color: var(--ink); }
 .uc-form textarea { flex: 1; min-width: 0; resize: none; border: 0; outline: none; background: transparent; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.4; padding: 10px 0; max-height: 160px; min-height: 44px; box-sizing: border-box; }
 .uc-form textarea::placeholder { color: var(--mut); }
-.uc-send { width: 44px; height: 44px; flex: none; border: 0; border-radius: 999px; background: var(--ielts); color: #111; display: grid; place-items: center; cursor: pointer; }
+.uc-send { width: 44px; height: 44px; flex: none; border: 0; border-radius: 999px; background: var(--ielts); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
 .uc-send:disabled { opacity: 0.45; cursor: default; }
 .uc-send.stop { background: var(--ink); }
 .uc-send.stop span { width: 14px; height: 14px; border-radius: 3px; background: #fff; }

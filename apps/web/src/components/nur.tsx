@@ -11,9 +11,9 @@ export function Nur({ size = 64, onLime = false }: { size?: number; onLime?: boo
   return (
     <svg width={size} height={size} viewBox="0 0 200 200" aria-hidden className="us-nur">
       <circle cx="100" cy="104" r="80" fill={onLime ? 'var(--ielts-d)' : 'var(--ielts)'} />
-      <rect x="66" y="76" width="20" height="36" rx="10" fill="#111" />
-      <rect x="114" y="76" width="20" height="36" rx="10" fill="#111" />
-      <path d="M88 132 q12 10 24 0" stroke="#111" strokeWidth="7" fill="none" strokeLinecap="round" />
+      <rect x="66" y="76" width="20" height="36" rx="10" fill="#141a3c" />
+      <rect x="114" y="76" width="20" height="36" rx="10" fill="#141a3c" />
+      <path d="M88 132 q12 10 24 0" stroke="#141a3c" strokeWidth="7" fill="none" strokeLinecap="round" />
     </svg>
   );
 }
@@ -34,17 +34,17 @@ export function NurFace({ mode, level, size = 240 }: { mode: NurMode; level?: nu
       <g className={live ? 'nf-body nf-live' : 'nf-body'} style={live ? { transform: `scale(${1 + open * 0.05}, ${1 - open * 0.05})` } : undefined}>
         <circle cx="100" cy="104" r="80" fill="var(--ielts)" />
         <g className="nf-eyes">
-          <rect className="nf-eye" x="66" y="76" width="20" height="36" rx="10" fill="#111" />
-          <rect className="nf-eye" x="114" y="76" width="20" height="36" rx="10" fill="#111" />
+          <rect className="nf-eye" x="66" y="76" width="20" height="36" rx="10" fill="#141a3c" />
+          <rect className="nf-eye" x="114" y="76" width="20" height="36" rx="10" fill="#141a3c" />
         </g>
         {talking ? (
           live ? (
-            <ellipse cx="100" cy="136" rx={10 + open * 6} ry={3 + open * 12} fill="#111" />
+            <ellipse cx="100" cy="136" rx={10 + open * 6} ry={3 + open * 12} fill="#141a3c" />
           ) : (
-            <ellipse className="nf-mouth" cx="100" cy="136" rx="13" ry="10" fill="#111" />
+            <ellipse className="nf-mouth" cx="100" cy="136" rx="13" ry="10" fill="#141a3c" />
           )
         ) : (
-          <path d="M88 132 q12 10 24 0" stroke="#111" strokeWidth="7" fill="none" strokeLinecap="round" />
+          <path d="M88 132 q12 10 24 0" stroke="#141a3c" strokeWidth="7" fill="none" strokeLinecap="round" />
         )}
       </g>
     </svg>

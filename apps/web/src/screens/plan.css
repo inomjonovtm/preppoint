@@ -12,7 +12,7 @@
 .pg-bars i.rest { height: 4px; width: 40%; margin: 8px auto 0; background: rgba(17, 17, 17, 0.12); }
 
 .pg-panel { position: relative; margin: -64px -12px 0; background: var(--ink); color: #fff; border-radius: 28px; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.pg-tag { font: 800 12px var(--body); background: var(--ielts); color: #111; padding: 5px 10px; border-radius: 999px; letter-spacing: 0.3px; }
+.pg-tag { font: 800 12px var(--body); background: var(--ielts); color: var(--ink); padding: 5px 10px; border-radius: 999px; letter-spacing: 0.3px; }
 .pg-panel h2 { font: 800 26px var(--head); letter-spacing: -0.9px; line-height: 1.05; margin: 0; }
 .pg-panel p { margin: 0; font-size: 14px; line-height: 1.55; color: #fff; }
 .pg-panel ul { list-style: none; margin: 2px 0 6px; padding: 0; display: flex; flex-direction: column; gap: 8px; width: 100%; }

@@ -5,7 +5,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { cefrLevel, cefrLevelLabel, isoWeekday, meHasExamPro, tashkentToday, type AttemptView, type ExamCode, type GoalSummary, type PlanItemView, type PlanReason, type PlanRes, type StatsRes, type TestCard, type TodayGoal, type TodayRes, type VocabSummary } from '@marra/shared';
+import { cefrLevel, cefrLevelLabel, isoWeekday, meHasExamPro, tashkentToday, type AttemptView, type DrillView, type ExamCode, type GoalSummary, type PlanItemView, type PlanReason, type PlanRes, type StatsRes, type TestCard, type TodayGoal, type TodayRes, type VocabSummary } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
@@ -61,9 +61,14 @@ export function useOpenItem() {
     if (i.kind === 'vocab') return nav('/vocab');
     if (i.kind === 'speaking') return nav('/speaking');
     if (i.kind === 'review') return nav('/review');
-    if (!i.testId) return nav('/tests');
+    if (!i.testId && !i.smart) return nav('/tests');
     setBusy(true);
     try {
+      // mavzu mashqi — moslashuvchan smart mashq (qisqa sessiya, savollar o'quvchiga qarab tanlanadi)
+      if (i.smart) {
+        const d = await api<DrillView>('/drills', { body: { planItemId: i.id } });
+        return nav(`/drill/${d.id}`);
+      }
       const a = await api<AttemptView>(`/tests/${i.testId}/start`, { body: { planItemId: i.id } });
       nav(`/play/${a.id}`);
     } catch (e) {

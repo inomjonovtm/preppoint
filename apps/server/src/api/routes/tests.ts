@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { EXAM_CODES, addDaysStr, formatScore, isExamCode, tashkentToday, type AttemptAnalysis, type AttemptRes, type RecentAttempt, type ExamCode, type ResultView, type StatsRes, type SubjectView, type TestCard } from '@marra/shared';
+import { EXAM_CODES, addDaysStr, drillTopicTotals, formatScore, isExamCode, tashkentToday, type AttemptAnalysis, type DrillItem, type AttemptRes, type RecentAttempt, type ExamCode, type ResultView, type StatsRes, type SubjectView, type TestCard } from '@marra/shared';
 import { prisma } from '../../db';
 import { badRequest, notFound, rateLimited } from '../../lib/errors';
 import { hit } from '../../lib/rateLimit';
@@ -161,6 +161,23 @@ export async function testRoutes(app: FastifyInstance) {
         x.total += t.total;
         agg.set(t.topicId, x);
       }
+      // smart mashq javoblari ham mavzu statistikasiga kiradi (qayta urinishlarsiz)
+      const drills = await prisma.drill.findMany({ where: { userId: req.userId, ...(goal ? { goalId: goal.id } : {}) }, orderBy: { startedAt: 'desc' }, take: 300, select: { items: true, examCode: true } });
+      const dAgg = new Map<string, { correct: number; total: number }>();
+      for (const d of drills.filter((d) => examProOf(user, passes, d.examCode)))
+        for (const t of drillTopicTotals((d.items as unknown as DrillItem[]) ?? [])) {
+          const x = dAgg.get(t.topicId) ?? { correct: 0, total: 0 };
+          dAgg.set(t.topicId, { correct: x.correct + t.correct, total: x.total + t.total });
+        }
+      if (dAgg.size) {
+        const titles = new Map((await prisma.topic.findMany({ where: { id: { in: [...dAgg.keys()] } }, select: { id: true, title: true } })).map((t) => [t.id, t.title]));
+        for (const [id, v] of dAgg) {
+          const title = titles.get(id);
+          if (!title) continue;
+          const x = agg.get(id) ?? { title, correct: 0, total: 0 };
+          agg.set(id, { title: x.title, correct: x.correct + v.correct, total: x.total + v.total });
+        }
+      }
       topics = [...agg.values()].filter((x) => x.total > 0).map((x) => ({ title: x.title, accuracy: Math.round((x.correct / x.total) * 100), total: x.total })).sort((a, b) => a.accuracy - b.accuracy);
     }
     // faol kunlar (Toshkent): test yakunlangan yoki xatolar daftarida javob berilgan — foydalanuvchi bo'yicha (maqsad filtrisiz)
@@ -168,7 +185,7 @@ export async function testRoutes(app: FastifyInstance) {
     const days = await prisma.$queryRaw<{ d: string }[]>`
       SELECT DISTINCT to_char(submitted_at + interval '5 hours', 'YYYY-MM-DD') AS d FROM attempts WHERE user_id = ${req.userId} AND status = 'submitted' AND submitted_at IS NOT NULL
       UNION
-      SELECT DISTINCT to_char(created_at + interval '5 hours', 'YYYY-MM-DD') AS d FROM events WHERE user_id = ${req.userId} AND name = 'review_answer'`;
+      SELECT DISTINCT to_char(created_at + interval '5 hours', 'YYYY-MM-DD') AS d FROM events WHERE user_id = ${req.userId} AND name IN ('review_answer', 'drill_answer')`;
     const active = days.map((r) => r.d);
     const s = computeStreak(active, today);
     const from = addDaysStr(today, -27);

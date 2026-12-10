@@ -9,3 +9,4 @@ export * from './rich';
 export * from './mastery';
 export * from './pace';
 export * from './devices';
+export * from './adaptive';

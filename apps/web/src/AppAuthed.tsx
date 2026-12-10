@@ -25,6 +25,7 @@ import { Profile } from './screens/Profile';
 import { ProfileCenter, ProfileExams, ProfileHelp, ProfileInvite, ProfilePayments, ProfileReminders } from './screens/profile/Pages';
 import { Pro } from './screens/Pro';
 import { Review } from './screens/Review';
+import { Drill } from './screens/Drill';
 import { Vocab, VocabSession } from './screens/Vocab';
 import { Support } from './screens/Support';
 import { Devices } from './screens/Devices';
@@ -90,6 +91,7 @@ function Authed() {
         <Route path="/unlock/:goalId" element={<Unlock />} />
         <Route path="/ustoz/chat" element={<UstozChat />} />
         <Route path="/play/:attemptId" element={<Player />} />
+        <Route path="/drill/:id" element={<Drill />} />
         <Route path="/speaking/:id" element={<SpeakingSession />} />
         <Route path="/legal/:doc" element={<Legal />} />
         <Route path="*" element={<Navigate to="/" replace />} />

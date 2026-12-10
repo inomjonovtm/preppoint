@@ -397,6 +397,11 @@ export interface PlanItemView {
   /** Nega shu vazifa (AI reja); eski elementlarda — null. */
   reason: PlanReason | null;
   section: Section;
+  /**
+   * Smart mashq: tayyor test o'rniga shu mavzu bo'yicha moslashuvchan qisqa sessiya ochiladi (POST /drills,
+   * `planItemId` bilan). Eski klientlar e'tiborsiz qoldiradi va `testId` ni boshlaydi.
+   */
+  smart?: boolean;
 }
 export interface PlanRes {
   /** Maqsad xulosasi — reja qulf bo'lsa ham beriladi. */
@@ -785,21 +790,145 @@ export interface ReviewAnswerRes {
   mastered: boolean;
 }
 
+// ───────────────────────────── Smart mashq (moslashuvchan qisqa sessiya, faqat Pro) ─────────────────────────────
+// Savollar bazadan (va AI yozgan qo'shimcha savollardan) o'quvchi darajasiga qarab bittalab tanlanadi; javob darhol
+// tekshiriladi, qiyinlik har javobdan keyin o'zgaradi. Natija mavzular o'zlashtirishiga va rejaga yoziladi.
+
+export interface DrillQuestion {
+  question: QuestionPublic;
+  topicId: string | null;
+  topicTitle: string | null;
+  difficulty: 1 | 2 | 3;
+  /** new — yangi savol; review — xatolar daftaridan (muddati kelgan); retry — shu sessiyadagi xato, qayta. */
+  kind: 'new' | 'review' | 'retry';
+  /** AI yozgan savol (bazadagi testlardan emas). */
+  ai: boolean;
+  passage: { title: string; body: string } | null;
+  audioUrl: string | null;
+}
+export interface DrillTopicResult {
+  topicId: string;
+  title: string;
+  correct: number;
+  total: number;
+  /** O'zlashtirish foizi: sessiyadan oldin va keyin (baho yo'q bo'lsa — null). */
+  before: number | null;
+  after: number | null;
+}
+export interface DrillResult {
+  correct: number;
+  total: number;
+  xp: number;
+  minutes: number;
+  /** Daraja (1..3): boshida va oxirida. */
+  levelFrom: number;
+  levelTo: number;
+  topics: DrillTopicResult[];
+  /** Xatolar daftariga tushgan savollar soni. */
+  mistakes: number;
+  /** Rejadagi vazifa bajarildi deb belgilandi. */
+  planDone: boolean;
+  /** Bugungi XP (shu sessiya bilan) va kunlik maqsad. */
+  xpToday: number;
+  xpGoal: number;
+}
+export interface DrillView {
+  id: string;
+  goalId: string;
+  examCode: ExamCode;
+  status: 'active' | 'done';
+  /** Sarlavha: mavzu nomi yoki «Zaif joylar». */
+  title: string;
+  /** Rejalashtirilgan savollar soni (qayta urinishlar bilan biroz oshishi mumkin). */
+  size: number;
+  answered: number;
+  correct: number;
+  /** Ketma-ket to'g'ri javoblar. */
+  run: number;
+  level: number;
+  xp: number;
+  current: DrillQuestion | null;
+  result: DrillResult | null;
+}
+/** POST /drills — `planItemId` (rejadagi mashq) yoki `topicId` (bitta mavzu); ikkalasi ham yo'q — zaif joylar aralashmasi. */
+export interface DrillStartReq {
+  /** Rejadagi vazifa (planItemId) berilsa — ixtiyoriy. */
+  goalId?: string;
+  planItemId?: string;
+  topicId?: string;
+}
+/** POST /drills/:id/answer */
+export interface DrillAnswerReq {
+  questionId: string;
+  answer: unknown;
+  /** Savolga ketgan vaqt (ms) — ixtiyoriy. */
+  ms?: number;
+}
+export interface DrillAnswerRes {
+  correct: boolean;
+  right: unknown;
+  explanation: string;
+  /** Shu javob uchun XP. */
+  xp: number;
+  level: number;
+  /** Qiyinlik pog'onasi o'zgardimi: 1 — qiyinlashdi, -1 — osonlashdi. */
+  levelMove: -1 | 0 | 1;
+  run: number;
+  answered: number;
+  size: number;
+  next: DrillQuestion | null;
+  /** Oxirgi savol bo'lsa — yakun. */
+  result: DrillResult | null;
+}
+/** GET /drills/home?goalId= — bosh sahifadagi «Smart mashq» kartasi. */
+export interface DrillHomeRes {
+  /** Keyingi sessiya nimaga qaratiladi (eng zaif mavzular). */
+  focus: { topicId: string; title: string; pct: number | null }[];
+  size: number;
+  minutes: number;
+  /** Tugallanmagan sessiya (davom ettirish). */
+  activeId: string | null;
+  xpToday: number;
+  xpGoal: number;
+  xpTotal: number;
+  /** Bugun yechilgan savollar va aniqlik (smart mashqlarda). */
+  today: { answered: number; correct: number };
+  /** Savol bazasi yetarli (aks holda karta ko'rsatilmaydi). */
+  available: boolean;
+}
+
 // ───────────────────────────── AI ustoz («Nega xato qildim?», faqat Pro) ─────────────────────────────
 
-/** POST /tutor — attemptId (yakunlangan urinish) yoki cardId (daftar) orqali; foydalanuvchining javobi serverdan olinadi. */
+/**
+ * POST /tutor (oqimsiz, eski mijozlar) va POST /tutor/stream (SSE). Javob manbai — bittasi shart:
+ *  attemptId — yakunlangan urinish (javob serverdan); drillId — smart mashq (javob sessiyadagi shu savolning oxirgi
+ *  javobidan); cardId — xatolar daftari kartasi (javob `answer` da keladi, daftarda saqlanmaydi).
+ */
 export interface TutorReq {
   questionId: string;
   attemptId?: string;
   cardId?: string;
+  /** Smart mashq sessiyasi (Drill.id): o'quvchining javobi serverda sessiyadan olinadi. */
+  drillId?: string;
+  /** Faqat cardId bilan. */
   answer?: unknown;
 }
 export interface TutorRes {
   /** Markdown + KaTeX (rich). */
   explanation: string;
+  /** O'xshash savol — faqat oqimsiz yo'l yozgan (eski) javoblarda; oqimli yo'lda doim null (mashqni smart mashq beradi). */
   similar: { prompt: string; options: string[]; correct: string; explanation: string } | null;
   cached: boolean;
 }
+/**
+ * POST /tutor/stream hodisalari (SSE, `data: <json>`). Tekshiruv xatolari (400/402/404/429/503) — oqimdan oldin, oddiy JSON.
+ *  delta — tushuntirish matnining navbatdagi bo'lagi (Markdown + KaTeX, yarim yozilgan bo'lishi mumkin);
+ *  done — to'liq matn (keshdan bo'lsa delta'siz, darhol; `cached: true`); error — oqim o'rtasidagi xato (kesh yozilmaydi).
+ */
+export type TutorExplainEvent =
+  | { type: 'delta'; text: string }
+  | { type: 'done'; explanation: string; similar: TutorRes['similar']; cached: boolean }
+  | { type: 'error'; code: string; message: string };
 
 // ───────────────────────────── Ustoz Nur chati ─────────────────────────────
 

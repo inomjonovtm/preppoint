@@ -133,6 +133,9 @@ export const SETTINGS: SettingDef[] = [
   { key: 'referral.days', group: 'app', label: "Taklif uchun Pro kunlari (ikkalasiga)", type: 'number', default: 3, min: 0, max: 30 },
   { key: 'referral.monthlyCap', group: 'app', label: "Taklif qiluvchiga oyiga ko'pi bilan nechta mukofot", type: 'number', default: 10, min: 0, max: 1000, help: "Cheksiz akkaunt ochib Pro yig'ishning oldini oladi. Taklif qilingan do'st baribir mukofot oladi" },
   { key: 'ai.tutorDailyLimit', group: 'ai', label: "AI ustoz: kuniga nechta tushuntirish (Pro)", type: 'number', default: 20, min: 0, max: 200 },
+  { key: 'ai.tutorModel', group: 'ai', label: "AI ustoz tushuntirishi modeli", type: 'text', default: 'claude-sonnet-5-5', help: "«Nega xato?» javobi oqim bilan (so'zma-so'z) chiqadi. Tez va arzon: claude-haiku-5-5; eng sifatli: claude-opus-5-5" },
+  { key: 'ai.questionGen', group: 'ai', label: "Smart mashq: AI yangi savollar yozadi", type: 'boolean', default: true, help: "O'quvchi xato qilgan mavzularda bazadagi savollarga o'xshash yangi savollar yoziladi (mustaqil tekshiruvdan o'tganlari qo'shiladi). O'chiq yoki kalit yo'q — faqat bazadagi savollar" },
+  { key: 'ai.questionGenPerDay', group: 'ai', label: "Smart mashq: bir foydalanuvchi uchun kuniga nechta AI savol to'plami", type: 'number', default: 2, min: 0, max: 20, help: "Har to'plam — 4 ta savol (~$0.05–0.10, «Claude modeli» bilan). Savollar umumiy bazaga tushadi" },
 
   { key: 'milliy.grades', group: 'legal', label: 'Milliy sertifikat darajalari (JSON)', type: 'json', default: '[{"grade":"A+","min":70},{"grade":"A","min":65},{"grade":"B+","min":60},{"grade":"B","min":55},{"grade":"C+","min":50},{"grade":"C","min":46}]', help: 'Ball chegaralari (75 ballik shkala, taxminiy ball). Tartib: yuqoridan pastga' },
 

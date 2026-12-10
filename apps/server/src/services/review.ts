@@ -64,8 +64,8 @@ onAttemptSubmitted(async (attempt, test, isPro) => {
   }
 });
 
-/** Karta hali amalda: savol nashr qilingan testda (nashrdan olingan test kartalari yashiriladi). */
-const LIVE = { question: { section: { test: { status: 'published' } } } } satisfies Prisma.ReviewCardWhereInput;
+/** Karta hali amalda: savol nashr qilingan testda yoki AI savollar bazasida (nashrdan olingan test kartalari yashiriladi). */
+const LIVE = { question: { section: { test: { OR: [{ status: 'published' }, { status: 'draft', meta: { path: ['aiBank'], equals: true } }] } } } } satisfies Prisma.ReviewCardWhereInput;
 
 /** Muddati kelgan, o'zlashtirilmagan kartalar. */
 function dueWhere(userId: string, today: string, exam?: ExamCode): Prisma.ReviewCardWhereInput {

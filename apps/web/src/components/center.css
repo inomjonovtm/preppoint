@@ -3,7 +3,7 @@
 .cn-q { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--neu); border-radius: 999px; padding: 0 16px; min-height: 52px; color: var(--mut); cursor: text; transition: border-color 0.2s; }
 .cn-q:focus-within { border-color: var(--ink); color: var(--ink); }
 .cn-q input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 16px; padding: 12px 0; outline: none; color: var(--ink); -webkit-appearance: none; appearance: none; }
-.cn-q input::placeholder { color: #a8a397; }
+.cn-q input::placeholder { color: #9aa3c2; }
 .cn-q input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .cn-list { background: #fff; border-radius: 22px; padding: 6px; display: flex; flex-direction: column; max-height: 320px; overflow-y: auto; overscroll-behavior: contain; }
 .cn-opt { border: 0; background: transparent; display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px; min-height: 60px; border-radius: 16px; cursor: pointer; width: 100%; transition: background-color 0.2s, transform 0.15s var(--ease); }
@@ -40,7 +40,7 @@
 .cn-st.wait::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); margin-right: 6px; vertical-align: 1px; animation: cn-pulse 1.6s ease-in-out infinite; }
 @keyframes cn-pulse { 50% { opacity: 0.25; } }
 .cn-who { display: flex; align-items: center; gap: 12px; width: 100%; }
-.cn-grant { width: 100%; background: var(--ielts); color: #111; border-radius: 16px; padding: 12px 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.cn-grant { width: 100%; background: var(--ielts); color: var(--ink); border-radius: 16px; padding: 12px 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .cn-grant b { font: 800 16px var(--head); letter-spacing: -0.3px; }
 .cn-grant span { font-size: 14px; font-weight: 700; }
 .cn-actions { display: flex; gap: 8px; flex-wrap: wrap; }

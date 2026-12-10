@@ -8,13 +8,13 @@
 .us-open-h > span:last-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .us-open-h b { font: 800 21px var(--head); letter-spacing: -0.3px; }
 .us-open-h small { font-size: 13px; opacity: 0.72; line-height: 1.35; }
-.us-av { width: 46px; height: 46px; flex: none; border-radius: 15px; background: var(--ielts); color: #111; display: grid; place-items: center; font: 800 20px var(--head); }
+.us-av { width: 46px; height: 46px; flex: none; border-radius: 15px; background: var(--ielts); color: var(--ink); display: grid; place-items: center; font: 800 20px var(--head); }
 .us-last { display: flex; flex-direction: column; gap: 2px; background: rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 10px 12px; font-size: 14px; line-height: 1.45; }
 .us-last em { font-style: normal; font-size: 11.5px; opacity: 0.6; }
 .us-last span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .us-open .us-fake { display: flex; align-items: center; gap: 8px; background: #fff; color: var(--mut); border-radius: 999px; padding: 6px 6px 6px 18px; min-height: 56px; font-size: 15.5px; }
 .us-fake span { flex: 1; }
-.us-fake i { width: 44px; height: 44px; border-radius: 999px; background: var(--ielts); color: #111; display: grid; place-items: center; }
+.us-fake i { width: 44px; height: 44px; border-radius: 999px; background: var(--ielts); color: var(--ink); display: grid; place-items: center; }
 
 .us-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .us-tool { display: flex; flex-direction: column; gap: 4px; min-height: 104px; padding: 14px; border-radius: 22px; text-decoration: none; box-sizing: border-box; color: var(--ink); transition: transform 0.15s var(--ease); }
@@ -22,7 +22,7 @@
 .us-tool:focus-visible { outline: 3px solid var(--sat); outline-offset: 2px; }
 .us-tool b { font-size: 15px; line-height: 1.2; }
 .us-tool span { font-size: 12.5px; opacity: 0.78; line-height: 1.35; }
-.us-tool.lime { background: var(--ielts); color: #111; }
+.us-tool.lime { background: var(--ielts); color: var(--ink); }
 .us-tool.white { background: var(--card); }
 .us-tool.coral { background: #ffe3dc; }
 @media (hover: hover) {

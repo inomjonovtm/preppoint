@@ -8,6 +8,7 @@ import { notFound } from '../lib/errors';
 import { planLockDate } from './access';
 import { toGoalSummary } from './goalSummary';
 import { activeExamPasses, examProOf, hasExamPro } from './subscription';
+import { DRILL_MIN_TOPIC_QUESTIONS, drillTopicCounts } from './drillPool';
 
 /** Maqsadga tegishli nashr qilingan testlar: imtihon (+ Milliy fani, + IELTS turi). */
 export function testScope(goal: Pick<Goal, 'examCode' | 'subjectSlug' | 'variant'>): Prisma.TestWhereInput {
@@ -217,7 +218,7 @@ async function sectionsFor(items: PlanItem[], examCode: string): Promise<(i: Pla
   };
 }
 
-function toView(i: PlanItem, title: string, lockFrom: string | null, section: Section = 'test'): PlanItemView {
+function toView(i: PlanItem, title: string, lockFrom: string | null, section: Section = 'test', smart = false): PlanItemView {
   return {
     id: i.id,
     date: i.date,
@@ -230,13 +231,24 @@ function toView(i: PlanItem, title: string, lockFrom: string | null, section: Se
     locked: !!lockFrom && i.date >= lockFrom && i.kind !== 'diagnostic',
     reason: (i.reason as PlanReason | null) ?? null,
     section,
+    ...(smart ? { smart: true } : {}),
   };
 }
 
+/**
+ * Smart mashqqa yaroqli elementlar: avtomatik tekshiriladigan savoli yetarli mavzudagi mashqlar. Bunday vazifa tayyor
+ * test o'rniga moslashuvchan qisqa sessiyani ochadi (services/drills.ts).
+ */
+async function smartFor(items: PlanItem[], goal: Pick<Goal, 'examCode' | 'subjectSlug' | 'variant'>): Promise<(i: PlanItem) => boolean> {
+  const ids = [...new Set(items.filter((i) => i.kind === 'practice' && i.topicId).map((i) => i.topicId!))];
+  const counts = await drillTopicCounts(goal, ids);
+  return (i) => i.kind === 'practice' && !!i.topicId && (counts.get(i.topicId) ?? 0) >= DRILL_MIN_TOPIC_QUESTIONS;
+}
+
 /** Reja elementlari ko'rinishi (nom, bo'lim, sabab) — id bo'yicha. */
-export async function itemViews(items: PlanItem[], examCode: string): Promise<Map<string, PlanItemView>> {
-  const [title, sec] = await Promise.all([titlesFor(items), sectionsFor(items, examCode)]);
-  return new Map(items.map((i) => [i.id, toView(i, title(i), null, sec(i))]));
+export async function itemViews(items: PlanItem[], goal: Pick<Goal, 'examCode' | 'subjectSlug' | 'variant'>): Promise<Map<string, PlanItemView>> {
+  const [title, sec, smart] = await Promise.all([titlesFor(items), sectionsFor(items, goal.examCode), smartFor(items, goal)]);
+  return new Map(items.map((i) => [i.id, toView(i, title(i), null, sec(i), smart(i))]));
 }
 
 async function ownGoal(userId: string, goalId: string) {
@@ -255,8 +267,8 @@ export async function planView(userId: string, goalId: string): Promise<PlanRes>
   if (pro && !goal.proSince) await ensureProStart(goal.id);
   if (!pro) return { goal: await toGoalSummary(goal, tashkentToday(), false), items: [], lockedFrom, locked: true };
   const items = await prisma.planItem.findMany({ where: { goalId }, orderBy: [{ date: 'asc' }, { kind: 'asc' }] });
-  const [title, sec] = await Promise.all([titlesFor(items), sectionsFor(items, goal.examCode)]);
-  return { goal: await toGoalSummary(goal, tashkentToday(), true), items: items.map((i) => toView(i, title(i), lockedFrom, sec(i))), lockedFrom, locked: false };
+  const [title, sec, smart] = await Promise.all([titlesFor(items), sectionsFor(items, goal.examCode), smartFor(items, goal)]);
+  return { goal: await toGoalSummary(goal, tashkentToday(), true), items: items.map((i) => toView(i, title(i), lockedFrom, sec(i), smart(i))), lockedFrom, locked: false };
 }
 
 export async function todayView(userId: string, today = tashkentToday()): Promise<TodayRes> {
@@ -273,10 +285,10 @@ export async function todayView(userId: string, today = tashkentToday()): Promis
       prisma.planItem.findMany({ where: { goalId: goal.id, date: today }, orderBy: { kind: 'asc' } }),
       prisma.planItem.findFirst({ where: { goalId: goal.id, kind: 'mock', status: 'todo', date: { gte: today } }, orderBy: { date: 'asc' }, select: { date: true } }),
     ]);
-    const [title, sec] = await Promise.all([titlesFor(items), sectionsFor(items, goal.examCode)]);
+    const [title, sec, smart] = await Promise.all([titlesFor(items), sectionsFor(items, goal.examCode), smartFor(items, goal)]);
     const summary = await toGoalSummary(goal, today, true);
     const { coach, pace } = await goalPulse(goal, today, summary.predicted, items, title);
-    out.goals.push({ goal: summary, items: items.map((i) => toView(i, title(i), null, sec(i))), nextMock: next?.date ?? null, locked: false, coach, pace });
+    out.goals.push({ goal: summary, items: items.map((i) => toView(i, title(i), null, sec(i), smart(i))), nextMock: next?.date ?? null, locked: false, coach, pace });
   }
   return out;
 }

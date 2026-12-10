@@ -49,7 +49,7 @@ export async function pathView(userId: string, goalId: string, today = tashkentT
   const from = addDaysStr(today, -7);
   const to = addDaysStr(today, 14);
   const items = await prisma.planItem.findMany({ where: { goalId, date: { gte: from, lt: to } } });
-  const views = await itemViews(items, g.examCode);
+  const views = await itemViews(items, g);
   const byDate = new Map<string, PlanItem[]>();
   for (const i of items) byDate.set(i.date, [...(byDate.get(i.date) ?? []), i]);
   const lockFrom = addDaysStr(today, 7);
@@ -82,7 +82,7 @@ export async function pathView(userId: string, goalId: string, today = tashkentT
 export async function dayView(userId: string, goalId: string, date: string, today = tashkentToday()): Promise<DayRes> {
   const g = await proGoal(userId, goalId);
   const items = await prisma.planItem.findMany({ where: { goalId, date }, orderBy: [{ kind: 'asc' }, { id: 'asc' }] });
-  const views = await itemViews(items, g.examCode);
+  const views = await itemViews(items, g);
   const vocabLive = date === today && items.some((i) => i.kind === 'vocab' && i.status !== 'done') ? await vocabToday(userId, today) : null;
   const parts: DayRes['parts'] = [];
   for (const section of SECTION_ORDER) {

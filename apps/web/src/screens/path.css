@@ -1,11 +1,11 @@
 /* Reja yo'li (pa-), kunlik topshiriq (dy-), bo'lim ranglari (sx-). PrepPoint uslubi: tekis yuzalar; soya, gradient va 3D «lab» yo'q. */
 
 /* ── Bo'lim ranglari ── */
-.sx-vocab { --sx-fill: var(--ielts); --sx: var(--ielts); --sx-ink: #111; --sx-soft: #eef8cc; }
+.sx-vocab { --sx-fill: var(--ielts); --sx: var(--ielts); --sx-ink: var(--ink); --sx-soft: #eef8cc; }
 .sx-listening { --sx-fill: #b9c5ff; --sx: var(--sat); --sx-ink: #fff; --sx-soft: #e8ecff; }
-.sx-reading, .sx-writing, .sx-test { --sx-fill: #ffb3a3; --sx: var(--milliy); --sx-ink: #111; --sx-soft: #ffe3dc; }
-.sx-speaking, .sx-mock { --sx-fill: #d4cfc4; --sx: var(--ink); --sx-ink: #fff; --sx-soft: #e9e5db; }
-.sx-review, .sx-diag { --sx-fill: #e3dfd5; --sx: #fff; --sx-ink: #111; --sx-soft: var(--neu); }
+.sx-reading, .sx-writing, .sx-test { --sx-fill: #ffb3a3; --sx: var(--milliy); --sx-ink: var(--ink); --sx-soft: #ffe3dc; }
+.sx-speaking, .sx-mock { --sx-fill: var(--edge); --sx: var(--ink); --sx-ink: #fff; --sx-soft: var(--well); }
+.sx-review, .sx-diag { --sx-fill: var(--well); --sx: #fff; --sx-ink: var(--ink); --sx-soft: var(--neu); }
 
 /* ── Reja ── */
 .pa { max-width: 600px; }
@@ -17,10 +17,10 @@
 .pa-stage b { font-size: 14px; }
 .pa-pct { font-weight: 800; color: var(--ielts); }
 .pa-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.pa-seg i { height: 8px; border-radius: 999px; background: #333; }
+.pa-seg i { height: 8px; border-radius: 999px; background: #2a3160; }
 .pa-seg i.on { background: var(--ielts); }
 .pa-seg i.now { background: #fff; }
-.pa-seg-l { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: 11px; color: #c9c9c9; }
+.pa-seg-l { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: 11px; color: #c3c9e4; }
 
 .pa-trail { position: relative; margin: 6px 0; }
 .pa-line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -84,7 +84,7 @@
 .pa-today { background: var(--ink); color: #fff; border-radius: 26px; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; }
 .pa-today h2, .pa-card h2 { margin: 0; font: 800 22px var(--head); letter-spacing: -0.5px; }
 .pa-today-n { font-size: 13px; font-weight: 700; color: var(--ielts); }
-.pa-today-rest { margin: 0; color: #d9d6cf; font-size: 14.5px; line-height: 1.5; }
+.pa-today-rest { margin: 0; color: #c3c9e4; font-size: 14.5px; line-height: 1.5; }
 .pa-bar { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
 .pa-bar i { display: block; height: 100%; border-radius: 6px; background: var(--ielts); transition: width 0.4s var(--ease); }
 .pa-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -95,9 +95,9 @@
 .pa-step.now .pa-step-n { background: var(--sat); border-color: var(--sat); color: #fff; }
 .pa-step-t { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .pa-step-t b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pa-step-t small { font-size: 12.5px; color: #b5b5b5; }
+.pa-step-t small { font-size: 12.5px; color: #c3c9e4; }
 .pa-step.now .pa-step-t small { color: var(--mut); }
-.pa-step.done .pa-step-t b { text-decoration: line-through; color: #9a9a9a; }
+.pa-step.done .pa-step-t b { text-decoration: line-through; color: #9aa3c2; }
 .pa-step em { flex: none; font-style: normal; font-size: 12px; font-weight: 700; background: var(--accent-soft); color: var(--sat); padding: 5px 9px; border-radius: 999px; }
 .pa-go { border: 0; border-radius: 999px; min-height: 52px; padding: 0 18px; background: var(--ielts); color: var(--ink); display: flex; align-items: center; justify-content: center; gap: 8px; font: 800 15.5px var(--body); text-decoration: none; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pa-go:disabled { opacity: 0.6; }
@@ -113,7 +113,7 @@
 .pa-goal-bar i { display: block; height: 100%; border-radius: 12px; background: var(--sat); }
 .pa-goal-bar u { position: absolute; top: -6px; width: 3px; height: 24px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
 .pa-goal-l { display: flex; justify-content: space-between; font-size: 12.5px; }
-.pa-note { margin: 0; font-size: 13.5px; line-height: 1.45; color: #333; }
+.pa-note { margin: 0; font-size: 13.5px; line-height: 1.45; color: #2a3160; }
 
 .pa-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .pa-stages > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -131,11 +131,11 @@
 .pa-d span { width: 100%; max-width: 40px; aspect-ratio: 1; border-radius: 12px; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--neu); color: var(--mut); }
 .pa-d.s-done span { background: var(--ink); color: var(--ielts); }
 .pa-d.s-partial span { background: var(--accent-soft); color: var(--sat); }
-.pa-d.s-missed span { background: #ffe3dc; color: #b23a22; }
+.pa-d.s-missed span { background: #ffe3dc; color: var(--bad-d); }
 .pa-d.s-today span { background: var(--sat); color: #fff; font-size: 11px; }
 .pa-d.s-today small { color: var(--sat); }
 .pa-d.s-mock span { background: var(--milliy); color: var(--ink); font-size: 10.5px; }
-.pa-d.s-locked span, .pa-d.s-rest span { background: #fff; border: 1.5px dashed #ccc; box-sizing: border-box; font-weight: 600; }
+.pa-d.s-locked span, .pa-d.s-rest span { background: #fff; border: 1.5px dashed #c3c9e4; box-sizing: border-box; font-weight: 600; }
 .pa-all { align-self: flex-start; border: 0; border-radius: 999px; background: var(--bg); color: var(--ink); font: 700 13px var(--body); padding: 10px 14px; min-height: 40px; cursor: pointer; }
 
 /* ── Reja minimal v2 (pv-): maqsad qatori → bugun → hafta ── */
@@ -144,7 +144,7 @@
 .pv-goal-t { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
 .pv-goal-t b { font: 800 24px var(--head); letter-spacing: -0.5px; }
 .pv-days { font-weight: 700; font-size: 13px; }
-.pv-goal-bar { position: relative; height: 8px; border-radius: 8px; background: #e6e2d8; }
+.pv-goal-bar { position: relative; height: 8px; border-radius: 8px; background: var(--well); }
 .pv-goal-bar i { display: block; height: 100%; border-radius: 8px; background: var(--sat); }
 .pv-goal-bar u { position: absolute; top: -4px; width: 3px; height: 16px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
 
@@ -160,25 +160,25 @@
 .pv-row.now .pv-dot { background: var(--sat); border-color: var(--sat); }
 .pv-t { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pv-row.now .pv-t { font-weight: 700; }
-.pv-row.done .pv-t { color: #8d8d8d; text-decoration: line-through; }
-.pv-m { flex: none; font-size: 13px; color: #bdbdbd; }
-.pv-row.done .pv-m { color: #8d8d8d; }
+.pv-row.done .pv-t { color: #9aa3c2; text-decoration: line-through; }
+.pv-m { flex: none; font-size: 13px; color: #c3c9e4; }
+.pv-row.done .pv-m { color: #9aa3c2; }
 .pv-go { margin-top: 10px; border: 0; border-radius: 999px; min-height: 52px; background: var(--ielts); color: var(--ink); font: 800 16px var(--body); cursor: pointer; }
 .pv-go:disabled { opacity: 0.6; }
-.pv-rest { margin: 6px 0 0; color: #d9d6cf; font-size: 14.5px; }
+.pv-rest { margin: 6px 0 0; color: #c3c9e4; font-size: 14.5px; }
 
 .pv-week { display: flex; flex-direction: column; gap: 10px; }
 .pv-days7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .pv-d { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--ink); }
 .pv-d small { font-size: 11.5px; font-weight: 700; color: var(--mut); }
-.pv-d span { width: 100%; max-width: 38px; aspect-ratio: 1; border-radius: 12px; background: #e6e2d8; box-sizing: border-box; }
+.pv-d span { width: 100%; max-width: 38px; aspect-ratio: 1; border-radius: 12px; background: var(--well); box-sizing: border-box; }
 .pv-d.s-done span { background: var(--ink); }
 .pv-d.s-partial span { background: #b9c5ff; }
 .pv-d.s-missed span { background: #ffd4c9; }
 .pv-d.s-today span { background: var(--sat); }
 .pv-d.s-today small { color: var(--sat); }
 .pv-d.s-mock span { background: var(--milliy); }
-.pv-d.s-rest span, .pv-d.s-locked span { background: transparent; border: 1.5px dashed #c9c4b8; }
+.pv-d.s-rest span, .pv-d.s-locked span { background: transparent; border: 1.5px dashed var(--edge); }
 .pv-note { margin: 0; text-align: center; font-size: 13px; color: var(--mut); }
 
 /* ── Reja A «Kunlar lentasi» (rj-) ── */
@@ -192,8 +192,8 @@
 .rj-day.s-done i { background: var(--ink); }
 .rj-day.s-partial i { background: var(--sat); }
 .rj-day.s-missed i, .rj-day.s-mock i { background: var(--milliy); }
-.rj-day.s-todo i, .rj-day.s-locked i { background: #d6d1c6; }
-.rj-day.s-rest b { color: #9a9a9a; }
+.rj-day.s-todo i, .rj-day.s-locked i { background: var(--edge); }
+.rj-day.s-rest b { color: #9aa3c2; }
 .rj-day.today { background: var(--ink); color: #fff; }
 .rj-day.today small { color: var(--ielts); }
 .rj-day.today i { background: var(--ielts); }
@@ -217,3 +217,56 @@
 .rj-card.now .rj-t small { color: #dbe1ff; }
 .rj-play { width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--ielts); color: var(--ink); display: grid; place-items: center; }
 .rj-rest { margin: 0; color: var(--mut); font-size: 14.5px; }
+
+/* ── Reja «Yo'l» (jr-): bosqichlar, bugun, ilon izi yo'l va marra ── */
+.jr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.jr-meta { font-size: 14px; font-weight: 600; color: var(--mut); }
+.jr-meta b { font: 800 16px var(--head); color: var(--ink); }
+.jr-count { font-size: 13.5px; font-weight: 700; color: var(--mut); }
+
+.jr-stages { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.jr-stages li { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.jr-stages i { height: 10px; border-radius: 5px; background: var(--well); }
+.jr-stages li.past i { background: var(--sat); opacity: 0.45; }
+.jr-stages li.now i { background: var(--sat); }
+.jr-stages span { font-size: 12.5px; font-weight: 700; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jr-stages li.now span { color: var(--sat); }
+
+.jr-grid { display: flex; flex-direction: column; gap: 18px; }
+.jr-today, .jr { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.jr-today .s-lh, .jr .s-lh { margin: 0 4px; }
+.jr-screen .jr-go { width: 100%; min-height: 56px; font-size: 17px; font-weight: 800; }
+.jr-rest { margin: 0; color: var(--mut); font-size: 14.5px; line-height: 1.5; padding: 0 4px; }
+
+.jr-trail { list-style: none; margin: 0; padding: 0; position: relative; }
+.jr-line { position: absolute; left: 50%; top: 0; width: 1px; height: 100%; overflow: visible; pointer-events: none; }
+.jr-line path { fill: none; stroke-linecap: round; }
+.jr-line .all { stroke: #c5cfee; stroke-width: 6; stroke-dasharray: 1 14; }
+.jr-line .done { stroke: var(--ok); stroke-width: 6; }
+.jr-row { position: absolute; left: 0; right: 0; height: 78px; }
+.jr-node { position: absolute; left: calc(50% + var(--x)); top: 50%; width: 48px; height: 48px; margin: -26px 0 0 -24px; box-sizing: border-box; border-radius: 17px; background: #fff; border: 2.5px solid var(--edge); box-shadow: 0 4px 0 var(--edge); display: grid; place-items: center; font: 800 17px var(--head); color: var(--mut); }
+.jr-cap { position: absolute; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 1px; max-width: 38%; }
+.jr-row.r .jr-cap { left: calc(50% + var(--x) + 38px); }
+.jr-row.l .jr-cap { right: calc(50% - var(--x) + 38px); text-align: right; }
+.jr-cap b { font-size: 14.5px; white-space: nowrap; }
+.jr-cap small { font-size: 12.5px; color: var(--mut); line-height: 1.3; }
+.jr-row.s-done .jr-node { background: var(--ok); border-color: var(--ok); box-shadow: 0 4px 0 var(--ok-d); color: #fff; }
+.jr-row.s-partial .jr-node { background: var(--accent-soft, #e6ebff); border-color: var(--sat); box-shadow: 0 4px 0 var(--sat); color: var(--sat); }
+.jr-row.s-missed .jr-node { background: var(--bad-soft); border-color: #ffc9c4; box-shadow: 0 4px 0 #ffc9c4; color: var(--bad-d); }
+.jr-row.s-mock .jr-node { background: var(--sun); border-color: var(--sun); box-shadow: 0 4px 0 var(--sun-d); color: var(--ink); }
+.jr-row.s-locked .jr-node { border-style: dashed; box-shadow: none; }
+.jr-row.s-today .jr-node { width: 64px; height: 64px; margin: -34px 0 0 -32px; border-radius: 22px; background: var(--sat); border-color: var(--sat); box-shadow: 0 5px 0 var(--sat-d); color: #fff; font-size: 22px; }
+.jr-row.s-today.r .jr-cap { left: calc(50% + var(--x) + 46px); }
+.jr-row.s-today.l .jr-cap { right: calc(50% - var(--x) + 46px); }
+.jr-row.s-today .jr-cap b { font: 800 18px var(--head); letter-spacing: -0.3px; color: var(--sat); }
+.jr-row.s-finish .jr-node { width: 60px; height: 60px; margin: -32px 0 0 -30px; border-radius: 22px; background: var(--ielts); border-color: var(--ielts); box-shadow: 0 5px 0 var(--ielts-d); color: var(--ink); }
+.jr-row.s-finish.r .jr-cap { left: calc(50% + var(--x) + 44px); }
+.jr-row.s-finish.l .jr-cap { right: calc(50% - var(--x) + 44px); }
+.jr-row.s-finish .jr-cap b { font: 800 17px var(--head); letter-spacing: -0.3px; }
+
+@media (min-width: 1024px) {
+  .shell .screen.jr-screen { max-width: 1060px; }
+  .jr-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px 40px; align-items: start; }
+  .jr-screen .jr-go { width: auto; min-width: 240px; align-self: flex-start; }
+  .jr-stages { max-width: 640px; }
+}

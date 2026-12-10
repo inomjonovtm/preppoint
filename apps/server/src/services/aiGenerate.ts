@@ -27,10 +27,10 @@ export const aiGenerateZ = z.object({
 
 const str = { type: 'string' };
 const obj = (props: Record<string, unknown>) => ({ type: 'object', properties: props, required: Object.keys(props), additionalProperties: false });
-const SCHEMA = obj({ questions: { type: 'array', items: obj({ prompt: str, options: { type: 'array', items: str }, correct: str, explanation: str }) } });
-const outZ = z.object({ questions: z.array(z.object({ prompt: z.string(), options: z.array(z.string()), correct: z.string(), explanation: z.string() })) });
+export const GEN_SCHEMA = obj({ questions: { type: 'array', items: obj({ prompt: str, options: { type: 'array', items: str }, correct: str, explanation: str }) } });
+export const genOutZ = z.object({ questions: z.array(z.object({ prompt: z.string(), options: z.array(z.string()), correct: z.string(), explanation: z.string() })) });
 
-const SYSTEM = `You are a senior item writer for PrepPoint, an exam-prep platform for the Digital SAT, IELTS and Uzbekistan's National Certificate (Milliy sertifikat). You write original, exam-authentic practice questions. Return only the JSON object required by the schema.
+export const GEN_SYSTEM = `You are a senior item writer for PrepPoint, an exam-prep platform for the Digital SAT, IELTS and Uzbekistan's National Certificate (Milliy sertifikat). You write original, exam-authentic practice questions. Return only the JSON object required by the schema.
 
 Quality bar:
 - Match the real exam's style, scope and difficulty for the given section and topic. Every question must have exactly one defensible answer key (or, for multiple choice, an unambiguous set). Double-check every calculation and fact before answering.
@@ -50,7 +50,7 @@ const LANG: Record<'uz' | 'en', string> = { uz: 'Uzbek (Latin script)', en: 'Eng
 const DIFF: Record<'easy' | 'medium' | 'hard', string> = { easy: 'easy (below exam average)', medium: 'medium (typical exam level)', hard: 'hard (top-score level)' };
 
 /** Model javobini bazadagi formatga keltirish (jadval importi bilan bir xil qoidalar). */
-function toStored(type: AiGenerateReq['type'], raw: { options: string[]; correct: string }): { options: string[]; correct: unknown } {
+export function toStored(type: AiGenerateReq['type'], raw: { options: string[]; correct: string }): { options: string[]; correct: unknown } {
   const c = raw.correct.trim();
   const options = type === 'single' || type === 'multi' ? raw.options.map((o) => o.trim()).filter(Boolean) : [];
   if (type === 'multi') return { options, correct: c.toLowerCase().split(/[\s,;]+/).filter(Boolean) };
@@ -90,7 +90,7 @@ Language of the questions and options: ${LANG[req.language]}. Explanations: Uzbe
 ${section.passage ? `\nAll questions must be answerable from this passage:\n<passage>\n${clip(`${section.passage.title}\n\n${section.passage.body}`, 12_000)}\n</passage>\n` : ''}${existing.length ? `\nExisting questions in this section (do not duplicate):\n${existing.join('\n')}\n` : ''}${req.instructions ? `\nAdditional instructions from the content editor:\n${req.instructions}\n` : ''}`;
 
   const model = settings.str('ai.model') || 'claude-opus-5-5';
-  const out = await askJson(client ?? anthropicClient(apiKey), model, { system: SYSTEM, schema: SCHEMA, parser: outZ, prompt, timeoutMs: 300_000 }).catch((err) => {
+  const out = await askJson(client ?? anthropicClient(apiKey), model, { system: GEN_SYSTEM, schema: GEN_SCHEMA, parser: genOutZ, prompt, timeoutMs: 300_000 }).catch((err) => {
     throw new HttpError(502, 'ai_failed', `AI javob bera olmadi: ${(err as Error).message}`);
   });
   const cost = claudeCost(out.model, out.usage);
