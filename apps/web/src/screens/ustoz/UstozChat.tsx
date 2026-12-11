@@ -1,22 +1,22 @@
 /**
- * Ustoz Nur bilan suhbat — alohida, butun ekranli oyna (docs/mockups/ai-chat.html, 2–3-ekranlar).
+ * Ustoz Nur bilan suhbat — butun ekranli oyna (/ustoz/chat), «Qalam».
  *  - Javob real vaqtda (POST /tutor/chat/stream, SSE): harfma-harf chiqadi, «To'xtatish» tugmasi.
- *  - Ustoz chat ichida savol kartasi yuboradi: shu yerda yechiladi, javob tekshiriladi, izoh ko'rinadi, ustoz
- *    natijani izohlaydi. To'liq test kartasi — mavjud test oynasini ochadi.
- *  - Katta, o'zi kattalashadigan yozish maydoni; kompyuterda Enter — yuborish, Shift+Enter — yangi qator.
- *  - Ovozli rejim (VoiceStage): jonli Nuqta, mikrofon, ustoz ovozi; rejim va ustoz xarakteri saqlanadi.
- *  - `embedded` — AI bo'limi (/ustoz, pastki menyu bilan): faqat ovozli rejim, sarlavha «AI ustoz» + xarakter,
- *    jim holatda pastda AI tahlillar (oxirgi test tahlili, xatolar tahlili). Yozib so'rash — /ustoz/chat?mode=text.
+ *  - Ustoz javobi — pufaksiz, chapda kichik Nur (guruh boshida); o'quvchi xabari — grafit pufak.
+ *  - Ustoz chat ichida savol kartasi yuboradi: shu yerda yechiladi, tekshiriladi, izohlanadi. Test kartasi — test oynasini ochadi.
+ *  - Bo'sh suhbatda — salom va A/B/C boshlovchi qatorlar (Starters).
+ *  - Pastda oq kapsula: chapda mikrofon (ovozli rejimga o'tish), o'ngda sariq «Yuborish». Enter — yuborish (kompyuterda).
+ *  - Ovozli rejim (VoiceStage): ?mode=voice yoki sarlavhadagi tugma; rejim va ustoz uslubi saqlanadi.
+ *  - ?q=… — AI bo'limidan kelgan savol bir marta yuboriladi.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { tashkentToday, type AttemptView, type RecentAttempt, type ResultQuestion, type TutorChatMessage, type TutorChatState, type TutorPersona, type TutorStreamEvent } from '@marra/shared';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import type { AttemptView, ResultQuestion, TutorChatMessage, TutorChatState, TutorPersona, TutorStreamEvent } from '@marra/shared';
 import { useReviewSummary } from '../../components/learn';
 import { api, apiStream } from '../../api';
 import { useLoad } from '../../hooks';
 import { useSession } from '../../session';
 import { haptic } from '../../telegram';
-import { EXAM_SHORT, ErrorBox, Rich, Spinner, fmtDayStr, useApiErrorHandler, useBack, usePaywall } from '../../components/ui';
+import { EXAM_SHORT, ErrorBox, Rich, Spinner, useApiErrorHandler, useBack, usePaywall } from '../../components/ui';
 import { QuestionView, isAnswered } from '../player/Question';
 import { ImageZoom } from '../player/Media';
 import { Options as AnswerOptions, show as showAnswer } from '../Result';
@@ -24,26 +24,21 @@ import { backTarget } from '../vocab/kit';
 import { applyEvent, beginTurn, isLive, openQuiz, type ChatList } from './chatState';
 import { Nur } from '../../components/nur';
 import { VoiceStage } from './VoiceStage';
+import { Starters, starters } from './Starters';
+import { KeysIcon, MicIcon, PERSONAS, SendIcon } from './kit';
 import '../player/player.css';
 import './ustozChat.css';
-
 /** Ustoz ro'yxatlari («- …», «* …») — nuqtali qatorlar (rich formati ro'yxatni bilmaydi). */
 const bullets = (t: string) => t.replace(/^[ \t]*[-*][ \t]+/gm, '• ');
 const isTouch = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
-function Avatar() {
+function Avatar({ size = 40 }: { size?: number }) {
   return (
     <span className="uc-av" aria-hidden>
-      <Nur size={40} />
+      <Nur size={size} />
     </span>
   );
 }
-
-const PERSONAS: [TutorPersona, string][] = [
-  ['friend', "Do'stona"],
-  ['strict', 'Talabchan'],
-  ['coach', 'Murabbiy'],
-];
 
 /** Ustoz xarakteri: kichik tugma va ochiladigan ro'yxat (ekranda alohida qator emas). */
 function PersonaPick({ value, onChange }: { value: TutorPersona; onChange: (p: TutorPersona) => void }) {
@@ -73,49 +68,6 @@ function PersonaPick({ value, onChange }: { value: TutorPersona; onChange: (p: T
   );
 }
 
-/** AI bo'limi pastida: oxirgi test tahlili va xatolar tahlili (bo'lmasa — qator yo'q). */
-function AiRows() {
-  const r = useLoad(() => api<RecentAttempt[]>('/attempts/recent'), []);
-  const review = useReviewSummary();
-  const lastTest = r.data?.[0] ?? null;
-  const today = tashkentToday();
-  const day = (iso: string) => {
-    const d = iso.slice(0, 10);
-    return d === today ? 'bugun' : fmtDayStr(d);
-  };
-  const mistakes = review?.total ?? 0;
-  if (!lastTest && !mistakes) return null;
-  return (
-    <section className="uc-ai" aria-label="AI tahlillar">
-      <span className="uc-ai-h">AI tahlillar</span>
-      <div className="uc-ai-list">
-        {lastTest && (
-          <Link to={`/result/${lastTest.id}`} className="uc-ai-row" onClick={() => haptic('tap')}>
-            <span>
-              <b>Test tahlili</b>
-              <small>{lastTest.title} · {day(lastTest.submittedAt)}</small>
-            </span>
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
-              <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-            </svg>
-          </Link>
-        )}
-        {mistakes > 0 && (
-          <Link to="/review" className="uc-ai-row" onClick={() => haptic('tap')}>
-            <span>
-              <b>Xatolar tahlili</b>
-              <small>{mistakes} ta savol · har biriga izoh</small>
-            </span>
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
-              <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-            </svg>
-          </Link>
-        )}
-      </div>
-    </section>
-  );
-}
-
 type ChatMode = 'voice' | 'text';
 const MODE_KEY = 'pp.ustozMode';
 const savedMode = (): ChatMode | null => {
@@ -126,14 +78,6 @@ const savedMode = (): ChatMode | null => {
     return null;
   }
 };
-
-function SendIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M5 12h14M13 6l6 6-6 6" />
-    </svg>
-  );
-}
 
 /** Savol kartasi: yechish (variant tanlash → «Tekshirish») yoki tekshirilgan holat (to'g'ri javob va izoh). */
 function QuizCard({ m, busy, onAnswer, onZoom }: { m: TutorChatMessage; busy: boolean; onAnswer: (quizId: string, value: unknown) => void; onZoom: (src: string, alt: string) => void }) {
@@ -168,7 +112,7 @@ function QuizCard({ m, busy, onAnswer, onZoom }: { m: TutorChatMessage; busy: bo
         {head}
         <QuestionView q={q} value={value} onChange={setValue} attemptId="" numeric={card.examCode === 'sat' && q.type === 'short'} onImage={onZoom} />
         <div className="uc-q-foot">
-          <button type="button" className="uc-pill ink" disabled={busy || !isAnswered(value)} onClick={() => onAnswer(m.id, value)}>
+          <button type="button" className="btn btn-ink btn-sm" disabled={busy || !isAnswered(value)} onClick={() => onAnswer(m.id, value)}>
             Tekshirish
           </button>
         </div>
@@ -220,21 +164,22 @@ function TestCard({ m, onStart, busy }: { m: TutorChatMessage; onStart: (testId:
           {t.questions} savol · ~{t.minutes} daqiqa · natija rejaga yoziladi
         </small>
       </div>
-      <button type="button" className="uc-pill white" disabled={busy} onClick={() => onStart(t.testId)}>
+      <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => onStart(t.testId)}>
         Boshlash
       </button>
     </div>
   );
 }
 
-export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
+export function UstozChat() {
   const { exam } = useSession();
   const nav = useNavigate();
   const [sp, setSp] = useSearchParams();
   const paywall = usePaywall();
   const err = useApiErrorHandler();
+  const review = useReviewSummary();
   const back = backTarget('/ustoz');
-  useBack(embedded ? null : back);
+  useBack(back);
 
   const s = useLoad(() => api<TutorChatState>('/tutor/chat'), []);
   const [list, setList] = useState<ChatList | null>(null);
@@ -262,9 +207,12 @@ export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
     if (!s.data) return;
     setList({ msgs: s.data.messages, turnStart: s.data.messages.length, left: s.data.left });
     if (s.data.persona) setPersona(s.data.persona);
-    // birinchi ochilish: ovoz ishlasa — ovozli rejim; ?mode=text — AI bo'limidan «yozib so'rash»
-    if (sp.get('mode') === 'text') setModeState('text');
-    else setModeState((m) => m ?? (s.data?.voice?.stt ? 'voice' : 'text'));
+    // ?mode= — AI bo'limidan; aks holda saqlangan rejim, bo'lmasa matn
+    const want = sp.get('mode');
+    if (want === 'text') setModeState('text');
+    else if (want === 'voice' && s.data.voice.stt) setModeState('voice');
+    else setModeState((m) => (m === 'voice' && !s.data?.voice.stt ? 'text' : (m ?? 'text')));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.data]);
 
   const changePersona = (p: TutorPersona) => {
@@ -286,7 +234,7 @@ export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [list]);
+  }, [list, mode]);
 
   // yozish maydoni o'zi kattalashadi (6 qatorgacha)
   useLayoutEffect(() => {
@@ -294,7 +242,7 @@ export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
     if (!el) return;
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  }, [text]);
+  }, [text, mode]);
 
   const left = list?.left ?? 0;
   const run = useCallback(
@@ -350,7 +298,7 @@ export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
     }
   };
 
-  // /ustoz dan tayyor savol bilan ochilganda (?q=…) — bir marta yuboriladi
+  // AI bo'limidan savol bilan ochilganda (?q=…) — bir marta yuboriladi
   const preset = sp.get('q');
   useEffect(() => {
     if (!preset || !list || !s.data?.available || busy) return;
@@ -376,6 +324,8 @@ export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
   const msgs = list?.msgs ?? [];
   const pendingQuiz = openQuiz(msgs);
   const streamingText = busy && msgs.length > 0 && isLive(msgs[msgs.length - 1]);
+  const examName = EXAM_SHORT[exam];
+  const canVoice = !!s.data?.voice.stt;
 
   let body;
   if (s.error) body = <div className="uc-center"><ErrorBox error={s.error} retry={s.reload} /></div>;
@@ -384,10 +334,10 @@ export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
     body = (
       <div className="uc-center">
         <div className="uc-off">
-          <Avatar />
-          <b>Ustoz Nur — Pro bilan</b>
-          <p>Agar Pro'ingiz bo'lsa, ustoz hozircha dam olmoqda — birozdan keyin qayta oching.</p>
-          <button type="button" className="uc-pill ink" onClick={() => paywall('tutor')}>
+          <Avatar size={56} />
+          <b>Ustoz Nur Pro bilan ishlaydi</b>
+          <p>Pro'ingiz bo'lsa, ustoz hozir dam olmoqda. Birozdan keyin qayta oching.</p>
+          <button type="button" className="btn btn-primary" onClick={() => paywall('tutor')}>
             Pro haqida
           </button>
         </div>
@@ -396,29 +346,40 @@ export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
   else
     body = (
       <div className="uc-msgs" ref={scroller} onScroll={onScroll} aria-live="polite">
-        <div className="uc-col">
-          {msgs.length === 0 && (
-            <div className="uc-m a">
-              Salom! Men <b>Ustoz Nur</b> — {EXAM_SHORT[exam]} rejangizni, xatolaringizni va natijalaringizni bilaman. Savol bering yoki «Menga test ber» deb yozing — savolni shu yerda yechasiz.
+        <div className="uc-col uc-list">
+          {msgs.length === 0 && !busy && (
+            <div className="uc-hello">
+              <Nur size={72} />
+              <h2>Salom! Men Ustoz Nur</h2>
+              <p>
+                {examName} rejangiz, xatolaringiz va natijalaringizni bilaman. Savol bering yoki quyidagidan birini tanlang.
+              </p>
+              {left > 0 && <Starters items={starters(exam, examName, review?.total ?? 0)} onPick={send} disabled={busy} />}
             </div>
           )}
           {msgs.map((m, i) => {
+            const prev = msgs[i - 1];
+            const head = !prev || prev.role !== 'assistant';
             if (m.kind === 'quiz' && m.quiz) return <QuizCard key={m.id} m={m} busy={busy} onAnswer={(quizId, value) => void run({ answer: { quizId, value } })} onZoom={(src, alt) => setZoom({ src, alt })} />;
             if (m.kind === 'test' && m.test) return <TestCard key={m.id} m={m} busy={!!starting} onStart={(id) => void startTest(id)} />;
             if (m.kind === 'answer') return <div key={m.id} className="uc-m u ans">{m.text}</div>;
             if (m.role === 'user') return <div key={m.id} className="uc-m u">{m.text}</div>;
             const live = streamingText && i === msgs.length - 1;
             return (
-              <div key={m.id} className={`uc-m a${live ? ' live' : ''}`}>
+              <div key={m.id} className={`uc-a${head ? ' head' : ''}${live ? ' live' : ''}`}>
+                {head ? <Avatar size={30} /> : <span className="uc-av" aria-hidden />}
                 <Rich text={bullets(m.text)} />
               </div>
             );
           })}
           {busy && !streamingText && (
-            <div className="uc-m a typing" aria-label="Ustoz yozmoqda">
-              <i />
-              <i />
-              <i />
+            <div className="uc-a head typing" aria-label="Ustoz yozmoqda">
+              <Avatar size={30} />
+              <span className="uc-dots">
+                <i />
+                <i />
+                <i />
+              </span>
             </div>
           )}
         </div>
@@ -426,7 +387,7 @@ export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
     );
 
   const ready = !!s.data?.available && !!list;
-  const voiceView = ready && (embedded || mode === 'voice');
+  const voiceView = ready && mode === 'voice' && canVoice;
   const renderCard = (m: TutorChatMessage) =>
     m.kind === 'quiz' && m.quiz ? (
       <QuizCard m={m} busy={busy} onAnswer={(quizId, value) => void run({ answer: { quizId, value } })} onZoom={(src, alt) => setZoom({ src, alt })} />
@@ -434,15 +395,7 @@ export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
       <TestCard m={m} busy={!!starting} onStart={(id) => void startTest(id)} />
     ) : null;
   return (
-    <div className={embedded ? 'uc emb' : 'uc'}>
-      {embedded ? (
-        <header className="uc-top emb">
-          <div className="uc-col uc-bar">
-            <h1 className="uc-title">AI ustoz</h1>
-            {ready && <PersonaPick value={persona} onChange={changePersona} />}
-          </div>
-        </header>
-      ) : (
+    <div className={`uc${voiceView ? ' voice' : ''}`}>
       <header className="uc-top">
         <div className="uc-col uc-bar">
           <button type="button" className="uc-back" aria-label="Orqaga" onClick={() => (typeof back === 'number' ? nav(back) : nav(back))}>
@@ -450,23 +403,22 @@ export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
               <path d="M15 6l-6 6 6 6" />
             </svg>
           </button>
-          <Avatar />
+          <Avatar size={38} />
           <div className="uc-who">
             <b>Ustoz Nur</b>
             <small>
               <i className={busy ? 'on' : ''} />
-              {busy ? 'yozmoqda…' : 'onlayn'}
+              {busy ? 'yozmoqda…' : examName}
             </small>
           </div>
-          {ready && (
-            <button type="button" className="uc-mode" aria-label={mode === 'voice' ? 'Matnli suhbatga o\'tish' : 'Ovozli suhbatga o\'tish'} onClick={() => setMode(mode === 'voice' ? 'text' : 'voice')}>
-              {mode === 'voice' ? 'Matn' : 'Ovoz'}
+          {ready && <PersonaPick value={persona} onChange={changePersona} />}
+          {ready && canVoice && (
+            <button type="button" className="uc-mode" aria-label={voiceView ? "Yozib so'rashga o'tish" : "Ovoz bilan so'rashga o'tish"} onClick={() => setMode(voiceView ? 'text' : 'voice')}>
+              {voiceView ? <KeysIcon size={18} /> : <MicIcon size={18} />}
             </button>
           )}
-          {voiceView ? <PersonaPick value={persona} onChange={changePersona} /> : <span className="uc-exam">{EXAM_SHORT[exam]}</span>}
         </div>
       </header>
-      )}
 
       {voiceView ? (
         <VoiceStage
@@ -477,12 +429,11 @@ export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
           voice={s.data?.voice ?? { stt: false, tts: false }}
           onAsk={(t) => {
             if (!t.trim() || busy || left <= 0) return;
-            // ovoz ekranidan (mikrofon yoki tugma) — qisqa, og'zaki javob
+            // ovoz ekranidan — qisqa, og'zaki javob
             void run({ text: t.trim(), voice: true });
           }}
           onStop={() => abort.current?.abort()}
-          onTyping={() => (embedded ? nav('/ustoz/chat?mode=text') : setMode('text'))}
-          footer={embedded ? <AiRows /> : undefined}
+          onTyping={() => setMode('text')}
           onError={(e) => err.handle(e)}
           renderCard={renderCard}
         />
@@ -494,6 +445,11 @@ export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
         <footer className="uc-bottom">
           <div className="uc-col">
             <form className="uc-form" onSubmit={onSubmit}>
+              {canVoice && (
+                <button type="button" className="uc-mic" aria-label="Ovoz bilan so'rash" onClick={() => setMode('voice')} disabled={left <= 0}>
+                  <MicIcon size={20} />
+                </button>
+              )}
               <label htmlFor="uc-input" className="sr-only">
                 Savolingiz
               </label>
@@ -503,7 +459,7 @@ export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
                 rows={1}
                 value={text}
                 maxLength={2000}
-                placeholder={left > 0 ? (pendingQuiz ? 'Yoki savol bering…' : 'Savolingizni yozing…') : 'Bugungi xabarlar tugadi — ertaga davom etamiz'}
+                placeholder={left > 0 ? (pendingQuiz ? 'Yoki savol bering…' : 'Savolingizni yozing…') : 'Bugungi xabarlar tugadi. Ertaga davom etamiz'}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={onKey}
                 disabled={left <= 0}
@@ -519,7 +475,7 @@ export function UstozChat({ embedded = false }: { embedded?: boolean } = {}) {
                 </button>
               )}
             </form>
-            <div className="uc-left">bugun {left} ta xabar qoldi</div>
+            {left <= 5 && <div className="uc-left">{left > 0 ? `Bugun yana ${left} ta xabar yozish mumkin` : 'Bugungi xabarlar tugadi'}</div>}
           </div>
         </footer>
       )}

@@ -1,28 +1,29 @@
-/* Ustoz Nur — ovozli rejim (VoiceStage.tsx). «Qalam»: sokin --bg fon, markazda katta Nur yuzi, pastda katta grafit
-   mikrofon (tinglayotganda — sariq halqa). Soya va gradient yo'q. */
-.vs { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 600px; margin: 0 auto; padding: 0 16px calc(14px + var(--tg-bottom)); box-sizing: border-box; }
-.vs-stage { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 12px 0; }
-.vs-face { width: min(60vw, 240px); aspect-ratio: 1; flex: none; transition: width 0.3s var(--ease); }
-.vs-face.small { width: min(42vw, 160px); }
+/* Ustoz Nur — ovozli rejim (VoiceStage.tsx), «Qalam». Sokin --bg fon, markazda Nur yuzi va bitta holat yozuvi, pastda
+   katta grafit mikrofon (tinglayotganda — sariq). Soya va gradient yo'q. Sahna ichida ichki aylantirish chizig'i ko'rinmaydi. */
+.vs { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 600px; margin: 0 auto; padding: 0 16px calc(12px + var(--tg-bottom)); box-sizing: border-box; }
+.vs-stage { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 16px; padding: 16px 0; }
+.vs-stage::-webkit-scrollbar { display: none; }
+.vs-face { width: min(52vw, 200px); aspect-ratio: 1; flex: none; transition: width 0.3s var(--ease); }
+.vs-face.small { width: min(30vw, 112px); }
 .vs-face svg { width: 100%; height: 100%; }
-.vs-ask { margin: 0; font: 600 18px var(--head); letter-spacing: -0.02em; color: var(--ink); }
+.vs-idle { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.vs-ask { margin: 0; font: 600 22px/1.2 var(--head); letter-spacing: -0.025em; color: var(--ink); }
+.vs-hint { margin: 0; max-width: 300px; font-size: 14px; line-height: 1.45; color: var(--mut); }
 .vs-status { margin: 0; font-size: 15px; font-weight: 500; color: var(--mut); }
-.vs-say { border: 0; background: transparent; color: var(--ink); text-align: center; font: 600 21px/1.35 var(--head); letter-spacing: -0.02em; max-height: 40vh; overflow-y: auto; padding: 0 4px; cursor: pointer; }
+.vs-say { border: 0; background: transparent; color: var(--ink); text-align: center; font: 600 20px/1.4 var(--head); letter-spacing: -0.02em; padding: 0 4px; cursor: pointer; max-width: 520px; }
 .vs-say p { margin: 0 0 8px; }
 .vs-say:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 4px; border-radius: 12px; }
-.vs-heard { margin: 0; font-size: 13px; color: var(--mut); text-align: center; }
+.vs-heard { margin: 0; max-width: 460px; font-size: 13.5px; line-height: 1.45; color: var(--mut); text-align: center; }
 .vs-card { width: 100%; }
 .vs-play { border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: 600 14px var(--body); padding: 12px 20px; min-height: 44px; cursor: pointer; }
 .vs-note { margin: 0; font-size: 13.5px; font-weight: 500; color: var(--bad-d); text-align: center; }
 
-.vs-controls { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 8px 0 14px; }
-.vs-side { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--edge); background: #fff; color: var(--ink); display: grid; place-items: center; cursor: pointer; flex: none; transition: border-color 0.2s; }
-.vs-side:hover { border-color: var(--ink); }
+.vs-controls { flex: none; display: flex; align-items: center; justify-content: center; gap: 28px; padding: 10px 0 14px; }
+.vs-side { width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid var(--edge); background: #fff; color: var(--ink); display: grid; place-items: center; cursor: pointer; flex: none; transition: border-color 0.2s; }
 .vs-side.ghost { border-color: transparent; background: transparent; cursor: default; }
-.vs-mic { position: relative; width: 84px; height: 84px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; display: grid; place-items: center; cursor: pointer; flex: none; transition: background-color 0.2s, box-shadow 0.2s, transform 0.15s var(--ease); }
-.vs-mic:hover:not(:disabled) { background: var(--ink-2); }
-.vs-mic:active:not(:disabled) { transform: scale(0.96); }
-.vs-mic.rec { box-shadow: 0 0 0 6px var(--pencil); }
+.vs-mic { position: relative; width: 84px; height: 84px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; box-shadow: 0 var(--lip) 0 var(--ink-lip); display: grid; place-items: center; cursor: pointer; flex: none; transition: background-color 0.2s, box-shadow 0.2s, transform 0.08s ease-out; }
+.vs-mic:active:not(:disabled) { transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--ink-lip); }
+.vs-mic.rec { background: var(--pencil); color: var(--ink); box-shadow: 0 var(--lip) 0 var(--pencil-d); }
 .vs-mic:disabled { opacity: 0.45; cursor: default; }
 .vs-mic svg { position: relative; }
 .vs-mic.off { width: auto; height: 52px; border-radius: 999px; padding: 0 22px; font: 600 15px var(--body); }
@@ -32,6 +33,10 @@
 .vs-ring { position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--pencil); animation: vsRing 1.4s ease-out infinite; }
 
 @keyframes vsRing { from { transform: scale(1); opacity: 0.8; } to { transform: scale(1.35); opacity: 0; } }
+@media (hover: hover) {
+  .vs-side:not(.ghost):hover { border-color: var(--ink); }
+  .vs-mic:not(.rec):hover:not(:disabled) { background: var(--ink-2); }
+}
 @media (prefers-reduced-motion: reduce) {
   .vs-ring { animation: none; display: none; }
   .vs-face, .vs-mic { transition: none; }

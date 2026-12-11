@@ -1,6 +1,6 @@
 /**
- * Ustoz Nur — ovozli rejim (minimal v2 maketi: «v2 · AI ustoz»). Ekranda faqat kerakligi:
- *  - jim: katta Nuqta, «Savolingizni ayting», mikrofon (chapda — yozib so'rash), pastda `footer` (AI tahlillar);
+ * Ustoz Nur — ovozli rejim («Qalam»). Ekranda faqat kerakligi:
+ *  - jim: katta Nuqta, «Savolingizni ayting», mikrofon (chapda — yozib so'rash);
  *  - tinglayapti / o'ylayapti: Nuqta va bitta holat yozuvi;
  *  - javob: kichikroq Nuqta, javob katta harflarda (bosilsa — qayta eshittiradi), «Siz: …», markazda «To'xtatish».
  * Tayyor savollar to'plami yo'q. Mikrofon → POST /tutor/voice/stt → chat (`voice: true`) → POST /tutor/voice/tts;
@@ -12,6 +12,7 @@ import { apiFetch } from '../../api';
 import { haptic } from '../../telegram';
 import { Rich } from '../../components/ui';
 import { NurFace, unlockAudio, useAudioLevel, type NurMode } from '../../components/nur';
+import { KeysIcon } from './kit';
 import './voice.css';
 
 const MAX_REC_MS = 60_000;
@@ -35,8 +36,7 @@ export interface VoiceStageProps {
   onError: (e: unknown) => void;
   /** Oxirgi xabar savol yoki test kartasi bo'lsa — uni chizadi. */
   renderCard: (m: TutorChatMessage) => ReactNode;
-  /** Jim holatda pastda (masalan, AI tahlillar). */
-  footer?: ReactNode;
+
 }
 
 export function VoiceStage(p: VoiceStageProps) {
@@ -220,7 +220,12 @@ export function VoiceStage(p: VoiceStageProps) {
             <Rich text={answer.text} />
           </button>
         ) : (
-          quiet && <p className="vs-ask">Savolingizni ayting</p>
+          quiet && (
+            <div className="vs-idle">
+              <p className="vs-ask">Savolingizni ayting</p>
+              <p className="vs-hint">{p.voice.stt ? 'Mikrofonni bosing, gapiring, so\'ng yana bosing' : "Bu qurilmada ovoz ishlamayapti. Yozib so'rang"}</p>
+            </div>
+          )
         )}
         {heard && !rec && (showAnswer || thinking) && <p className="vs-heard">Siz: «{heard}»</p>}
         {blocked && (
@@ -233,10 +238,7 @@ export function VoiceStage(p: VoiceStageProps) {
 
       <div className="vs-controls">
         <button type="button" className="vs-side" aria-label="Yozib so'rash" onClick={p.onTyping}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
-            <rect x="3" y="6" width="18" height="12" rx="3" />
-            <path d="M7 10h1M11 10h1M15 10h1M8 14h8" />
-          </svg>
+          <KeysIcon />
         </button>
         {canStop ? (
           <button type="button" className="vs-mic" aria-label="To'xtatish" onClick={onStop}>
@@ -261,7 +263,7 @@ export function VoiceStage(p: VoiceStageProps) {
       </div>
       {p.left <= 0 && <p className="vs-note">Bugungi savollar tugadi — ertaga davom etamiz.</p>}
 
-      {quiet && p.footer}
+
       <audio ref={audioRef} onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} preload="none" hidden />
     </div>
   );
