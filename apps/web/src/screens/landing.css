@@ -30,6 +30,7 @@
 .lp-nav.scrolled { border-bottom-color: var(--edge); }
 .lp-nav-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 72px; }
 .lp-logo { color: var(--ink); display: inline-flex; border-radius: 10px; }
+.lp-logo, .lp-nav-r > * { flex: none; }
 .lp-nav nav { display: flex; gap: 4px; font-weight: 500; font-size: 15px; color: var(--tx2); }
 .lp-nav nav a { padding: 8px 14px; border-radius: 999px; transition: background-color 0.2s, color 0.2s; }
 .lp-nav nav a:hover { color: var(--ink); background: var(--panel); }
@@ -409,6 +410,15 @@
   .lp-qa button { font-size: 16.5px; padding: 18px 2px; }
   .lp-dialog { padding: 26px 20px; border-radius: 22px; }
   .lp-dlg-main h2 { font-size: 22px; }
+}
+
+/* juda tor telefon (320–360px): menyu bir qatorga sig'sin */
+@media (max-width: 360px) {
+  .lp-nav-in { gap: 8px; }
+  .lp-nav-r { gap: 4px; }
+  .lp-lang { min-width: 36px; }
+  .lp-logo b { font-size: 16px !important; }
+  .lp-nav-r .btn { padding-inline: 12px; }
 }
 
 /* past ekranli noutbuk: namuna kartasi birinchi ekranga ko'proq sig'sin */
