@@ -1,272 +1,104 @@
-/* Reja yo'li (pa-), kunlik topshiriq (dy-), bo'lim ranglari (sx-). PrepPoint uslubi: tekis yuzalar; soya, gradient va 3D «lab» yo'q. */
-
-/* ── Bo'lim ranglari ── */
-.sx-vocab { --sx-fill: var(--ielts); --sx: var(--ielts); --sx-ink: var(--ink); --sx-soft: #eef8cc; }
-.sx-listening { --sx-fill: #b9c5ff; --sx: var(--sat); --sx-ink: #fff; --sx-soft: #e8ecff; }
-.sx-reading, .sx-writing, .sx-test { --sx-fill: #ffb3a3; --sx: var(--milliy); --sx-ink: var(--ink); --sx-soft: #ffe3dc; }
-.sx-speaking, .sx-mock { --sx-fill: var(--edge); --sx: var(--ink); --sx-ink: #fff; --sx-soft: var(--well); }
-.sx-review, .sx-diag { --sx-fill: var(--well); --sx: #fff; --sx-ink: var(--ink); --sx-soft: var(--neu); }
-
-/* ── Reja ── */
+/* Reja yo'li (jr-), kunlik reja (dy-, pv-), maqsad qatori (pv-goal, Natijalarim). «Qalam»: kunlar — doirachalar
+   (bajarilgan — grafit, bugun — katta sariq, keyingi — bo'sh, imtihon kuni — grafit + sariq bayroq), yo'l — 2px uzuq chiziq. */
 .pa { max-width: 600px; }
-.pa-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.pa-toggle { display: flex; background: var(--well); border-radius: 999px; padding: 4px; }
-.pa-toggle button { border: 0; background: transparent; font: 700 13px var(--body); padding: 8px 14px; border-radius: 999px; min-height: 36px; cursor: pointer; color: var(--ink); }
-.pa-toggle button[aria-selected='true'] { background: var(--ink); color: #fff; }
-.pa-stage { background: var(--ink); color: #fff; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
-.pa-stage b { font-size: 14px; }
-.pa-pct { font-weight: 800; color: var(--ielts); }
-.pa-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.pa-seg i { height: 8px; border-radius: 999px; background: #2a3160; }
-.pa-seg i.on { background: var(--ielts); }
-.pa-seg i.now { background: #fff; }
-.pa-seg-l { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: 11px; color: #c3c9e4; }
 
-.pa-trail { position: relative; margin: 6px 0; }
-.pa-line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.pa-line path { fill: none; stroke: rgba(17, 17, 17, 0.25); stroke-width: 4; stroke-dasharray: 2 11; stroke-linecap: round; }
-.pa-row { position: absolute; left: 0; right: 0; height: 128px; }
-.pa-week { position: absolute; left: 50%; top: -4px; transform: translateX(-50%); background: var(--bg); padding: 0 10px; font-size: 12px; font-weight: 700; color: var(--mut); white-space: nowrap; }
-.pa-tile { position: absolute; top: 14px; width: 88px; height: 88px; margin-left: -44px; box-sizing: border-box; border-radius: 28px; background: var(--card); overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 10px; text-decoration: none; color: var(--ink); transition: transform 0.15s var(--ease); }
-.pa-tile:active { transform: translateY(2px); }
-.pa-tile small, .pa-tile b { position: relative; }
-.pa-tile small { font-size: 12px; font-weight: 700; }
-.pa-tile b { font: 800 18px var(--head); line-height: 1; }
-.pa-fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--ielts); transition: height 0.6s var(--ease); }
-.pa-tile.s-done { background: var(--ink); color: #fff; }
-.pa-tile.s-done .pa-fill { background: var(--ink); }
-.pa-tile.s-today { outline: 3px solid var(--ink); outline-offset: 4px; }
-.pa-tile.s-missed { background: #ffe3dc; }
-.pa-tile.s-missed .pa-fill { background: var(--milliy); }
-.pa-tile.s-mock { background: var(--ink); color: #fff; border-radius: 28px 28px 28px 8px; }
-.pa-tile.s-locked { background: var(--well); color: var(--mut); }
-.pa-cap { position: absolute; top: 36px; width: 30%; font-size: 12px; line-height: 1.3; color: var(--mut); }
-.pa-cap.left { text-align: right; }
-.pa-cap em { display: block; font-style: normal; font-weight: 700; color: var(--ink); }
-
-.pa-skills { display: flex; flex-direction: column; gap: 10px; }
-.pa-branch { background: var(--card); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-.pa-nodes { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 0; }
-.pa-nodes li { flex: 1; display: flex; align-items: center; min-width: 0; }
-.pa-nodes li::after { content: ''; flex: 1; height: 2px; background: rgba(17, 17, 17, 0.18); }
-.pa-nodes li:last-child { flex: none; }
-.pa-nodes li:last-child::after { display: none; }
-.pa-nodes span { flex: none; width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; font: 700 11px var(--body); border: 2px solid var(--ink); background: var(--card); box-sizing: border-box; }
-.pa-nodes li.mastered span { background: var(--ink); color: #fff; }
-.pa-nodes li.mastered::after { background: var(--ink); }
-.pa-nodes li.today span { background: var(--ielts); border-color: var(--ielts); }
-.pa-changes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
-.pa-changes li { display: flex; gap: 10px; }
-.pa-extra { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
-
-/* ── Bir kunlik reja (minimal v2): sarlavha + xulosa qatori; vazifalar — Reja'dagi pv-today/pv-row ── */
+/* ── Bir kunlik reja: sarlavha + xulosa qatori; vazifalar — grafit karta (pv-today/pv-row) ── */
 .dy { max-width: 600px; }
 .dy .back { margin-bottom: -8px; }
 .dy-head { display: flex; flex-direction: column; gap: 4px; }
-.dy-head small { font-size: 13.5px; font-weight: 600; color: var(--mut); }
+.dy-head small { font-size: 14px; font-weight: 500; color: var(--mut); }
 .dy-tasks { padding-top: 6px; }
-.dy-note { margin: 0; background: var(--card); border-radius: 22px; padding: 16px 18px; font-size: 14.5px; line-height: 1.45; color: var(--mut); }
+.dy-note { margin: 0; background: var(--card); border: 1.5px solid var(--edge); border-radius: var(--r-card); padding: 16px 18px; font-size: 15px; line-height: 1.45; color: var(--mut); }
 
-/* ── Reja v2 (2026-12-07 maketi): ustoz → bugun → maqsadgacha → yo'l ── */
-.pa-title { display: flex; flex-direction: column; gap: 2px; }
-.pa-title small { font-size: 13px; font-weight: 700; }
-.pa-pill { border: 0; border-radius: 999px; padding: 10px 14px; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; font: 700 13px var(--body); text-decoration: none; cursor: pointer; }
-.pa-pill.ink { background: var(--ink); color: #fff; }
-.pa-pill.soft { background: rgba(255, 255, 255, 0.6); color: var(--ink); }
-
-.pa-coach { background: var(--ielts); border-radius: 26px; padding: 16px; display: flex; gap: 12px; align-items: flex-start; }
-.pa-coach .us-nur { flex: none; }
-.pa-coach-b { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.pa-coach-b b { font-size: 13px; }
-.pa-coach-b p { margin: 0; font-size: 15px; line-height: 1.45; }
-.pa-coach-a { display: flex; flex-wrap: wrap; gap: 8px; }
-
-.pa-today { background: var(--ink); color: #fff; border-radius: 26px; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; }
-.pa-today h2, .pa-card h2 { margin: 0; font: 800 22px var(--head); letter-spacing: -0.5px; }
-.pa-today-n { font-size: 13px; font-weight: 700; color: var(--ielts); }
-.pa-today-rest { margin: 0; color: #c3c9e4; font-size: 14.5px; line-height: 1.5; }
-.pa-bar { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
-.pa-bar i { display: block; height: 100%; border-radius: 6px; background: var(--ielts); transition: width 0.4s var(--ease); }
-.pa-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.pa-step { width: 100%; border: 0; text-align: left; font-family: var(--body); display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: rgba(255, 255, 255, 0.06); color: #fff; cursor: pointer; }
-.pa-step.now { background: #fff; color: var(--ink); padding: 12px; }
-.pa-step-n { width: 28px; height: 28px; flex: none; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.3); display: grid; place-items: center; font: 800 14px var(--head); }
-.pa-step.done .pa-step-n { background: var(--ielts); border-color: var(--ielts); }
-.pa-step.now .pa-step-n { background: var(--sat); border-color: var(--sat); color: #fff; }
-.pa-step-t { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.pa-step-t b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pa-step-t small { font-size: 12.5px; color: #c3c9e4; }
-.pa-step.now .pa-step-t small { color: var(--mut); }
-.pa-step.done .pa-step-t b { text-decoration: line-through; color: #9aa3c2; }
-.pa-step em { flex: none; font-style: normal; font-size: 12px; font-weight: 700; background: var(--accent-soft); color: var(--sat); padding: 5px 9px; border-radius: 999px; }
-.pa-go { border: 0; border-radius: 999px; min-height: 52px; padding: 0 18px; background: var(--ielts); color: var(--ink); display: flex; align-items: center; justify-content: center; gap: 8px; font: 800 15.5px var(--body); text-decoration: none; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.pa-go:disabled { opacity: 0.6; }
-
-.pa-card { background: var(--card); border-radius: 26px; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; }
-.pa-card h2 { font-size: 20px; }
-.pa-small { font-size: 13px; font-weight: 700; }
-.pa-goal-v { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
-.pa-goal-v > b { font: 800 40px/1 var(--head); letter-spacing: -1.5px; }
-.pa-goal-v span { font-size: 14px; color: var(--mut); padding-bottom: 4px; }
-.pa-goal-v span b { color: var(--ink); }
-.pa-goal-bar { position: relative; height: 12px; border-radius: 12px; background: var(--neu); }
-.pa-goal-bar i { display: block; height: 100%; border-radius: 12px; background: var(--sat); }
-.pa-goal-bar u { position: absolute; top: -6px; width: 3px; height: 24px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
-.pa-goal-l { display: flex; justify-content: space-between; font-size: 12.5px; }
-.pa-note { margin: 0; font-size: 13.5px; line-height: 1.45; color: #2a3160; }
-
-.pa-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.pa-stages > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.pa-stages i { display: block; height: 8px; border-radius: 8px; background: var(--neu); overflow: hidden; }
-.pa-stages .past i { background: var(--ink); }
-.pa-stages u { display: block; height: 100%; border-radius: 8px; background: var(--sat); }
-.pa-stages span { font-size: 12px; font-weight: 700; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pa-stages .past span { color: var(--ink); }
-.pa-stages .now span { color: var(--sat); }
-.pa-here { display: flex; align-items: flex-start; gap: 8px; background: var(--accent-soft); border-radius: 16px; padding: 10px 12px; font-size: 13.5px; line-height: 1.4; }
-.pa-here i { width: 10px; height: 10px; border-radius: 50%; background: var(--sat); flex: none; margin-top: 4px; }
-.pa-week7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.pa-d { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--ink); }
-.pa-d small { font-size: 11.5px; font-weight: 700; color: var(--mut); }
-.pa-d span { width: 100%; max-width: 40px; aspect-ratio: 1; border-radius: 12px; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--neu); color: var(--mut); }
-.pa-d.s-done span { background: var(--ink); color: var(--ielts); }
-.pa-d.s-partial span { background: var(--accent-soft); color: var(--sat); }
-.pa-d.s-missed span { background: #ffe3dc; color: var(--bad-d); }
-.pa-d.s-today span { background: var(--sat); color: #fff; font-size: 11px; }
-.pa-d.s-today small { color: var(--sat); }
-.pa-d.s-mock span { background: var(--milliy); color: var(--ink); font-size: 10.5px; }
-.pa-d.s-locked span, .pa-d.s-rest span { background: #fff; border: 1.5px dashed #c3c9e4; box-sizing: border-box; font-weight: 600; }
-.pa-all { align-self: flex-start; border: 0; border-radius: 999px; background: var(--bg); color: var(--ink); font: 700 13px var(--body); padding: 10px 14px; min-height: 40px; cursor: pointer; }
-
-/* ── Reja minimal v2 (pv-): maqsad qatori → bugun → hafta ── */
-.pv-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+/* ── Maqsad qatori (Natijalarim): ball → maqsad ── */
 .pv-goal { display: flex; flex-direction: column; gap: 8px; }
 .pv-goal-t { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
-.pv-goal-t b { font: 800 24px var(--head); letter-spacing: -0.5px; }
-.pv-days { font-weight: 700; font-size: 13px; }
-.pv-goal-bar { position: relative; height: 8px; border-radius: 8px; background: var(--well); }
-.pv-goal-bar i { display: block; height: 100%; border-radius: 8px; background: var(--sat); }
-.pv-goal-bar u { position: absolute; top: -4px; width: 3px; height: 16px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
+.pv-goal-t b { font: 600 25px var(--head); letter-spacing: -0.03em; }
+.pv-days { font-weight: 500; font-size: 13px; }
+.pv-goal-bar { position: relative; height: 8px; border-radius: 999px; background: var(--neu); }
+.pv-goal-bar i { display: block; height: 100%; border-radius: 999px; background: var(--ink); }
+.pv-goal-bar u { position: absolute; top: -5px; width: 14px; height: 14px; margin-left: -7px; box-sizing: border-box; border-radius: 50%; background: var(--pencil); border: 2px solid var(--ink); }
 
-.pv-today { background: var(--ink); color: #fff; border-radius: 26px; padding: 18px 16px; display: flex; flex-direction: column; }
-.pv-today-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
-.pv-today-h h2 { margin: 0; font: 800 22px var(--head); letter-spacing: -0.5px; }
-.pv-today-h span { font-size: 13px; font-weight: 700; color: var(--ielts); }
+/* ── Kun vazifalari: grafit karta, oq doirachalar ── */
+.pv-today { background: var(--ink); color: #fff; border-radius: 24px; padding: 16px 18px 18px; display: flex; flex-direction: column; }
 .pv-list { list-style: none; margin: 0; padding: 0; }
 .pv-list li + li .pv-row { border-top: 1px solid rgba(255, 255, 255, 0.1); }
 .pv-row { width: 100%; border: 0; background: transparent; color: #fff; display: flex; align-items: center; gap: 12px; padding: 12px 0; min-height: 44px; text-align: left; font-family: var(--body); cursor: pointer; }
+.pv-row:focus-visible { outline: 2.5px solid var(--pencil); outline-offset: 2px; border-radius: 8px; }
 .pv-dot { width: 24px; height: 24px; flex: none; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.3); display: grid; place-items: center; }
-.pv-row.done .pv-dot { background: var(--ielts); border-color: var(--ielts); }
-.pv-row.now .pv-dot { background: var(--sat); border-color: var(--sat); }
+.pv-row.done .pv-dot { background: #fff; border-color: #fff; }
+.pv-row.now .pv-dot { border-color: var(--pencil); }
 .pv-t { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pv-row.now .pv-t { font-weight: 700; }
-.pv-row.done .pv-t { color: #9aa3c2; text-decoration: line-through; }
-.pv-m { flex: none; font-size: 13px; color: #c3c9e4; }
-.pv-row.done .pv-m { color: #9aa3c2; }
-.pv-go { margin-top: 10px; border: 0; border-radius: 999px; min-height: 52px; background: var(--ielts); color: var(--ink); font: 800 16px var(--body); cursor: pointer; }
-.pv-go:disabled { opacity: 0.6; }
-.pv-rest { margin: 6px 0 0; color: #c3c9e4; font-size: 14.5px; }
+.pv-row.now .pv-t { font-weight: 600; }
+.pv-row.done .pv-t { color: rgba(255, 255, 255, 0.5); text-decoration: line-through; }
+.pv-m { flex: none; font-size: 13px; color: rgba(255, 255, 255, 0.7); }
+.pv-row.done .pv-m { color: rgba(255, 255, 255, 0.5); }
+.pv-go { margin: 10px 0 var(--lip); border: 0; border-radius: 14px; min-height: 52px; background: var(--pencil); color: var(--ink); font: 600 16px var(--body); cursor: pointer; box-shadow: 0 var(--lip) 0 var(--pencil-d); transition: transform 0.08s ease-out, box-shadow 0.08s ease-out; }
+.pv-go:active:not(:disabled) { transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--pencil-d); }
+.pv-go:disabled { opacity: 0.4; }
+.pv-go:focus-visible { outline: 2.5px solid #fff; outline-offset: 2px; }
+.pv-rest { margin: 6px 0 0; color: rgba(255, 255, 255, 0.7); font-size: 15px; }
 
-.pv-week { display: flex; flex-direction: column; gap: 10px; }
-.pv-days7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.pv-d { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--ink); }
-.pv-d small { font-size: 11.5px; font-weight: 700; color: var(--mut); }
-.pv-d span { width: 100%; max-width: 38px; aspect-ratio: 1; border-radius: 12px; background: var(--well); box-sizing: border-box; }
-.pv-d.s-done span { background: var(--ink); }
-.pv-d.s-partial span { background: #b9c5ff; }
-.pv-d.s-missed span { background: #ffd4c9; }
-.pv-d.s-today span { background: var(--sat); }
-.pv-d.s-today small { color: var(--sat); }
-.pv-d.s-mock span { background: var(--milliy); }
-.pv-d.s-rest span, .pv-d.s-locked span { background: transparent; border: 1.5px dashed var(--edge); }
-.pv-note { margin: 0; text-align: center; font-size: 13px; color: var(--mut); }
-
-/* ── Reja A «Kunlar lentasi» (rj-) ── */
-.rj-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.rj-meta { font-size: 13px; font-weight: 700; color: var(--mut); }
-.rj-strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.rj-day { height: 74px; border-radius: 18px; background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
-.rj-day small { font-size: 12px; font-weight: 700; color: var(--mut); }
-.rj-day b { font: 800 19px var(--head); }
-.rj-day i { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
-.rj-day.s-done i { background: var(--ink); }
-.rj-day.s-partial i { background: var(--sat); }
-.rj-day.s-missed i, .rj-day.s-mock i { background: var(--milliy); }
-.rj-day.s-todo i, .rj-day.s-locked i { background: var(--edge); }
-.rj-day.s-rest b { color: #9aa3c2; }
-.rj-day.today { background: var(--ink); color: #fff; }
-.rj-day.today small { color: var(--ielts); }
-.rj-day.today i { background: var(--ielts); }
-
-.rj-today { display: flex; flex-direction: column; gap: 10px; }
-.rj-today-h { display: flex; justify-content: space-between; align-items: baseline; }
-.rj-today-h h2 { margin: 0; font: 800 22px var(--head); letter-spacing: -0.5px; }
-.rj-today-h span { font-size: 13px; font-weight: 700; color: var(--mut); }
-.rj-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.rj-card { width: 100%; border: 0; text-align: left; font-family: var(--body); color: var(--ink); background: var(--card); border-radius: 20px; padding: 14px 16px; min-height: 64px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
-.rj-card:disabled { cursor: default; }
-.rj-n { width: 36px; height: 36px; flex: none; border-radius: 12px; background: var(--bg); display: grid; place-items: center; font: 800 15px var(--head); }
-.rj-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.rj-t b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rj-t small { font-size: 12.5px; color: var(--mut); }
-.rj-card.done { opacity: 0.55; }
-.rj-card.done .rj-n { background: var(--ielts); }
-.rj-card.now { background: var(--sat); color: #fff; padding: 16px; }
-.rj-card.now .rj-n { background: rgba(255, 255, 255, 0.2); }
-.rj-card.now .rj-t b { font-size: 16px; }
-.rj-card.now .rj-t small { color: #dbe1ff; }
-.rj-play { width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--ielts); color: var(--ink); display: grid; place-items: center; }
-.rj-rest { margin: 0; color: var(--mut); font-size: 14.5px; }
-
-/* ── Reja «Yo'l» (jr-): bosqichlar, bugun, ilon izi yo'l va marra ── */
+/* ── Reja «Yo'l» (jr-): bosqichlar, bugun, ilon izi yo'l va imtihon kuni ── */
 .jr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.jr-meta { font-size: 14px; font-weight: 600; color: var(--mut); }
-.jr-meta b { font: 800 16px var(--head); color: var(--ink); }
-.jr-count { font-size: 13.5px; font-weight: 700; color: var(--mut); }
+.jr-meta { font-size: 14px; font-weight: 500; color: var(--mut); }
+.jr-meta b { font: 600 17px var(--head); letter-spacing: -0.02em; color: var(--ink); }
+.jr-count { font-size: 13px; font-weight: 500; color: var(--mut); }
 
+/* bosqichlar: o'tgan — to'lgan grafit, hozirgi — grafit halqa, keyingi — bo'sh */
 .jr-stages { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 .jr-stages li { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.jr-stages i { height: 10px; border-radius: 5px; background: var(--well); }
-.jr-stages li.past i { background: var(--sat); opacity: 0.45; }
-.jr-stages li.now i { background: var(--sat); }
-.jr-stages span { font-size: 12.5px; font-weight: 700; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.jr-stages li.now span { color: var(--sat); }
+.jr-stages i { height: 8px; border-radius: 999px; background: var(--well); }
+.jr-stages li.past i { background: var(--ink); }
+.jr-stages li.now i { background: #fff; box-shadow: inset 0 0 0 2px var(--ink); }
+.jr-stages span { font-size: 12.5px; font-weight: 500; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jr-stages li.now span { color: var(--ink); font-weight: 600; }
 
 .jr-grid { display: flex; flex-direction: column; gap: 18px; }
 .jr-today, .jr { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .jr-today .s-lh, .jr .s-lh { margin: 0 4px; }
-.jr-screen .jr-go { width: 100%; min-height: 56px; font-size: 17px; font-weight: 800; }
-.jr-rest { margin: 0; color: var(--mut); font-size: 14.5px; line-height: 1.5; padding: 0 4px; }
+.jr-screen .jr-go { width: 100%; min-height: 54px; font-size: 16px; font-weight: 600; }
+.jr-rest { margin: 0; color: var(--mut); font-size: 15px; line-height: 1.5; padding: 0 4px; }
 
 .jr-trail { list-style: none; margin: 0; padding: 0; position: relative; }
 .jr-line { position: absolute; left: 50%; top: 0; width: 1px; height: 100%; overflow: visible; pointer-events: none; }
 .jr-line path { fill: none; stroke-linecap: round; }
-.jr-line .all { stroke: #c5cfee; stroke-width: 6; stroke-dasharray: 1 14; }
-.jr-line .done { stroke: var(--ok); stroke-width: 6; }
+.jr-line .all { stroke: var(--well); stroke-width: 2; stroke-dasharray: 6 6; }
+.jr-line .done { stroke: var(--ink); stroke-width: 2; }
 .jr-row { position: absolute; left: 0; right: 0; height: 78px; }
-.jr-node { position: absolute; left: calc(50% + var(--x)); top: 50%; width: 48px; height: 48px; margin: -26px 0 0 -24px; box-sizing: border-box; border-radius: 17px; background: #fff; border: 2.5px solid var(--edge); box-shadow: 0 4px 0 var(--edge); display: grid; place-items: center; font: 800 17px var(--head); color: var(--mut); }
+/* kun — doiracha: keyingi kunlar bo'sh (oq, chegara) */
+.jr-node { position: absolute; left: calc(50% + var(--x)); top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 2px solid var(--edge); display: grid; place-items: center; font: 600 15px var(--body); color: var(--mut); font-variant-numeric: tabular-nums; }
 .jr-cap { position: absolute; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 1px; max-width: 38%; }
-.jr-row.r .jr-cap { left: calc(50% + var(--x) + 38px); }
-.jr-row.l .jr-cap { right: calc(50% - var(--x) + 38px); text-align: right; }
-.jr-cap b { font-size: 14.5px; white-space: nowrap; }
+.jr-row.r .jr-cap { left: calc(50% + var(--x) + 36px); }
+.jr-row.l .jr-cap { right: calc(50% - var(--x) + 36px); text-align: right; }
+.jr-cap b { font-size: 14.5px; font-weight: 600; white-space: nowrap; }
 .jr-cap small { font-size: 12.5px; color: var(--mut); line-height: 1.3; }
-.jr-row.s-done .jr-node { background: var(--ok); border-color: var(--ok); box-shadow: 0 4px 0 var(--ok-d); color: #fff; }
-.jr-row.s-partial .jr-node { background: var(--accent-soft, #e6ebff); border-color: var(--sat); box-shadow: 0 4px 0 var(--sat); color: var(--sat); }
-.jr-row.s-missed .jr-node { background: var(--bad-soft); border-color: #ffc9c4; box-shadow: 0 4px 0 #ffc9c4; color: var(--bad-d); }
-.jr-row.s-mock .jr-node { background: var(--sun); border-color: var(--sun); box-shadow: 0 4px 0 var(--sun-d); color: var(--ink); }
-.jr-row.s-locked .jr-node { border-style: dashed; box-shadow: none; }
-.jr-row.s-today .jr-node { width: 64px; height: 64px; margin: -34px 0 0 -32px; border-radius: 22px; background: var(--sat); border-color: var(--sat); box-shadow: 0 5px 0 var(--sat-d); color: #fff; font-size: 22px; }
-.jr-row.s-today.r .jr-cap { left: calc(50% + var(--x) + 46px); }
-.jr-row.s-today.l .jr-cap { right: calc(50% - var(--x) + 46px); }
-.jr-row.s-today .jr-cap b { font: 800 18px var(--head); letter-spacing: -0.3px; color: var(--sat); }
-.jr-row.s-finish .jr-node { width: 60px; height: 60px; margin: -32px 0 0 -30px; border-radius: 22px; background: var(--ielts); border-color: var(--ielts); box-shadow: 0 5px 0 var(--ielts-d); color: var(--ink); }
-.jr-row.s-finish.r .jr-cap { left: calc(50% + var(--x) + 44px); }
-.jr-row.s-finish.l .jr-cap { right: calc(50% - var(--x) + 44px); }
-.jr-row.s-finish .jr-cap b { font: 800 17px var(--head); letter-spacing: -0.3px; }
+/* bajarilgan — grafit bilan to'lgan, oq belgi */
+.jr-row.s-done .jr-node { background: var(--ink); border-color: var(--ink); color: #fff; }
+/* qisman — grafit halqa */
+.jr-row.s-partial .jr-node { border-color: var(--ink); color: var(--ink); }
+/* o'tkazib yuborilgan — o'chirg'ich pushti */
+.jr-row.s-missed .jr-node { background: var(--eraser-soft); border-color: var(--eraser); color: var(--ink); }
+/* to'liq mock kuni — grafit halqa, «M» */
+.jr-row.s-mock .jr-node { border-color: var(--ink); color: var(--ink); background: var(--neu); }
+.jr-row.s-locked .jr-node { border-style: dashed; }
+/* bugun — katta sariq doiracha, grafit chegara */
+.jr-row.s-today .jr-node { width: 60px; height: 60px; margin: -30px 0 0 -30px; background: var(--pencil); border: 2.5px solid var(--ink); color: var(--ink); font: 600 21px var(--head); letter-spacing: -0.02em; }
+.jr-row.s-today.r .jr-cap { left: calc(50% + var(--x) + 44px); }
+.jr-row.s-today.l .jr-cap { right: calc(50% - var(--x) + 44px); }
+.jr-row.s-today .jr-cap b { font: 600 18px var(--head); letter-spacing: -0.02em; color: var(--ink); }
+/* imtihon kuni — grafit doiracha, sariq bayroq */
+.jr-row.s-finish .jr-node { width: 56px; height: 56px; margin: -28px 0 0 -28px; background: var(--ink); border-color: var(--ink); color: var(--pencil); }
+.jr-row.s-finish.r .jr-cap { left: calc(50% + var(--x) + 42px); }
+.jr-row.s-finish.l .jr-cap { right: calc(50% - var(--x) + 42px); }
+.jr-row.s-finish .jr-cap b { font: 600 17px var(--head); letter-spacing: -0.02em; }
 
 @media (min-width: 1024px) {
   .shell .screen.jr-screen { max-width: 1060px; }
   .jr-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px 40px; align-items: start; }
   .jr-screen .jr-go { width: auto; min-width: 240px; align-self: flex-start; }
   .jr-stages { max-width: 640px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv-go:active:not(:disabled) { transform: none; }
 }

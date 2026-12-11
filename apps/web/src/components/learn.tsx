@@ -178,7 +178,7 @@ function Similar({ s }: { s: NonNullable<TutorRes['similar']> }) {
                 haptic(isRight(i) ? 'success' : 'error');
               }}
             >
-              <span className="l" aria-hidden>{LETTERS[i].toUpperCase()}</span>
+              <span className={`bub l${ok ? ' ok' : no ? ' bad' : ''}`} aria-hidden>{LETTERS[i].toUpperCase()}</span>
               <Rich className="grow" text={o} />
               {ok && <span className="rs-tag">to'g'ri</span>}
               {no && <span className="rs-tag">siz</span>}

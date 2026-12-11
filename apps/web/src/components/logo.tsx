@@ -1,19 +1,22 @@
-/** PrepPoint logosi: «P» va nuqta (docs/brand). `light` — qora fon uchun (oq kvadrat, qora P, ko'k nuqta). */
+/**
+ * PrepPoint logosi («Qalam», docs/DESIGN.md): grafit bilan to'ldirilgan javob doirachasi, ichida «P»,
+ * uning nuqtasi — sariq qalam izi. `light` — grafit fon uchun (oq doiracha, grafit P).
+ */
 export function LogoMark({ size = 28, light = false }: { size?: number; light?: boolean }) {
   return (
     <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden="true" focusable="false" style={{ flex: 'none', display: 'block' }}>
-      <rect width="120" height="120" rx="30" fill={light ? '#fff' : '#141a3c'} />
-      <path d="M38 92V28h26a20 20 0 0 1 0 40H52" fill="none" stroke={light ? '#141a3c' : '#fff'} strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="66" cy="48" r="7.5" fill={light ? '#2B4BFF' : '#C8F03C'} />
+      <circle cx="60" cy="60" r="60" fill={light ? '#fff' : '#1C1D21'} />
+      <path d="M44 90V32h20a18 18 0 0 1 0 36H56" fill="none" stroke={light ? '#1C1D21' : '#fff'} strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="64" cy="50" r="7" fill="#FFCB2E" />
     </svg>
   );
 }
 
 export function Logo({ size = 28, light = false, className = '' }: { size?: number; light?: boolean; className?: string }) {
   return (
-    <span className={`pp-logo ${className}`} style={{ display: 'inline-flex', alignItems: 'center', gap: Math.round(size * 0.32) }}>
+    <span className={`pp-logo ${className}`} style={{ display: 'inline-flex', alignItems: 'center', gap: Math.round(size * 0.3) }}>
       <LogoMark size={size} light={light} />
-      <b style={{ fontFamily: 'var(--head)', fontWeight: 800, fontSize: Math.round(size * 0.78), letterSpacing: '-0.03em', lineHeight: 1 }}>PrepPoint</b>
+      <b style={{ fontFamily: 'var(--head)', fontWeight: 600, fontSize: Math.round(size * 0.62), letterSpacing: '-0.03em', lineHeight: 1 }}>PrepPoint</b>
     </span>
   );
 }

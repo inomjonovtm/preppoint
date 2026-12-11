@@ -13,6 +13,7 @@ import { haptic, inTelegram, openInvoice, openLink } from '../telegram';
 import { BackLink, ErrorBox, Spinner, fmtDayStr, fmtUzs, useApiErrorHandler, useBack } from '../components/ui';
 import { useLoad } from '../hooks';
 import { readyToAdd } from '../components/examRows';
+import { Bubble } from '../components/bubble';
 
 const PROVIDER: Record<PayProvider, string> = { payme: 'Payme', click: 'Click', uzum: 'Uzum', stars: 'Telegram Stars' };
 /** Narx blokidagi qisqa afzalliklar (faqat Pro qatorlari, ko'pi bilan 4 ta). */
@@ -172,7 +173,19 @@ export function Pro() {
   return (
     <div className="screen no-tab st pro2">
       <BackLink />
-      <h1 className="page-t">Pro</h1>
+      {/* grafit qahramon karta: imtihon nomi va sariq «Pro», holat */}
+      <section className="pro2-hero" aria-live="polite">
+        <h1 className="pro2-ht">
+          {title} <i>Pro</i>
+        </h1>
+        <p>Imtihon kunigacha shaxsiy reja, cheksiz mock testlar va har javobga izoh.</p>
+        {status && (
+          <span className="pro2-st">
+            <i aria-hidden />
+            {status}
+          </span>
+        )}
+      </section>
 
       {/* to'lovdan keyin (yoki keyinroq kirganda): shu imtihon Pro'si bor, maqsadi yo'q — keyingi qadam */}
       {readyToAdd(me, exam) && (
@@ -181,11 +194,11 @@ export function Pro() {
           <b>Maqsad va imtihon sanasini tanlang</b>
           {/* formadan kelgan bo'lsa — orqaga, o'sha formaga (tarixda takror yozuv qolmaydi); aks holda — yangi sahifa */}
           {fromAdd === exam ? (
-            <button type="button" className="pro2-go" onClick={() => (haptic('tap'), nav(-1))}>
+            <button type="button" className="btn btn-primary btn-block pro2-go" onClick={() => (haptic('tap'), nav(-1))}>
               {title}'ni qo'shish
             </button>
           ) : (
-            <Link className="pro2-go" to={`/add-exam/${exam}`} onClick={() => haptic('tap')}>
+            <Link className="btn btn-primary btn-block pro2-go" to={`/add-exam/${exam}`} onClick={() => haptic('tap')}>
               {title}'ni qo'shish
             </Link>
           )}
@@ -228,10 +241,6 @@ export function Pro() {
       )}
 
       <section className="pro2-card" aria-label={`${title} Pro`}>
-        <div className="pro2-top" aria-live="polite">
-          <b>{title} Pro</b>
-          {status && <span>{status}</span>}
-        </div>
         {st.stars && (
           <button type="button" role="switch" aria-checked={st.stars.autoRenew} className="pro2-renew" onClick={() => toggleRenew(st)}>
             <span>Avtomatik uzaytirish</span>
@@ -242,18 +251,25 @@ export function Pro() {
           <p className="pro2-muted">To'lov hozircha mavjud emas. Birozdan so'ng qayta urinib ko'ring.</p>
         ) : (
           <>
-            <div className="pro2-plan" role="radiogroup" aria-label="Muddat">
-              {d.plans.map((p) => (
-                <button key={p.id} type="button" role="radio" aria-checked={plan === p.id} className={plan === p.id ? 'on' : ''} onClick={() => (haptic('select'), setPlan(p.id))}>
-                  {p.id === 'yearly' ? '1 yil' : '1 oy'}
-                  {p.id === 'yearly' && saving(p.prices) > 0 && <small>−{saving(p.prices)}%</small>}
-                </button>
-              ))}
-            </div>
-            <div className="pro2-price">
-              {pct > 0 && provider && <s>{fmtFull(cur.prices, provider)}</s>}
-              <b className="tnum">{price}</b>
-              <small>{plan === 'monthly' ? (provider === 'stars' ? 'Har oy avtomatik uzaytiriladi' : '30 kun') : '365 kun'}</small>
+            <div className="pro2-plans" role="radiogroup" aria-label="Muddat">
+              {d.plans.map((p) => {
+                const on = plan === p.id;
+                const save = p.id === 'yearly' ? saving(p.prices) : 0;
+                return (
+                  <button key={p.id} type="button" role="radio" aria-checked={on} className={`plan pro2-pl${on ? ' on' : ''}`} onClick={() => (haptic('select'), setPlan(p.id))}>
+                    <Bubble on={on} />
+                    <span className="pro2-pl-h">
+                      <b>{p.id === 'yearly' ? '1 yil' : '1 oy'}</b>
+                      {save > 0 && <span className="pill">−{save}%</span>}
+                      <small>{p.id === 'monthly' ? (provider === 'stars' ? 'har oy uzaytiriladi' : '30 kun') : '365 kun'}</small>
+                    </span>
+                    <span className="pro2-pl-p">
+                      {pct > 0 && provider && <s>{fmtFull(p.prices, provider)}</s>}
+                      <b className="tnum">{fmtPrice(p.prices, provider)}</b>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
             {pct > 0 && (
               <p className="pro2-disc">
@@ -265,7 +281,7 @@ export function Pro() {
                 {perks.map((f) => <li key={f.key}>{FEATURES[f.key]}</li>)}
               </ul>
             )}
-            <button type="button" className={`pro2-pay${active ? ' ink' : ''}`} disabled={busy || !provider} onClick={pay}>
+            <button type="button" className={`btn btn-block pro2-pay ${active ? 'btn-ink' : 'btn-primary'}`} disabled={busy || !provider} onClick={pay}>
               {busy ? 'Ochilmoqda…' : `${active ? 'Uzaytirish' : "To'lash"} · ${price}`}
             </button>
             {provider && (

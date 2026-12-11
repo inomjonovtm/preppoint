@@ -1,31 +1,28 @@
-/* Profil qo'shimchalari: Pro belgisi, o'qilmagan javoblar, CEFR maqsad kartasi. */
-.add-goal .pf-pro { font: 800 11px var(--body); background: var(--ink); color: #fff; padding: 3px 8px; border-radius: 999px; letter-spacing: 0.3px; }
-.pf-badge { font-style: normal; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--sat); color: #fff; font: 800 12px var(--body); display: inline-grid; place-items: center; flex: none; }
-.goal-c.cefr { background: var(--ink); color: #fff; }
-.goal-c.cefr .edit { background: rgba(255, 255, 255, 0.16); }
+/* «Profil» («Qalam»): ism qatori (grafit doira, sariq bosh harf — styles.css .ava) va guruhlangan qatorlar —
+   bitta oq karta ichida, 1px chiziq bilan. Soya va gradient yo'q. */
+.pf-badge { font-style: normal; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--ink); color: #fff; font: 600 12px var(--body); display: inline-grid; place-items: center; flex: none; }
 
-/* Minimal «Profil»: ism qatori va oq ro'yxat kartalar — soya, gradient va 3D yo'q. */
 .pf-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.pf-ava { width: 56px; height: 56px; border-radius: 50%; background: var(--ielts); color: var(--ink); display: grid; place-items: center; font: 800 24px var(--head); flex: none; }
-.pf-who { min-width: 0; display: flex; flex-direction: column; }
-.pf-who b { font: 800 20px var(--head); letter-spacing: -0.5px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-ava { flex: none; }
+.pf-who { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pf-who b { font: 600 20px/1.15 var(--head); letter-spacing: -0.025em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-who span { font-size: 14px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.pf-list { background: var(--card); border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; }
-.pf-row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 18px; width: 100%; border: 0; background: transparent; color: var(--ink); text-decoration: none; text-align: left; font: inherit; cursor: pointer; transition: background-color 0.2s; }
+.pf-list { background: var(--card); border: 1.5px solid var(--edge); border-radius: var(--r-card); overflow: hidden; display: flex; flex-direction: column; }
+.pf-row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 16px 0 18px; width: 100%; border: 0; background: transparent; color: var(--ink); text-decoration: none; text-align: left; font: inherit; cursor: pointer; transition: background-color 0.2s; }
 .pf-row + .pf-row { border-top: 1px solid var(--line); }
 .pf-row:hover { background: var(--hover); }
 .pf-row:active { background: var(--neu); }
-.pf-row:focus-visible { outline: 3px solid var(--sat); outline-offset: -3px; }
+.pf-row:focus-visible { outline: 2.5px solid var(--ink); outline-offset: -3px; }
 .pf-row.pf-static { cursor: default; }
 .pf-row.pf-static:hover, .pf-row.pf-static:active { background: transparent; }
-.pf-l { flex: none; font-weight: 700; font-size: 15.5px; }
+.pf-l { flex: none; font-weight: 500; font-size: 15px; }
 .pf-v { flex: 1 1 0; min-width: 0; text-align: right; font-size: 14px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pf-row > svg { flex: none; color: #9aa3c2; }
+.pf-row > svg { flex: none; color: var(--faint); }
 
 /* Ichki sahifalar */
 .pf-sub .back { margin-bottom: -8px; }
-.pf-note { margin: 0; background: var(--card); border-radius: 22px; padding: 16px 18px; font-size: 14.5px; line-height: 1.45; color: var(--mut); }
+.pf-note { margin: 0; background: var(--card); border: 1.5px solid var(--edge); border-radius: var(--r-card); padding: 16px 18px; font-size: 14.5px; line-height: 1.45; color: var(--mut); }
 .pf-list.pf-promo { display: grid; padding: 10px; }
 
 /* Kompyuterda ham bitta ustun, o'rtada */

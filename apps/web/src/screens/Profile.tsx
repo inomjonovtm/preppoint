@@ -39,7 +39,7 @@ export function Profile() {
     <div className="screen st pf">
       <h1 className="page-t">Profil</h1>
       <div className="pf-id">
-        <span className="pf-ava" aria-hidden>{name.trim().charAt(0).toUpperCase()}</span>
+        <span className="ava pf-ava" aria-hidden>{name.trim().charAt(0).toUpperCase()}</span>
         <span className="pf-who">
           <b>{name}</b>
           <span>{sub}</span>

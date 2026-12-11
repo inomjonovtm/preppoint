@@ -100,7 +100,7 @@ export function CefrScoreTool({ lang }: { lang: 'uz' | 'ru' }) {
                   {t.level}: <b>{LEVEL_LABEL[lang][c.level]}</b>
                 </span>
               </span>
-              <span className="tc-big-n">{c.overall}</span>
+              <span className="tc-big-n mk-swipe">{c.overall}</span>
             </div>
             <p className="tc-formula">
               {t.formula}: ({c.listening} + {c.reading} + {c.writing} + {c.speaking}) / 4 = <b>{fmt1((c.listening + c.reading + c.writing + c.speaking) / 4)}</b> → <b>{c.overall}</b>

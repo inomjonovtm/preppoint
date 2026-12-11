@@ -1,5 +1,5 @@
 /**
- * Bosh sahifa — Pro («Daftar» dizayni, 2026-12-11):
+ * Bosh sahifa — Pro («Qalam» dizayni, 2026-12-11):
  *  1) salom, imtihongacha necha kun, ketma-ket kunlar;
  *  2) katakli «bugun» kartasi: kunlik XP halqasi, keyingi vazifa va bitta katta tugma;
  *  3) bugungi vazifalar — belgilash katakchalari bilan ro'yxat (to'liq reja — «Reja» bo'limida);

@@ -1,72 +1,84 @@
-/* Pro (minimal v2, pro2-): imtihon segmenti → bitta narx bloki → cheklar. Soya, gradient va 3D yo'q. */
+/* Pro («Qalam»): grafit qahramon karta (sariq «Pro») → imtihon segmenti → oq narx kartasi (muddatlar — tanlanadigan oq
+   kartalar, bitta sariq to'lov tugmasi) → cheklar. Soya va gradient yo'q (faqat tugma qirrasi). */
 .pro2 { max-width: 600px; }
 .pro2 .back { margin-bottom: -8px; }
 
-/* to'lovdan keyingi qadam — yagona qora karta */
-.pro2-next { background: var(--ink); color: #fff; border-radius: 26px; padding: 20px 18px 16px; display: flex; flex-direction: column; gap: 8px; }
-.pro2-next small { font-size: 13px; font-weight: 700; color: var(--ielts); }
-.pro2-next > b { font: 800 22px/1.2 var(--head); letter-spacing: -0.5px; }
-.pro2-go { border: 0; border-radius: 999px; min-height: 52px; margin-top: 6px; background: var(--ielts); color: var(--ink); font: 800 16px var(--body); display: flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; }
+/* qahramon karta */
+.pro2-hero { background: var(--ink); color: #fff; border-radius: 24px; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.pro2-ht { margin: 0; font: 600 32px/1.05 var(--head); letter-spacing: -0.04em; }
+.pro2-ht i { font-style: normal; color: var(--pencil); }
+.pro2-hero p { margin: 0; font-size: 14px; line-height: 1.5; color: rgba(255, 255, 255, 0.7); max-width: 44ch; }
+.pro2-st { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; font-weight: 500; padding: 5px 12px 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+.pro2-st i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+
+/* to'lovdan keyingi qadam */
+.pro2-next { background: var(--card); border: 1.5px solid var(--edge); border-radius: var(--r-card); padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 6px; }
+.pro2-next small { font-size: 13px; font-weight: 500; color: var(--mut); display: inline-flex; align-items: center; gap: 8px; }
+.pro2-next small::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.pro2-next > b { font: 600 20px/1.2 var(--head); letter-spacing: -0.02em; }
+.pro2-go { margin-top: 8px; }
 
 /* imtihon segmenti */
-.pro2-seg { display: flex; gap: 2px; background: var(--well); border-radius: 999px; padding: 4px; }
-.pro2-seg button { flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: 700 15px var(--body); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.pro2-seg { display: flex; gap: 2px; background: var(--neu); border-radius: 999px; padding: 4px; }
+.pro2-seg button { flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: transparent; color: var(--mut); font: 600 15px var(--body); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: background-color 0.2s, color 0.2s; }
+.pro2-seg button:hover { color: var(--ink); }
 .pro2-seg button.on { background: var(--ink); color: #fff; }
-.pro2-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ielts-d); flex: none; }
-.pro2-seg button.on .pro2-dot { background: var(--ielts); }
+.pro2-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
+.pro2-seg button.on .pro2-dot { background: var(--pencil); }
 
 /* oq ro'yxat: qatorlar va ingichka chiziqlar */
-.pro2-list { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; }
+.pro2-list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1.5px solid var(--edge); border-radius: var(--r-card); overflow: hidden; display: flex; flex-direction: column; }
 .pro2-row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 18px; box-sizing: border-box; width: 100%; border: 0; background: transparent; color: var(--ink); text-align: left; font: inherit; }
 .pro2-row + .pro2-row { border-top: 1px solid var(--line); }
-.pro2-btn { cursor: pointer; }
+.pro2-btn { cursor: pointer; transition: background-color 0.2s; }
 .pro2-btn:hover { background: var(--hover); }
-.pro2-l { flex: none; font-weight: 700; font-size: 15.5px; }
+.pro2-l { flex: none; font-weight: 500; font-size: 15px; }
 .pro2-v { flex: 1 1 0; min-width: 0; text-align: right; font-size: 14px; color: var(--mut); }
 
-/* narx bloki */
-.pro2-card { background: var(--card); border-radius: 26px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
-.pro2-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.pro2-top b { font: 800 20px var(--head); letter-spacing: -0.4px; }
-.pro2-top span { font-size: 13.5px; font-weight: 700; color: var(--mut); text-align: right; }
-.pro2-renew { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; margin-top: -6px; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font: 700 14.5px var(--body); text-align: left; cursor: pointer; }
-.pro2-plan { display: flex; gap: 2px; background: var(--bg); border-radius: 999px; padding: 4px; }
-.pro2-plan button { flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: 700 15px var(--body); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.pro2-plan button small { font-size: 12px; font-weight: 800; color: var(--sat); }
-.pro2-plan button.on { background: var(--ink); color: #fff; }
-.pro2-plan button.on small { color: var(--ielts); }
-.pro2-price { display: flex; flex-direction: column; gap: 2px; }
-.pro2-price s { font-size: 14px; color: var(--mut); text-decoration-thickness: 1.5px; }
-.pro2-price b { font: 800 34px/1.05 var(--head); letter-spacing: -1.2px; }
-.pro2-price small { font-size: 13.5px; color: var(--mut); font-weight: 600; }
-.pro2-disc { margin: -6px 0 0; font-size: 13.5px; font-weight: 600; }
-.pro2-disc em { font-style: normal; font-weight: 800; background: var(--ielts); color: var(--ink); border-radius: 999px; padding: 2px 8px; margin-right: 4px; }
-.pro2-perks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.pro2-perks li { position: relative; padding: 9px 0 9px 20px; font-size: 14.5px; }
+/* narx kartasi */
+.pro2-card { background: var(--card); border: 1.5px solid var(--edge); border-radius: var(--r-card); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.pro2-renew { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; padding: 0 2px 6px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font: 500 14.5px var(--body); text-align: left; cursor: pointer; }
+
+/* muddatlar: tanlanadigan oq kartalar (styles.css .plan) — chapda doiracha, ostida narx */
+.pro2-plans { display: flex; flex-direction: column; gap: 8px; }
+.plan.pro2-pl { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px 14px; align-items: center; padding: 14px 16px; color: var(--ink); font: inherit; }
+.pro2-pl .bub { grid-row: 1 / 3; align-self: center; }
+.pro2-pl-h { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pro2-pl-h b { font-size: 16px; font-weight: 600; }
+.pro2-pl-h small { margin-left: auto; font-size: 13px; color: var(--mut); white-space: nowrap; }
+.pro2-pl-p { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.pro2-pl .pro2-pl-p b { font: 600 21px/1.1 var(--head); letter-spacing: -0.03em; }
+.pro2-pl-p s { font-size: 13px; color: var(--mut); text-decoration-thickness: 1.5px; }
+
+.pro2-disc { margin: -4px 0 0; font-size: 13.5px; font-weight: 500; }
+.pro2-disc em { font-style: normal; font-weight: 600; background: var(--pencil-soft); color: var(--ink); border-radius: 999px; padding: 2px 8px; margin-right: 4px; }
+.pro2-perks { list-style: none; margin: 0; padding: 0 2px; display: flex; flex-direction: column; }
+.pro2-perks li { position: relative; padding: 9px 0 9px 22px; font-size: 14.5px; }
 .pro2-perks li + li { border-top: 1px solid var(--line); }
-.pro2-perks li::before { content: ''; position: absolute; left: 2px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--sat); }
-.pro2-pay { border: 0; border-radius: 999px; min-height: 52px; padding: 0 18px; background: var(--ielts); color: var(--ink); font: 800 16px var(--body); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pro2-pay.ink { background: var(--ink); color: #fff; }
-.pro2-pay:disabled { opacity: 0.6; cursor: default; }
+.pro2-perks li::before { content: ''; position: absolute; left: 2px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--ink); }
+.pro2-pay { min-height: 54px; font-size: 16px; overflow: hidden; text-overflow: ellipsis; }
 .pro2-alt { margin: -6px 0 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 10px; font-size: 13.5px; color: var(--mut); }
-.pro2-txt { border: 0; background: transparent; padding: 0 4px; min-height: 44px; color: var(--sat); font: 700 13.5px var(--body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.pro2-txt { border: 0; background: transparent; padding: 0 4px; min-height: 44px; color: var(--ink); font: 600 13.5px var(--body); cursor: pointer; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; transition: text-decoration-color 0.2s; }
+.pro2-txt:hover { text-decoration-color: var(--ink); }
 .pro2-muted { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--mut); }
 .pro2-legal { margin: -4px 0 0; text-align: center; font-size: 12.5px; color: var(--mut); }
-.pro2-legal a { color: var(--ink); }
+.pro2-legal a { color: var(--ink); text-decoration-color: var(--edge); text-underline-offset: 3px; }
 
 /* cheklar */
 .pro2-sec { display: flex; flex-direction: column; gap: 8px; }
-.pro2-sec h2 { margin: 6px 0 0; font: 800 17px var(--head); letter-spacing: -0.3px; }
+.pro2-sec h2 { margin: 6px 0 0; font: 600 17px var(--head); letter-spacing: -0.02em; }
 .pro2-rl, .pro2-rv { display: flex; flex-direction: column; min-width: 0; }
 .pro2-rl { flex: 1; }
-.pro2-rl b, .pro2-rv b { font-size: 15px; }
+.pro2-rl b, .pro2-rv b { font-size: 15px; font-weight: 600; }
 .pro2-rl small, .pro2-rv small { font-size: 12.5px; color: var(--mut); }
 .pro2-rv { flex: none; align-items: flex-end; }
-.pro2-rv small.bad { color: var(--bad); font-weight: 700; }
+.pro2-rv small.bad { color: var(--bad); font-weight: 600; }
 
-.pro2 button:focus-visible, .pro2 a:focus-visible { outline: 3px solid var(--sat); outline-offset: 2px; }
 .pro2 .pro2-row:focus-visible { outline-offset: -3px; }
 
 @media (min-width: 1024px) {
   .shell .screen.pro2 { max-width: 664px; }
+  .pro2-hero { padding: 28px 28px 24px; }
+  .pro2-ht { font-size: 40px; }
+  .pro2-card { padding: 20px; }
 }

@@ -102,7 +102,7 @@ export function SatScoreTool({ lang }: { lang: 'uz' | 'ru' }) {
               <span className="tc-big-l">
                 {t.total} <span className="tc-pill">{t.est}</span>
               </span>
-              <span className="tc-big-n">{calc.total}</span>
+              <span className="tc-big-n mk-swipe">{calc.total}</span>
             </div>
             <ul className="tc-chips tc-chips-2">
               <li className="tc-chip">

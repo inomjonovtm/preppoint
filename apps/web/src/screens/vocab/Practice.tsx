@@ -11,6 +11,7 @@ import { haptic } from '../../telegram';
 import { ErrorBox, Spinner, useApiErrorHandler, useBack } from '../../components/ui';
 import { IcCards } from '../../components/icons';
 import { reducedMotion } from '../../components/motion';
+import { Bubble } from '../../components/bubble';
 import { useLoad, useMedia } from '../../hooks';
 import { Example, GoalRing, KIND_TITLE, LEARNED_BOX, ListenButton, ModeSheet, backTarget, decodeSay, examLabel, ipaText, typingIn, useKeys, useSpeech, type PracticeScope } from './kit';
 
@@ -234,9 +235,13 @@ function OptionStep({ item, submit, onResult, onNext, wide, speech }: StepProps)
   useKeys((e) => {
     if (typingIn(e)) return;
     const n = Number(e.key);
+    const l = e.key.length === 1 ? LETTERS.indexOf(e.key.toUpperCase()) : -1;
     if (!res && n >= 1 && n <= item.options.length) {
       e.preventDefault();
       void choose(item.options[n - 1].key);
+    } else if (!res && l >= 0 && l < item.options.length) {
+      e.preventDefault();
+      void choose(item.options[l].key);
     } else if (res && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
       go();
@@ -275,7 +280,7 @@ function OptionStep({ item, submit, onResult, onNext, wide, speech }: StepProps)
               className={`vp-opt${isRight ? ' ok' : ''}${isWrong ? ' no' : ''}${res && !isRight && !isWrong ? ' dim' : ''}${pending && picked === o.key ? ' wait' : ''}`}
               onClick={() => void choose(o.key)}
             >
-              <span className="l" aria-hidden>{k + 1}</span>
+              <Bubble on={picked === o.key} fill tone={isRight ? 'ok' : isWrong ? 'bad' : undefined}>{LETTERS.charAt(k)}</Bubble>
               <span className="t">{o.text}</span>
             </button>
           );

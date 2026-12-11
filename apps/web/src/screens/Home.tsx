@@ -5,15 +5,16 @@
  */
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { cefrLevel, cefrLevelLabel, isoWeekday, meHasExamPro, tashkentToday, type AttemptView, type DrillView, type ExamCode, type GoalSummary, type PlanItemView, type PlanReason, type PlanRes, type StatsRes, type TestCard, type TodayGoal, type TodayRes, type VocabSummary } from '@marra/shared';
+import { addDaysStr, cefrLevel, cefrLevelLabel, isoWeekday, meHasExamPro, tashkentToday, type AttemptView, type DrillView, type ExamCode, type GoalSummary, type PlanItemView, type PlanReason, type PlanRes, type StatsRes, type TestCard, type TodayGoal, type TodayRes, type VocabSummary } from '@marra/shared';
 import { api } from '../api';
 import { useSession } from '../session';
 import { haptic } from '../telegram';
-import { EXAM_SHORT, ErrorBox, ListRow, Spinner, fmtDayStr, levelName, useApiErrorHandler, usePaywall, useBack } from '../components/ui';
+import { EXAM_SHORT, ErrorBox, ListRow, Spinner, fmtDayStr, levelName, useApiErrorHandler, usePaywall, useBack, weekdayShort } from '../components/ui';
 import { CheckMark, IcGauge, IcPencil, IcRepeat, IcTimer } from '../components/icons';
 import { useLoad } from '../hooks';
 import { reviewMinutes, useReviewSummary } from '../components/learn';
 import './coach.css';
+import './home.css';
 import { HomePro } from './HomePro';
 import { ExamChip, ExamSheet, useExamPick } from '../components/examSwitch';
 import { examRows } from '../components/examRows';
@@ -300,6 +301,31 @@ export function Home() {
     </div>
   ) : null;
 
+  // ── Hafta: 7 ta doiracha (Dushanba–Yakshanba), to'lgan — mashq qilingan kun ──
+  let week: ReactNode = null;
+  if (goal && stats.data) {
+    const active = new Set(stats.data.activeDays);
+    const monday = addDaysStr(today, 1 - isoWeekday(today));
+    const days = Array.from({ length: 7 }, (_, i) => addDaysStr(monday, i));
+    const doneN = days.filter((d) => active.has(d)).length;
+    week = (
+      <section className="hm3-week" aria-label={`Bu hafta: ${doneN} kun mashq qilindi`}>
+        <div className="hm3-week-h">
+          <b>Bu hafta</b>
+          <span className="tnum">{doneN} / 7 kun</span>
+        </div>
+        <ol className="hm3-week-d" aria-hidden>
+          {days.map((d) => (
+            <li key={d} className={d === today ? 'now' : d > today ? 'fut' : undefined}>
+              <span className={`bub${active.has(d) ? ' on' : ''}`} />
+              <small>{weekdayShort(isoWeekday(d))}</small>
+            </li>
+          ))}
+        </ol>
+      </section>
+    );
+  }
+
   return (
     <div className="screen st s-wide">
       <div className="page-h">
@@ -323,7 +349,12 @@ export function Home() {
             )}
             {rows.length > 0 && <div className="s-list">{rows}</div>}
           </div>
-          {mini && <div className="s-col st">{mini}</div>}
+          {(mini || week) && (
+            <div className="s-col st">
+              {mini}
+              {week}
+            </div>
+          )}
         </div>
       )}
       {toast}

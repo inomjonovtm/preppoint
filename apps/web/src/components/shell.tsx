@@ -32,7 +32,7 @@ function Sidebar() {
   const proLine = me.isPro && me.proUntil ? `${fmtDayStr(me.proUntil.slice(0, 10))}gacha faol` : anyPro ? `Faol: ${me.proExams.map((p) => EXAM_SHORT[p.exam]).join(', ')}` : "To'liq reja va cheksiz mock";
   return (
     <aside className="sidebar" aria-label="Asosiy menyu">
-      <Link to="/" className="sb-logo" aria-label="PrepPoint — bosh sahifa"><Logo size={30} light /></Link>
+      <Link to="/" className="sb-logo" aria-label="PrepPoint — bosh sahifa"><Logo size={30} /></Link>
       {/* joriy imtihon — menyu tepasida, bosilganda «Imtihonlarim» */}
       {me.goals.length > 0 && <ExamChip dark />}
       <nav className="sb-nav">

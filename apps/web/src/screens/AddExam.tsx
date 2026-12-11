@@ -12,6 +12,7 @@ import { useSession } from '../session';
 import { haptic } from '../telegram';
 import { BackLink, MONTH_NAMES, fmtDayStr, useApiErrorHandler, useBack } from '../components/ui';
 import { Calendar, Sheet, Slider } from '../components/controls';
+import { Bubble } from '../components/bubble';
 import { daysLabel, examRows, scheduleFrom } from '../components/examRows';
 import { backTarget } from './vocab/kit';
 import './onboarding/onboarding.css';
@@ -52,13 +53,12 @@ function NeedPro({ exam }: { exam: Exam }) {
       <BackLink to={back} />
       <div className="ob-body">
         <header className="ob-h">
-          <small>Yangi imtihon</small>
           <h1>{NAME[exam]} uchun Pro kerak</h1>
           <p>Har imtihonning o'z rejasi bor. {NAME[exam]}'ni qo'shish uchun {NAME[exam]} Pro'sini oling — keyin shu sahifaga qaytib, maqsad va sanani tanlaysiz.</p>
         </header>
         <div className="ob-foot">
           {/* push (replace emas): to'lovdan keyin «Orqaga» — shu sahifaga, Pro bo'lgach forma ochiladi */}
-          <button type="button" className="btn btn-ink btn-block ob-cta" onClick={() => (haptic('tap'), nav(`/pro?exam=${exam}`, { state: { fromAdd: exam } }))}>
+          <button type="button" className="btn btn-primary btn-block ob-cta" onClick={() => (haptic('tap'), nav(`/pro?exam=${exam}`, { state: { fromAdd: exam } }))}>
             {NAME[exam]} Pro olish
           </button>
         </div>
@@ -152,7 +152,6 @@ function AddExamForm({ exam, current, refresh, setExam }: { exam: Exam; current:
       <BackLink to={back} />
       <div className="ob-body">
         <header className="ob-h">
-          <small>Yangi imtihon</small>
           <h1>{NAME[exam]}'ni qo'shish</h1>
           <p>Faqat maqsad va sana. Darajangizni keyin daraja testi aniqlaydi, reja shunga qarab tuziladi.</p>
         </header>
@@ -212,16 +211,17 @@ function AddExamForm({ exam, current, refresh, setExam }: { exam: Exam; current:
           <div className="stack8" role="radiogroup" aria-label="Rasmiy imtihon sanalari">
           {official.map((x) => (
             <button key={x.date} type="button" role="radio" aria-checked={examDate === x.date} className={`opt ob-date${examDate === x.date ? ' on' : ''}`} onClick={() => (haptic('select'), setExamDate(x.date))}>
-              <span>
+              <Bubble on={examDate === x.date} fill />
+              <span className="opt-t">
                 <b>{longDay(x.date)}</b>
                 <small>{x.note || 'Rasmiy sana'} · {diffDays(today, x.date)} kun qoldi</small>
               </span>
-              <span className="radio" />
             </button>
           ))}
           </div>
           <button type="button" aria-haspopup="dialog" className={`opt ob-date${custom ? ' on' : ''}`} onClick={() => (haptic('select'), setCalOpen(true))}>
-            <span>
+            <Bubble on={custom} fill />
+            <span className="opt-t">
               <b>{custom && examDate ? longDay(examDate) : official.length ? 'Boshqa sana' : 'Sanani tanlash'}</b>
               <small>{custom && examDate ? `${diffDays(today, examDate)} kun qoldi · o'zgartirish` : 'Kalendardan tanlash'}</small>
             </span>
@@ -232,7 +232,7 @@ function AddExamForm({ exam, current, refresh, setExam }: { exam: Exam; current:
           <Sheet onClose={() => setCalOpen(false)} label="Imtihon sanasi">
             <div className="title">Imtihon sanasi</div>
             <Calendar value={examDate} onChange={(x) => setExamDate(x)} marks={marks} min={addDaysStr(today, 1)} max={addDaysStr(today, 400)} />
-            <button type="button" className="btn btn-ink btn-block" disabled={!examDate} onClick={() => setCalOpen(false)}>
+            <button type="button" className="btn btn-primary btn-block" disabled={!examDate} onClick={() => setCalOpen(false)}>
               {examDate ? `${fmtDayStr(examDate)} — tanlash` : 'Sanani tanlang'}
             </button>
           </Sheet>
@@ -244,7 +244,7 @@ function AddExamForm({ exam, current, refresh, setExam }: { exam: Exam; current:
         </div>
 
         <div className="ob-foot">
-          <button type="button" className="btn btn-ink btn-block ob-cta" disabled={!examDate || busy} onClick={() => void submit()}>
+          <button type="button" className="btn btn-primary btn-block ob-cta" disabled={!examDate || busy} onClick={() => void submit()}>
             {busy ? 'Reja tuzilmoqda…' : examDate ? 'Reja tuzish' : 'Imtihon sanasini tanlang'}
           </button>
         </div>

@@ -2,18 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import './nur.css';
 
 /**
- * Ustoz Nur — «Nuqta»: logodagi lime nuqta jonlangan (2026-12 tanlovi; minimal yuz — bitta shakl, ikki ko'z, og'iz).
- * `Nur` — statik belgi (landing, Bosh sahifa kartasi, chat sarlavhasi); lime fonda `onLime` — to'qroq lime.
+ * Ustoz Nur — «Nuqta»: logodagi sariq nuqta jonlangan (2026-12 tanlovi; minimal yuz — bitta shakl, ikki ko'z, og'iz).
+ * `Nur` — statik belgi (landing, Bosh sahifa kartasi, chat sarlavhasi); sariq fonda `onLime` — to'qroq sariq.
  * `NurFace` — jonli: holat (jim, tinglayapti, o'ylayapti, gapirmoqda) va gapirganda og'iz ochilishi `level`
  * (0..1, ovoz balandligi — useAudioLevel) bilan. Harakat faqat transform/opacity; reduced-motion — o'chadi (nur.css).
  */
 export function Nur({ size = 64, onLime = false }: { size?: number; onLime?: boolean }) {
   return (
     <svg width={size} height={size} viewBox="0 0 200 200" aria-hidden className="us-nur">
-      <circle cx="100" cy="104" r="80" fill={onLime ? 'var(--ielts-d)' : 'var(--ielts)'} />
-      <rect x="66" y="76" width="20" height="36" rx="10" fill="#141a3c" />
-      <rect x="114" y="76" width="20" height="36" rx="10" fill="#141a3c" />
-      <path d="M88 132 q12 10 24 0" stroke="#141a3c" strokeWidth="7" fill="none" strokeLinecap="round" />
+      <circle cx="100" cy="104" r="80" fill={onLime ? 'var(--pencil-d)' : 'var(--pencil)'} />
+      <rect x="66" y="76" width="20" height="36" rx="10" fill="#1C1D21" />
+      <rect x="114" y="76" width="20" height="36" rx="10" fill="#1C1D21" />
+      <path d="M88 132 q12 10 24 0" stroke="#1C1D21" strokeWidth="7" fill="none" strokeLinecap="round" />
     </svg>
   );
 }
@@ -30,21 +30,21 @@ export function NurFace({ mode, level, size = 240 }: { mode: NurMode; level?: nu
   const open = live ? Math.max(0, Math.min(1, level as number)) : 0;
   return (
     <svg width={size} height={size} viewBox="0 0 200 200" role="img" aria-label="Ustoz Nur" className={`nf nf-${mode}`}>
-      {mode === 'listen' && <circle className="nf-ring" cx="100" cy="104" r="80" fill="var(--ielts)" />}
+      {mode === 'listen' && <circle className="nf-ring" cx="100" cy="104" r="80" fill="var(--pencil)" />}
       <g className={live ? 'nf-body nf-live' : 'nf-body'} style={live ? { transform: `scale(${1 + open * 0.05}, ${1 - open * 0.05})` } : undefined}>
-        <circle cx="100" cy="104" r="80" fill="var(--ielts)" />
+        <circle cx="100" cy="104" r="80" fill="var(--pencil)" />
         <g className="nf-eyes">
-          <rect className="nf-eye" x="66" y="76" width="20" height="36" rx="10" fill="#141a3c" />
-          <rect className="nf-eye" x="114" y="76" width="20" height="36" rx="10" fill="#141a3c" />
+          <rect className="nf-eye" x="66" y="76" width="20" height="36" rx="10" fill="#1C1D21" />
+          <rect className="nf-eye" x="114" y="76" width="20" height="36" rx="10" fill="#1C1D21" />
         </g>
         {talking ? (
           live ? (
-            <ellipse cx="100" cy="136" rx={10 + open * 6} ry={3 + open * 12} fill="#141a3c" />
+            <ellipse cx="100" cy="136" rx={10 + open * 6} ry={3 + open * 12} fill="#1C1D21" />
           ) : (
-            <ellipse className="nf-mouth" cx="100" cy="136" rx="13" ry="10" fill="#141a3c" />
+            <ellipse className="nf-mouth" cx="100" cy="136" rx="13" ry="10" fill="#1C1D21" />
           )
         ) : (
-          <path d="M88 132 q12 10 24 0" stroke="#141a3c" strokeWidth="7" fill="none" strokeLinecap="round" />
+          <path d="M88 132 q12 10 24 0" stroke="#1C1D21" strokeWidth="7" fill="none" strokeLinecap="round" />
         )}
       </g>
     </svg>

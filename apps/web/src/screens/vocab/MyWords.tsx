@@ -129,10 +129,10 @@ export function MyWords() {
         </div>
       )}
       {items.length > 0 && (
-        <div className="vw-list" aria-live="polite">
+        <div className="s-list vw-list" aria-live="polite">
           {items.map((w) => (
-            <button key={w.wordId} type="button" className="vw-row" onClick={() => (haptic('tap'), setOpen(w))}>
-              <span className="vw-main">
+            <button key={w.wordId} type="button" className="s-row vw-row" onClick={() => (haptic('tap'), setOpen(w))}>
+              <span className="s-rt vw-main">
                 <b>{w.word}</b>
                 <span>{w.meaningUz}</span>
               </span>

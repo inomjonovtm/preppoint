@@ -1,11 +1,13 @@
-/* Yangi imtihon qo'shish (ax-) — onboarding.css ustiga: IELTS turi va jadval qatori. Tekis, soyasiz. */
+/* Yangi imtihon qo'shish (ax-) — onboarding.css ustiga: IELTS turi va jadval qatori. «Qalam»: oq kartalar, soyasiz. */
 .ax .ob-body { margin-top: 10px; }
 .ax-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.ax-seg button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 64px; padding: 10px 12px; border: 2px solid transparent; border-radius: 18px; background: var(--card); color: var(--ink); text-align: left; cursor: pointer; transition: border-color 0.2s, background-color 0.2s; }
-.ax-seg button b { font: 800 16px var(--head); letter-spacing: -0.2px; }
+.ax-seg button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 64px; padding: 12px 14px; border: 1.5px solid var(--edge); border-radius: 18px; background: var(--card); color: var(--ink); text-align: left; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s var(--ease); }
+.ax-seg button:hover { border-color: var(--ink); }
+.ax-seg button:active { transform: scale(0.98); }
+.ax-seg button b { font: 600 15px var(--body); }
 .ax-seg button small { font-size: 12.5px; color: var(--mut); }
-.ax-seg button.on { border-color: var(--ink); }
-.ax-seg button:focus-visible { outline: none; border-color: var(--sat); }
-.ax-sched { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; padding: 14px 16px; border-radius: 18px; background: var(--card); }
-.ax-sched b { font-size: 15px; }
+.ax-seg button.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ax-sched { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; padding: 14px 16px; border-radius: 18px; background: var(--neu); }
+.ax-sched b { font-size: 15px; font-weight: 600; }
 .ax-sched small { font-size: 13px; color: var(--mut); }
+@media (prefers-reduced-motion: reduce) { .ax-seg button:active { transform: none; } }

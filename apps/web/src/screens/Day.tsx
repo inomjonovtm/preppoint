@@ -17,7 +17,7 @@ const WEEKDAY_FULL = ['', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Ju
 
 const Tick = () => (
   <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
-    <path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="#141a3c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="#1C1D21" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 

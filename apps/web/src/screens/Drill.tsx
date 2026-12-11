@@ -66,8 +66,8 @@ export function XpRing({ value, goal, size = 64 }: { value: number; goal: number
   return (
     <svg className={`dr-ring${k >= 1 ? ' full' : ''}`} width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={`Bugun ${value} / ${goal} XP`}>
       <circle cx="32" cy="32" r={r} fill="none" stroke="var(--neu)" strokeWidth="8" />
-      <circle cx="32" cy="32" r={r} fill="none" stroke="var(--sun)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${c * k} ${c}`} transform="rotate(-90 32 32)" />
-      <path d="M35 18 24 35h7l-2 11 11-17h-7z" fill={k >= 1 ? 'var(--sun)' : 'var(--well)'} />
+      <circle cx="32" cy="32" r={r} fill="none" stroke="var(--pencil)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${c * k} ${c}`} transform="rotate(-90 32 32)" />
+      <path d="M35 18 24 35h7l-2 11 11-17h-7z" fill={k >= 1 ? 'var(--ink)' : 'var(--well)'} />
     </svg>
   );
 }
@@ -357,7 +357,8 @@ export function Drill() {
     // bo'laklar: javob berilganlar (shu oynada — yashil/qizil; avvalgilar — neytral), joriy, qolganlar
     const total = Math.max(drill.size, drill.answered + (res ? 0 : 1));
     const earlier = drill.answered - marks.length;
-    const segs = Array.from({ length: total }, (_, i) => (i < earlier ? 'was' : i < drill.answered ? (marks[i - earlier] ? 'ok' : 'no') : i === drill.answered && !res ? 'cur' : ''));
+    // javoblar varag'i doirachalari: avvalgi — grafit, shu oynada — yashil/qizil, joriy — halqa, qolganlar — bo'sh
+    const segs = Array.from({ length: total }, (_, i) => (i < earlier ? 'on' : i < drill.answered ? (marks[i - earlier] ? 'ok' : 'bad') : i === drill.answered && !res ? 'now' : ''));
     const note = KIND_NOTE[cur.kind];
     const praise = PRAISE[(drill.answered + drill.run) % PRAISE.length];
     body = (
@@ -366,7 +367,7 @@ export function Drill() {
           <button type="button" className="dr-x" onClick={() => backRef.current()} aria-label="Mashqdan chiqish">
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
           </button>
-          <div className="dr-segs" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={drill.answered} aria-label={`${drill.answered} / ${total} savol`}>
+          <div className="dr-segs bubs" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={drill.answered} aria-label={`${drill.answered} / ${total} savol`}>
             {segs.map((s, i) => (
               <i key={i} className={s} />
             ))}

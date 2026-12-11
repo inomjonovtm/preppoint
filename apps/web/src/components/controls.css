@@ -1,18 +1,18 @@
-/* O'zimizning boshqaruvlar — DESIGN_SPEC: krem / oq / qora, kapsula, soya va gradient yo'q. */
+/* O'zimizning boshqaruvlar — «Qalam» (docs/DESIGN.md): oq varaq, grafit, 1.5px chegara, soya va gradient yo'q. */
 
 /* ── Pastdan chiqadigan oyna ── */
-.sh-dim { position: fixed; inset: 0; background: rgba(17, 17, 17, 0.45); animation: sh-fade 0.18s ease-out; }
+.sh-dim { position: fixed; inset: 0; background: rgba(28, 29, 33, 0.48); animation: sh-fade 0.18s ease-out; }
 .sh-panel {
   position: fixed; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto;
-  background: #fff; border-radius: 30px 30px 0 0; padding: 10px 18px calc(22px + var(--tg-bottom));
+  background: #fff; border-radius: 24px 24px 0 0; padding: 10px 18px calc(22px + var(--tg-bottom));
   display: flex; flex-direction: column; gap: 12px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;
   outline: none; animation: sh-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .sh-panel.wide { max-width: 640px; }
-.sh-grab { width: 40px; height: 5px; border-radius: 999px; background: var(--neu); align-self: center; flex: none; margin-bottom: 4px; }
-.sh-text { font-size: 15px; line-height: 1.5; }
+.sh-grab { width: 36px; height: 4px; border-radius: 999px; background: var(--well); align-self: center; flex: none; margin-bottom: 6px; }
+.sh-text { font-size: 15px; line-height: 1.55; }
 @media (min-width: 700px) {
-  .sh-panel { bottom: 24px; border-radius: 30px; padding: 22px 24px 24px; max-height: calc(100vh - 48px); }
+  .sh-panel { bottom: 24px; border-radius: 24px; padding: 24px 26px 26px; max-height: calc(100vh - 48px); }
   .sh-grab { display: none; }
 }
 @keyframes sh-fade { from { opacity: 0; } }
@@ -22,80 +22,81 @@
 /* ── Ochiluvchi ro'yxat ── */
 .ps { position: relative; }
 .ps-btn {
-  border: 2px solid transparent; background: var(--neu); border-radius: 999px; min-height: 44px; padding: 8px 14px 8px 16px;
-  display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; cursor: pointer; white-space: nowrap; min-width: 92px; justify-content: space-between;
+  border: 1.5px solid var(--edge); background: #fff; border-radius: 999px; min-height: 44px; padding: 8px 14px 8px 16px;
+  display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; cursor: pointer; white-space: nowrap; min-width: 92px; justify-content: space-between; transition: border-color 0.2s;
 }
-.ps-btn.set { background: var(--ink); color: #fff; }
-.ps-btn:focus-visible { outline: none; border-color: var(--sat); }
+.ps-btn:hover { border-color: var(--ink); }
+.ps-btn.set { background: var(--ink); border-color: var(--ink); color: #fff; }
 .ps.open .ps-btn { border-color: var(--ink); }
-.ps.open .ps-btn.set { border-color: var(--ink); }
-.ps-caret { width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); flex: none; transition: transform 0.15s; }
+.ps-caret { width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); flex: none; transition: transform 0.15s; }
 .ps.open .ps-caret { transform: translateY(2px) rotate(-135deg); }
 .ps-pop {
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 220px; max-width: min(340px, calc(100vw - 32px)); max-height: 300px; overflow-y: auto;
-  background: #fff; border: 2px solid var(--ink); border-radius: 22px; padding: 6px; display: flex; flex-direction: column; gap: 2px; overscroll-behavior: contain;
+  background: #fff; border: 1.5px solid var(--ink); border-radius: 18px; padding: 6px; display: flex; flex-direction: column; gap: 2px; overscroll-behavior: contain;
 }
 .ps-pop.up { top: auto; bottom: calc(100% + 6px); }
-.ps-opt { border: 0; background: transparent; border-radius: 16px; padding: 10px 12px; min-height: 44px; text-align: left; cursor: pointer; display: flex; gap: 10px; align-items: baseline; font-size: 14px; }
-.ps-opt b { font-family: var(--head); font-size: 16px; flex: none; min-width: 18px; }
-.ps-opt span { color: var(--mut); line-height: 1.35; }
+.ps-opt { border: 0; background: transparent; border-radius: 12px; padding: 10px 12px; min-height: 44px; text-align: left; cursor: pointer; display: flex; gap: 10px; align-items: baseline; font-size: 14px; }
+.ps-opt b { font-family: var(--head); font-weight: 600; font-size: 15px; flex: none; min-width: 18px; }
+.ps-opt span { color: var(--mut); line-height: 1.4; }
 .ps-opt.act { background: var(--bg); }
 .ps-opt.on { background: var(--ink); color: #fff; }
-.ps-opt.on span { color: #fff; }
-.ps-clear { justify-content: center; font-weight: 700; }
+.ps-opt.on span { color: rgba(255, 255, 255, 0.75); }
+.ps-clear { justify-content: center; font-weight: 600; }
 .ps-clear span { color: var(--ink); }
 
 /* ── Maydon (sana, soat) ── */
-.field { border: 0; background: var(--neu); border-radius: 22px; padding: 12px 16px; min-height: 60px; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; cursor: pointer; }
-.field-l { font-weight: 700; font-size: 14px; display: flex; flex-direction: column; }
-.field-l small { font-weight: 500; font-size: 13px; color: var(--mut); }
-.field-v { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; background: #fff; border-radius: 999px; padding: 8px 14px; white-space: nowrap; }
-.field-v.big { font-family: var(--head); font-size: 20px; letter-spacing: -0.5px; padding: 6px 16px; }
-.card .field, .opt-like .field { background: var(--bg); }
+.field { border: 1.5px solid var(--edge); background: #fff; border-radius: 16px; padding: 12px 16px; min-height: 60px; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; cursor: pointer; transition: border-color 0.2s; }
+.field:hover { border-color: var(--ink); }
+.field-l { font-weight: 600; font-size: 14px; display: flex; flex-direction: column; }
+.field-l small { font-weight: 400; font-size: 13px; color: var(--mut); }
+.field-v { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; background: var(--bg); border-radius: 999px; padding: 8px 14px; white-space: nowrap; }
+.field-v.big { font-family: var(--head); font-size: 18px; letter-spacing: -0.02em; padding: 6px 16px; }
+.card .field, .opt-like .field { background: #fff; }
 
 /* ── Kalendar ── */
-.cal { background: #fff; border-radius: 28px; padding: 16px; }
-.sh-panel .cal { padding: 4px 0; }
+.cal { background: #fff; border: 1.5px solid var(--edge); border-radius: 22px; padding: 16px; }
+.sh-panel .cal { padding: 4px 0; border: 0; }
 .cal-m { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-.cal-m b { font-family: var(--head); font-size: 18px; }
-.cal-nav { border: 0; background: var(--neu); border-radius: 50%; width: 44px; height: 44px; cursor: pointer; display: grid; place-items: center; }
+.cal-m b { font-family: var(--head); font-weight: 600; font-size: 17px; letter-spacing: -0.02em; }
+.cal-nav { border: 1.5px solid var(--edge); background: #fff; border-radius: 50%; width: 44px; height: 44px; cursor: pointer; display: grid; place-items: center; transition: border-color 0.2s; }
+.cal-nav:hover:not(:disabled) { border-color: var(--ink); }
 .cal-nav:disabled { opacity: 0.35; cursor: default; }
-.chev { width: 9px; height: 9px; border-left: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); display: block; }
+.chev { width: 8px; height: 8px; border-left: 2px solid var(--ink); border-bottom: 2px solid var(--ink); display: block; }
 .chev.l { transform: translateX(2px) rotate(45deg); }
 .chev.r { transform: translateX(-2px) rotate(-135deg); }
 .cal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 14px; }
-.cal-g .w { color: var(--mut); font-size: 11px; font-weight: 700; padding: 4px 0; }
-.cal-g button { border: 0; background: transparent; border-radius: 999px; padding: 0; cursor: pointer; font-weight: 500; min-height: 42px; font-size: 15px; }
-.cal-g button:disabled { color: var(--edge); cursor: default; }
-.cal-g button.mark { background: var(--accent); color: var(--on-accent); font-weight: 700; }
-.cal-g button.sel { background: var(--ink); color: #fff; font-weight: 700; }
-.cal-g button:not(:disabled):not(.sel):not(.mark):hover { background: var(--bg); }
-.cal-notes { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; border-top: 1px solid var(--neu); padding-top: 10px; }
-.cal-note { border: 0; background: transparent; border-radius: 16px; display: flex; align-items: center; gap: 10px; padding: 8px 10px; min-height: 44px; text-align: left; cursor: pointer; font-size: 13px; }
-.cal-note b { font-size: 14px; white-space: nowrap; }
+.cal-g .w { color: var(--mut); font-size: 12px; font-weight: 500; padding: 4px 0; }
+.cal-g button { border: 0; background: transparent; border-radius: 50%; padding: 0; cursor: pointer; font-weight: 500; aspect-ratio: 1; min-height: 40px; font-size: 15px; }
+.cal-g button:disabled { color: var(--well); cursor: default; }
+.cal-g button.mark { background: var(--pencil); color: var(--ink); font-weight: 600; }
+.cal-g button.sel { background: var(--ink); color: #fff; font-weight: 600; }
+.cal-g button:not(:disabled):not(.sel):not(.mark):hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.cal-notes { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.cal-note { border: 0; background: transparent; border-radius: 12px; display: flex; align-items: center; gap: 10px; padding: 8px 10px; min-height: 44px; text-align: left; cursor: pointer; font-size: 13px; }
+.cal-note b { font-size: 14px; font-weight: 600; white-space: nowrap; }
 .cal-note span:last-child { color: var(--mut); }
 .cal-note.on { background: var(--bg); }
 .cal-note:disabled { opacity: 0.45; cursor: default; }
-.cal-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); flex: none; }
+.cal-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--pencil-d); flex: none; }
 
 /* ── Soat ── */
 .tp { display: flex; flex-direction: column; gap: 8px; }
-.tp-big { font-family: var(--head); font-weight: 800; font-size: 54px; letter-spacing: -2px; line-height: 1; text-align: center; margin: 4px 0 6px; }
-.tp-big span { color: var(--mut); margin: 0 2px; }
-.tp-l { font-weight: 700; }
+.tp-big { font-family: var(--head); font-weight: 600; font-size: 48px; letter-spacing: -0.04em; line-height: 1; text-align: center; margin: 6px 0 8px; font-variant-numeric: tabular-nums; }
+.tp-big span { color: var(--faint); margin: 0 2px; }
+.tp-l { font-weight: 600; }
 .tp-h { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-.tp-h button { border: 0; background: var(--neu); border-radius: 999px; min-height: 44px; font-weight: 700; font-size: 15px; cursor: pointer; }
-.tp-h button.on { background: var(--ink); color: #fff; }
+.tp-h button { border: 1.5px solid var(--edge); background: #fff; border-radius: 999px; min-height: 44px; font-weight: 600; font-size: 15px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.tp-h button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
 
 /* ── Segment (2–4 tanlov) ── */
 .seg-ctl { display: flex; background: var(--neu); border-radius: 999px; padding: 4px; gap: 2px; }
-.seg-ctl button { flex: 1; border: 0; background: transparent; border-radius: 999px; min-height: 44px; padding: 0 10px; font-weight: 700; font-size: 15px; cursor: pointer; white-space: nowrap; }
+.seg-ctl button { flex: 1; border: 0; background: transparent; border-radius: 999px; min-height: 42px; padding: 0 10px; font-weight: 600; font-size: 15px; cursor: pointer; white-space: nowrap; color: var(--mut); transition: color 0.2s, background-color 0.2s; }
 .seg-ctl button.on { background: var(--ink); color: #fff; }
 .card .seg-ctl, .sh-panel .seg-ctl { background: var(--bg); }
 
 /* ── Surgich ── */
 .sl { position: relative; height: 44px; display: flex; align-items: center; cursor: pointer; touch-action: none; outline: none; margin: 4px 0; }
-.sl-track { height: 10px; border-radius: 999px; background: var(--neu); width: 100%; overflow: hidden; }
+.sl-track { height: 8px; border-radius: 999px; background: var(--neu); width: 100%; overflow: hidden; }
 .sl-track i { display: block; height: 100%; background: var(--ink); border-radius: 999px; }
-.sl-thumb { position: absolute; top: 50%; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 3px solid var(--ink); transform: translate(-50%, -50%); pointer-events: none; }
-.sl:focus-visible .sl-thumb { background: var(--ielts); }
+.sl-thumb { position: absolute; top: 50%; width: 28px; height: 28px; border-radius: 50%; background: var(--pencil); border: 2.5px solid var(--ink); transform: translate(-50%, -50%); pointer-events: none; }
+.sl:focus-visible .sl-thumb { box-shadow: 0 0 0 4px rgba(28, 29, 33, 0.18); }

@@ -148,7 +148,7 @@ export function IeltsBandTool({ lang }: { lang: 'uz' | 'ru' }) {
           <div aria-live="polite" aria-atomic="true">
             <div className="tc-big">
               <span className="tc-big-l">{t.overall}</span>
-              <span className="tc-big-n">{fmtBand(calc.overall)}</span>
+              <span className="tc-big-n mk-swipe">{fmtBand(calc.overall)}</span>
             </div>
             <p className="tc-formula">
               ({eff.map(fmtBand).join(' + ')}) / 4 = <b>{fmtMean(calc.mean)}</b> → <b>{fmtBand(calc.overall)}</b>

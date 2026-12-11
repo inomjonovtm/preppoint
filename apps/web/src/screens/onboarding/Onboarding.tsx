@@ -34,6 +34,7 @@ import { backButton, haptic } from '../../telegram';
 import { MONTH_NAMES, fmtDayStr, useApiErrorHandler, weekdayShort } from '../../components/ui';
 import { Calendar, Sheet, Slider, TimeField } from '../../components/controls';
 import { CenterFields, centerDraftOk, joinCenter, useCenterDraft } from '../../components/center';
+import { Bubble } from '../../components/bubble';
 import './onboarding.css';
 
 type Exam = 'sat' | 'ielts' | 'cefr';
@@ -73,10 +74,10 @@ interface Diag {
 
 const EXAMS: Exam[] = ['sat', 'ielts', 'cefr'];
 const isExam = (v: unknown): v is Exam => typeof v === 'string' && (EXAMS as string[]).includes(v);
-const EXAM_BLOCKS: Record<Exam, { title: string; sub: string; cap: string }> = {
-  sat: { title: 'SAT', sub: 'Xorijiy universitetlarga kirish: Math va Reading & Writing', cap: '1600 gacha' },
-  ielts: { title: 'IELTS', sub: "Chet elda o'qish, ish va migratsiya uchun ingliz tili", cap: '9.0 gacha' },
-  cefr: { title: 'CEFR', sub: 'Ingliz tili milliy sertifikati · B1, B2, C1', cap: '75 ball' },
+const EXAM_BLOCKS: Record<Exam, { title: string; sub: string; scale: string }> = {
+  sat: { title: 'SAT', sub: 'Xorijiy universitetlarga kirish: Math va Reading & Writing', scale: '400–1600' },
+  ielts: { title: 'IELTS', sub: "Chet elda o'qish, ish va migratsiya uchun ingliz tili", scale: '0–9' },
+  cefr: { title: 'CEFR', sub: 'Ingliz tili milliy sertifikati: B1, B2, C1', scale: '0–75' },
 };
 const EXAM_NAME: Record<Exam, string> = { sat: 'SAT', ielts: 'IELTS', cefr: 'CEFR Multilevel' };
 
@@ -211,13 +212,6 @@ function IcBack() {
   return (
     <svg width="9" height="16" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
       <path d="M7 1L1 7l6 6" />
-    </svg>
-  );
-}
-function IcArrow() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-      <path d="M5 12h14M13 6l6 6-6 6" />
     </svg>
   );
 }
@@ -564,9 +558,8 @@ export function Onboarding() {
 
   const foot = (ok: boolean, opts: { skip?: () => void; label?: string } = {}) => (
     <div className="ob-foot">
-      <button type="button" className="btn btn-ink btn-block ob-cta" disabled={!ok} onClick={next}>
+      <button type="button" className="btn btn-primary btn-block ob-cta" disabled={!ok} onClick={next}>
         {opts.label ?? (step === lastData ? 'Profilni tayyorlash' : 'Davom etish')}
-        <IcArrow />
       </button>
       {opts.skip && (
         <button type="button" className="ob-later" onClick={opts.skip}>
@@ -687,17 +680,24 @@ export function Onboarding() {
         {step === 'exam' && (
           <>
             <header className="ob-h">
-              <small>{first ? `Salom, ${me.firstName ?? "do'stim"}! Bir daqiqalik tanishuv` : "Yangi yo'nalish"}</small>
               <h1>Qaysi imtihonga tayyorlanasiz?</h1>
-              <p>Bir nechta qisqa savol — javoblaringizga qarab reja tuzamiz. Oxirida bepul daraja testi.</p>
+              <p>
+                {first ? `Salom, ${me.firstName ?? "do'stim"}! ` : ''}Bir nechta qisqa savol — javoblaringizga qarab reja tuzamiz. Oxirida bepul daraja testi.
+              </p>
             </header>
-            <div className="ob-bento ob-pick">
+            <div className="ob-exams ob-pick">
               {EXAMS.map((code) => {
                 const b = EXAM_BLOCKS[code];
+                const on = d.exam === code || lockedExam === code;
                 return (
-                  <button key={code} type="button" className={`ob-ex ${code}${d.exam === code || lockedExam === code ? ' on' : ''}`} onClick={() => pickExam(code)}>
-                    <span className="cap">{hasGoalFor(code) && !first ? 'Sizda faol' : b.cap}</span>
-                    <span className="t">{b.title}</span>
+                  <button key={code} type="button" aria-pressed={on} className={`ob-ex ${code}${on ? ' on' : ''}`} onClick={() => pickExam(code)}>
+                    <span className="ob-ex-h">
+                      <i className={`ob-dot ${code}`} aria-hidden />
+                      <span className="n">{b.title}</span>
+                      {hasGoalFor(code) && !first && <span className="cap">Sizda faol</span>}
+                      <Bubble on={on} fill />
+                    </span>
+                    <span className="sc">{b.scale}</span>
                     <span className="s">{b.sub}</span>
                   </button>
                 );
@@ -724,17 +724,16 @@ export function Onboarding() {
         {step === 'why' && (
           <>
             <header className="ob-h">
-              <small>{exam ? EXAM_NAME[exam] : ''}</small>
               <h1>Nega tayyorlanyapsiz?</h1>
               <p>Maqsadingizga qarab maslahat va mashqlarni moslaymiz.</p>
             </header>
-            <div className="ob-tiles ob-pick" role="radiogroup" aria-label="Maqsad">
+            <div className="stack8 ob-pick" role="radiogroup" aria-label="Maqsad">
               {WHY.map((w) => (
-                <button key={w.k} type="button" role="radio" aria-checked={d.why === w.k} className={`ob-tile${d.why === w.k ? ' on' : ''}${w.k === 'growth' ? ' wide' : ''}`} onClick={() => pickAndGo({ why: w.k, where: w.k === d.why ? d.where : null })}>
-                  <b>{w.t}</b>
-                  <small>{w.s}</small>
-                  <span className="ob-tick" aria-hidden>
-                    <IcCheck />
+                <button key={w.k} type="button" role="radio" aria-checked={d.why === w.k} className={`opt${d.why === w.k ? ' on' : ''}`} onClick={() => pickAndGo({ why: w.k, where: w.k === d.why ? d.where : null })}>
+                  <Bubble on={d.why === w.k} fill />
+                  <span className="opt-t">
+                    <b>{w.t}</b>
+                    <small>{w.s}</small>
                   </span>
                 </button>
               ))}
@@ -745,17 +744,16 @@ export function Onboarding() {
         {step === 'where' && d.why && (
           <>
             <header className="ob-h">
-              <small>{WHY_SAY[d.why]}</small>
               <h1>{WHERE_TITLE[d.why] ?? 'Qayerga?'}</h1>
-              <p>Ixtiyoriy savol. Talablar va muddatlar haqida maslahatlarni shunga qarab beramiz.</p>
+              <p>{WHY_SAY[d.why]}. Ixtiyoriy savol — talablar va muddatlar haqida maslahatlarni shunga qarab beramiz.</p>
             </header>
-            <div className="ob-tiles ob-pick" role="radiogroup" aria-label="Yo'nalish">
-              {whereOptions(d.why).map((o, i, all) => (
-                <button key={o.k} type="button" role="radio" aria-checked={d.where === o.k} className={`ob-tile sm${d.where === o.k ? ' on' : ''}${all.length % 2 === 1 && i === all.length - 1 ? ' wide' : ''}`} onClick={() => pickAndGo({ where: o.k })}>
-                  <b>{o.t}</b>
-                  {o.s && <small>{o.s}</small>}
-                  <span className="ob-tick" aria-hidden>
-                    <IcCheck />
+            <div className="stack8 ob-pick" role="radiogroup" aria-label="Yo'nalish">
+              {whereOptions(d.why).map((o) => (
+                <button key={o.k} type="button" role="radio" aria-checked={d.where === o.k} className={`opt${d.where === o.k ? ' on' : ''}`} onClick={() => pickAndGo({ where: o.k })}>
+                  <Bubble on={d.where === o.k} fill />
+                  <span className="opt-t">
+                    <b>{o.t}</b>
+                    {o.s && <small>{o.s}</small>}
                   </span>
                 </button>
               ))}
@@ -767,18 +765,17 @@ export function Onboarding() {
         {step === 'branch' && exam === 'ielts' && (
           <>
             <header className="ob-h">
-              <small>IELTS</small>
-              <h1>Qaysi modul?</h1>
+              <h1>Qaysi IELTS moduli?</h1>
               <p>Reading va Writing topshiriqlari modulga qarab farq qiladi.</p>
             </header>
             <div className="stack8 ob-pick" role="radiogroup" aria-label="IELTS moduli">
               {(['academic', 'general'] as const).map((v) => (
                 <button key={v} type="button" role="radio" aria-checked={d.variant === v} className={`opt${d.variant === v ? ' on' : ''}`} onClick={() => pickAndGo({ variant: v })}>
-                  <span>
+                  <Bubble on={d.variant === v} fill />
+                  <span className="opt-t">
                     <b>{v === 'academic' ? 'Academic' : 'General Training'}</b>
                     <small>{v === 'academic' ? "Universitetga o'qishga kirish uchun" : 'Ish va migratsiya uchun'}</small>
                   </span>
-                  <span className="radio" />
                 </button>
               ))}
             </div>
@@ -788,7 +785,6 @@ export function Onboarding() {
         {step === 'level' && exam && (
           <>
             <header className="ob-h">
-              <small>O'z bahongiz</small>
               <h1>Hozir qaysi bo'limda qandaysiz?</h1>
               <p>Aniq bo'lishi shart emas — sezganingizcha belgilang. Daraja testi keyin aniqlaydi.</p>
             </header>
@@ -828,7 +824,6 @@ export function Onboarding() {
         {step === 'hard' && exam && (
           <>
             <header className="ob-h">
-              <small>Qiyinchiliklar</small>
               <h1>Sizga nima eng qiyin?</h1>
               <p>{WEAK_MAX} tagacha tanlang. Daraja testidan keyin aniq ro'yxat chiqadi.</p>
             </header>
@@ -859,7 +854,6 @@ export function Onboarding() {
         {step === 'before' && exam && (
           <>
             <header className="ob-h">
-              <small>Tajriba</small>
               <h1>Oldin {EXAM_NAME[exam]} topshirganmisiz?</h1>
               <p>Sinov (mock) natijasi ham bo'ladi.</p>
             </header>
@@ -872,11 +866,11 @@ export function Onboarding() {
                 ] as const
               ).map(([k, t, s]) => (
                 <button key={k} type="button" role="radio" aria-checked={d.took === k} className={`opt${d.took === k ? ' on' : ''}`} onClick={() => (haptic('select'), set({ took: k }))}>
-                  <span>
+                  <Bubble on={d.took === k} fill />
+                  <span className="opt-t">
                     <b>{t}</b>
                     <small>{s}</small>
                   </span>
-                  <span className="radio" />
                 </button>
               ))}
             </div>
@@ -901,7 +895,6 @@ export function Onboarding() {
         {step === 'target' && exam && (
           <>
             <header className="ob-h">
-              <small>{examLabel}</small>
               <h1>Qaysi natijani maqsad qilasiz?</h1>
               <p>Reja va kunlik vazifalar shu maqsadga qarab tuziladi. Keyin profilda o'zgartirish mumkin.</p>
             </header>
@@ -951,7 +944,6 @@ export function Onboarding() {
         {step === 'date' && (
           <>
             <header className="ob-h">
-              <small>{examLabel}</small>
               <h1>Imtihon qachon?</h1>
               <p>{official.length ? "Rasmiy sanalardan birini tanlang yoki o'zingiz belgilang." : "Taxminiy sanani tanlang — keyin profilda o'zgartirish mumkin."}</p>
             </header>
@@ -959,17 +951,18 @@ export function Onboarding() {
               <div className="stack8 ob-pick" role="radiogroup" aria-label="Rasmiy sanalar">
                 {official.map((x) => (
                   <button key={x.date} type="button" role="radio" aria-checked={d.examDate === x.date} className={`opt ob-date${d.examDate === x.date ? ' on' : ''}`} onClick={() => (haptic('select'), set({ examDate: x.date }))}>
-                    <span>
+                    <Bubble on={d.examDate === x.date} fill />
+                    <span className="opt-t">
                       <b>{longDay(x.date)}</b>
                       <small>
                         {x.note || 'Rasmiy sana'} · {diffDays(today, x.date)} kun qoldi
                       </small>
                     </span>
-                    <span className="radio" />
                   </button>
                 ))}
                 <button type="button" className={`opt ob-date${d.examDate && !marks.has(d.examDate) ? ' on' : ''}`} onClick={() => (haptic('select'), setCalOpen(true))}>
-                  <span>
+                  <Bubble on={!!d.examDate && !marks.has(d.examDate)} fill />
+                  <span className="opt-t">
                     <b>{d.examDate && !marks.has(d.examDate) ? longDay(d.examDate) : 'Boshqa sana'}</b>
                     <small>{d.examDate && !marks.has(d.examDate) ? `${diffDays(today, d.examDate)} kun qoldi · o'zgartirish` : 'Kalendardan tanlash'}</small>
                   </span>
@@ -983,7 +976,7 @@ export function Onboarding() {
               <Sheet onClose={() => setCalOpen(false)} label="Imtihon sanasi">
                 <div className="title">Imtihon sanasi</div>
                 <Calendar value={d.examDate} onChange={(x) => set({ examDate: x })} marks={marks} min={addDaysStr(today, 1)} max={addDaysStr(today, 400)} />
-                <button type="button" className="btn btn-ink btn-block" disabled={!d.examDate} onClick={() => setCalOpen(false)}>
+                <button type="button" className="btn btn-primary btn-block" disabled={!d.examDate} onClick={() => setCalOpen(false)}>
                   {d.examDate ? `${fmtDayStr(d.examDate)} — tanlash` : 'Sanani tanlang'}
                 </button>
               </Sheet>
@@ -996,7 +989,6 @@ export function Onboarding() {
         {step === 'time' && (
           <>
             <header className="ob-h">
-              <small>Jadval</small>
               <h1>Kuniga qancha vaqt ajratasiz?</h1>
               <p>Kunlik vazifalar shu vaqtga sig'adigan qilib beriladi.</p>
             </header>
@@ -1032,16 +1024,18 @@ export function Onboarding() {
         {step === 'when' && (
           <>
             <header className="ob-h">
-              <small>Jadval</small>
               <h1>Qaysi vaqtda o'qish qulay?</h1>
               <p>Botdagi kunlik eslatmani shu vaqtga qo'yamiz.</p>
             </header>
-            <div className="ob-tiles ob-pick" role="radiogroup" aria-label="O'qish vaqti">
+            <div className="stack8 ob-pick" role="radiogroup" aria-label="O'qish vaqti">
               {STUDY.map((s) => (
-                <button key={s.k} type="button" role="radio" aria-checked={d.studyTime === s.k} className={`ob-tile ob-when${d.studyTime === s.k ? ' on' : ''}`} onClick={() => (haptic('select'), set({ studyTime: s.k, reminder: s.at }))}>
-                  <span className="at tnum">{s.at}</span>
-                  <b>{s.t}</b>
-                  <small>{s.s}</small>
+                <button key={s.k} type="button" role="radio" aria-checked={d.studyTime === s.k} className={`opt${d.studyTime === s.k ? ' on' : ''}`} onClick={() => (haptic('select'), set({ studyTime: s.k, reminder: s.at }))}>
+                  <Bubble on={d.studyTime === s.k} fill />
+                  <span className="opt-t">
+                    <b>{s.t}</b>
+                    <small>{s.s}</small>
+                  </span>
+                  <span className="opt-at">{s.at}</span>
                 </button>
               ))}
             </div>
@@ -1057,7 +1051,6 @@ export function Onboarding() {
         {step === 'heard' && (
           <>
             <header className="ob-h">
-              <small>Oxirgi savollardan biri</small>
               <h1>PrepPoint haqida qayerdan eshitdingiz?</h1>
               <p>Ixtiyoriy. Shunda ko'proq odamga yetib boramiz.</p>
             </header>
@@ -1076,18 +1069,17 @@ export function Onboarding() {
         {step === 'center' && (
           <>
             <header className="ob-h">
-              <small>O'quv markazi</small>
               <h1>O'quv markazida o'qiysizmi?</h1>
               <p>PrepPoint bilan hamkor markaz o'quvchilari markaz orqali 30 kunlik Pro olishi mumkin.</p>
             </header>
             <div className="stack8 ob-pick" role="radiogroup" aria-label="O'quv markazi">
               {([false, true] as const).map((v) => (
                 <button key={String(v)} type="button" role="radio" aria-checked={d.inCenter === v} className={`opt${d.inCenter === v ? ' on' : ''}`} onClick={() => (haptic('select'), set({ inCenter: v }))}>
-                  <span>
+                  <Bubble on={d.inCenter === v} fill />
+                  <span className="opt-t">
                     <b>{v ? "Ha, markazda o'qiyman" : "Yo'q, mustaqil tayyorlanaman"}</b>
                     <small>{v ? 'Markazni tanlab, ism va guruhni yozasiz' : "Keyin profilda qo'shish mumkin"}</small>
                   </span>
-                  <span className="radio" />
                 </button>
               ))}
             </div>
@@ -1135,7 +1127,10 @@ export function Onboarding() {
         {step === 'ready' && phase === 'done' && goal && exam && (
           <>
             <section className={`ob-sum ${exam}`} aria-labelledby="ob-sum-t">
-              <span className="ob-free">Profilingiz tayyor</span>
+              <span className="ob-free">
+                <i className={`ob-dot ${exam}`} aria-hidden />
+                Profilingiz tayyor
+              </span>
               <h1 id="ob-sum-t">{examLabel}</h1>
               <div className="ob-sum-k">
                 <div>

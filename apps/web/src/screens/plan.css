@@ -1,23 +1,23 @@
-/* Reja yopiq (tekin): kelasi 7 kunning xira namunasi — faqat shakllar, ma'lumot emas — va qora Pro paneli. */
-.pg-gate { position: relative; background: #fff; border-radius: 28px; padding: 16px 12px 0; overflow: hidden; display: flex; flex-direction: column; }
+/* Reja yopiq (tekin): kelasi 7 kunning xira namunasi — faqat shakllar, ma'lumot emas — va grafit Pro paneli. */
+.pg-gate { position: relative; background: #fff; border: 1.5px solid var(--edge); border-radius: 24px; padding: 16px 12px 0; overflow: hidden; display: flex; flex-direction: column; }
 .pg-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; filter: blur(2.5px); opacity: 0.85; user-select: none; pointer-events: none; }
 .pg-col { background: var(--bg); border-radius: 16px; padding: 10px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 200px; }
-.pg-col.today { background: var(--accent-soft); }
-.pg-col.off { background: transparent; outline: 1.5px dashed rgba(17, 17, 17, 0.14); outline-offset: -1.5px; }
-.pg-wd { font-size: 11px; font-weight: 700; color: var(--mut); }
-.pg-dn { font: 800 18px var(--head); letter-spacing: -0.4px; }
+.pg-col.today { background: var(--pencil-soft); }
+.pg-col.off { background: transparent; outline: 1.5px dashed var(--edge); outline-offset: -1.5px; }
+.pg-wd { font-size: 11px; font-weight: 600; color: var(--mut); }
+.pg-dn { font: 600 18px var(--head); letter-spacing: -0.02em; }
 .pg-bars { width: 100%; display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 .pg-bars i { display: block; height: 26px; border-radius: 8px; background: var(--neu); }
-.pg-bars i.a { background: var(--accent); height: 34px; }
-.pg-bars i.rest { height: 4px; width: 40%; margin: 8px auto 0; background: rgba(17, 17, 17, 0.12); }
+.pg-bars i.a { background: var(--ink); height: 34px; }
+.pg-bars i.rest { height: 4px; width: 40%; margin: 8px auto 0; background: var(--well); }
 
-.pg-panel { position: relative; margin: -64px -12px 0; background: var(--ink); color: #fff; border-radius: 28px; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.pg-tag { font: 800 12px var(--body); background: var(--ielts); color: var(--ink); padding: 5px 10px; border-radius: 999px; letter-spacing: 0.3px; }
-.pg-panel h2 { font: 800 26px var(--head); letter-spacing: -0.9px; line-height: 1.05; margin: 0; }
-.pg-panel p { margin: 0; font-size: 14px; line-height: 1.55; color: #fff; }
+.pg-panel { position: relative; margin: -64px -12px 0; background: var(--ink); color: #fff; border-radius: 24px; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.pg-tag { font: 600 12px var(--body); background: var(--pencil); color: var(--ink); padding: 4px 10px; border-radius: 999px; }
+.pg-panel h2 { font: 600 25px var(--head); letter-spacing: -0.03em; line-height: 1.08; margin: 0; }
+.pg-panel p { margin: 0; font-size: 14px; line-height: 1.55; color: rgba(255, 255, 255, 0.7); }
 .pg-panel ul { list-style: none; margin: 2px 0 6px; padding: 0; display: flex; flex-direction: column; gap: 8px; width: 100%; }
-.pg-panel li { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 12px; align-items: start; font-size: 14px; font-weight: 600; line-height: 1.4; }
-.pg-panel li::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--ielts); margin-top: 5px; }
+.pg-panel li { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 12px; align-items: start; font-size: 14px; font-weight: 500; line-height: 1.4; }
+.pg-panel li::before { content: ''; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: #fff; margin-top: 4px; }
 .pg-panel .btn { margin-top: 4px; }
 
 @media (min-width: 1024px) {
@@ -26,5 +26,5 @@
   .pg-bars i { height: 40px; }
   .pg-bars i.a { height: 56px; }
   .pg-panel { margin: 0; padding: 28px 26px; justify-content: center; }
-  .pg-panel h2 { font-size: 32px; letter-spacing: -1.2px; }
+  .pg-panel h2 { font-size: 31px; }
 }

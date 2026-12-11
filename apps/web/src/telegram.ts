@@ -63,7 +63,7 @@ export const initData = (): string => tg()?.initData ?? '';
 export const inTelegram = (): boolean => !!initData();
 export const startParam = (): string | null => tg()?.initDataUnsafe.start_param ?? null;
 
-const BG = '#F1F4FC';
+const BG = '#F0F1F3';
 
 /** Kompyuter va veb Telegram — bu yerda ilova to'liq ekranda ochiladi (telefonda emas). */
 const DESKTOP = ['tdesktop', 'macos', 'weba', 'webk', 'web', 'unigram'];

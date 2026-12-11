@@ -358,7 +358,7 @@ function GuideHub({ lang }: { lang: GuideLang }) {
               return (
                 <section key={id} className="gd-rel" aria-labelledby={id}>
                   <h2 id={id}>{t.exam[examKey(ex)]}</h2>
-                  {ex && lang === 'uz' && <a className="gd-more" href={`/${ex}`}>{t.examPage(t.exam[ex])} →</a>}
+                  {ex && lang === 'uz' && <a className="gd-more" href={`/${ex}`}>{t.examPage(t.exam[ex])}</a>}
                   <div className="gd-cards">{list.map((g) => <GuideCard key={g.slug} g={g} />)}</div>
                 </section>
               );

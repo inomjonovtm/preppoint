@@ -190,7 +190,7 @@ export function SpeakingHome() {
               </div>
               <div className="row">
                 <button type="button" className="btn btn-sm btn-white" onClick={() => setLeave(h.activeId)}>Yopish</button>
-                <button type="button" className="btn btn-sm btn-lime" onClick={() => (haptic('tap'), nav(`/speaking/${h.activeId}`))}>Davom ettirish</button>
+                <button type="button" className="btn btn-sm btn-ink" onClick={() => (haptic('tap'), nav(`/speaking/${h.activeId}`))}>Davom ettirish</button>
               </div>
             </div>
           )}
@@ -244,7 +244,7 @@ export function SpeakingHome() {
             </div>
           )}
 
-          <button type="button" className={`btn btn-block spk-go ${exam === 'ielts' ? 'btn-lime' : 'btn-ink'}`} onClick={start} disabled={busy || left === 0}>
+          <button type="button" className="btn btn-primary btn-block spk-go" onClick={start} disabled={busy || left === 0}>
             {busy ? 'Imtihonchi tayyorlanmoqda…' : meHasExamPro(me, exam) ? 'Boshlash' : "Boshlash · Pro"}
           </button>
           {h && meHasExamPro(me, exam) && <p className="small mut center spk-limit">{left ? `Bugun yana ${left} ta imtihon topshirishingiz mumkin` : 'Bugungi imtihonlar tugadi — ertaga yana'}</p>}
@@ -656,16 +656,17 @@ function Runner({ initial, onFinish, onLeave }: { initial: SpeakingSessionView; 
               <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Kalit so'zlar, reja…" spellCheck={false} />
             </label>
           )}
-          <div className="spk-acts">
-            {turn.audioUrl && (
+          <button type="button" className="spk-recbtn" onClick={() => void beginRec(turn)}>
+            <span className="spk-rec-c" aria-hidden><IcMic size={30} /></span>
+            {phase === 'prep' ? 'Tayyorman' : 'Hozir boshlash'}
+          </button>
+          {turn.audioUrl && (
+            <div className="spk-acts">
               <button type="button" className="btn btn-well btn-sm" onClick={replay} disabled={replayed}>
                 {replayed ? 'Qayta eshitildi' : 'Qayta eshitish · 1'}
               </button>
-            )}
-            <button type="button" className="btn btn-ink btn-sm" onClick={() => void beginRec(turn)}>
-              {phase === 'prep' ? 'Tayyorman' : 'Hozir boshlash'}
-            </button>
-          </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -683,7 +684,10 @@ function Runner({ initial, onFinish, onLeave }: { initial: SpeakingSessionView; 
           <b className="spk-big tnum" aria-live="off">{mmss(left)}</b>
           <div className="spk-meter big" aria-hidden><i ref={level} /></div>
           {turn.notes && notes && <p className="spk-notes-ro small">{notes}</p>}
-          <button type="button" className="btn btn-ink btn-block" onClick={() => void finishRec(turn)}>Javobni tugatish</button>
+          <button type="button" className="spk-recbtn on" onClick={() => void finishRec(turn)}>
+            <span className="spk-rec-c" aria-hidden><i /></span>
+            Javobni tugatish
+          </button>
         </section>
       )}
 

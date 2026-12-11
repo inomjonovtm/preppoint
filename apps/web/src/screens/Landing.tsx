@@ -9,9 +9,9 @@ import { FinalCta, Faq, LandingShell, Pricing, SecHead, Soon, aiOff, useT, type 
 
 /**
  * PrepPoint bosh sahifasi (brauzerda, kirmagan foydalanuvchi): `/` — o'zbekcha, `/ru` — ruscha.
- * Olti bo'lim: hero (jonli smart mashq namunasi — landing/SmartDemo.tsx), uch qadam, moslashuv yo'li (reja yo'li
- * ko'rinishida: smart mashq, Xatolarim, Nur, Writing/Speaking bahosi, mock, imtihon kuni), imtihonlar, narxlar,
- * savollar va yakuniy chaqiriq. Matnlar — landing/copy.ts, uslub — landing.css («Daftar», docs/DESIGN.md).
+ * «Qalam» (docs/DESIGN.md): hero'da javoblar varag'i — bosib yechsa bo'ladigan smart mashq (landing/SmartDemo.tsx),
+ * keyin uch qadam (doirachalar qatori), moslashuv (to'g'ri chiziqli reja), imtihonlar, narxlar, savollar va
+ * yakuniy chaqiriq. Matnlar — landing/copy.ts, uslub — landing.css.
  */
 export function Landing({ lang = 'uz' }: { lang?: Lang }) {
   const t = lang === 'ru' ? RU : UZ;
@@ -33,7 +33,7 @@ export function Landing({ lang = 'uz' }: { lang?: Lang }) {
   );
 }
 
-// ── Hero: katak qog'oz, chapda matn, o'ngda bosib ko'rsa bo'ladigan smart mashq ──
+// ── Hero: chapda sarlavha, o'ngda javoblar varag'i (jonli smart mashq) ──
 
 function Hero({ tgStart, onLogin, reduced }: { tgStart: string; onLogin: () => void; reduced: boolean }) {
   const t = useT().hero;
@@ -58,14 +58,7 @@ function Hero({ tgStart, onLogin, reduced }: { tgStart: string; onLogin: () => v
   );
 }
 
-// ── Qanday ishlaydi: uch qadam (haqiqiy ketma-ketlik — raqamlar shuning uchun) ──
-
-/** Raqam atrofidagi ruchka halqasi. */
-const PenRing = () => (
-  <svg viewBox="0 0 56 56" aria-hidden="true">
-    <path d="M30 5C16 3 5 13 5 27c0 14 10 24 23 24 14 0 23-10 23-23C51 15 42 6 28 7" />
-  </svg>
-);
+// ── Qanday ishlaydi: uch qadam — javoblar varag'idagi doirachalar qatori (haqiqiy ketma-ketlik) ──
 
 function Steps() {
   const t = useT().steps;
@@ -75,10 +68,7 @@ function Steps() {
       <ol className="lp-steps">
         {t.items.map(([h, p], i) => (
           <li key={h}>
-            <span className="lp-step-n" aria-hidden="true">
-              <PenRing />
-              {i + 1}
-            </span>
+            <span className={`lp-step-n${i === 0 ? ' on' : ''}`} aria-hidden="true">{i + 1}</span>
             <h3>{h}</h3>
             <p>{p}</p>
           </li>
@@ -88,24 +78,12 @@ function Steps() {
   );
 }
 
-// ── Nima sizga moslashadi: reja yo'li — bugundan imtihon kunigacha ──
+// ── Nima sizga moslashadi: bugundan imtihon kunigacha — bitta chiziq, har bekat doiracha ──
 
-// tugun markazlari (rels eni 96; eng katta tugun radiusi 34): navbat bilan chap va o'ng — ilon izi
-const NODE_X = [34, 68];
-
-function Stop({ i, cls, node, text, badge, last, children }: { i: number; cls?: string; node: ReactNode; text: [string, string]; badge?: ReactNode; last?: boolean; children?: ReactNode }) {
-  const x = NODE_X[i % 2];
-  const nx = NODE_X[(i + 1) % 2];
+function Stop({ cls, node, text, badge, children }: { cls?: string; node: ReactNode; text: [string, string]; badge?: ReactNode; children?: ReactNode }) {
   return (
     <li className={`lp-stop${cls ? ` ${cls}` : ''}`}>
-      <span className="lp-rail" aria-hidden="true">
-        {!last && (
-          <svg viewBox="0 0 96 100" preserveAspectRatio="none">
-            <path d={`M${x} 0C${x} 60 ${nx} 40 ${nx} 100`} />
-          </svg>
-        )}
-        <span className="lp-node" style={{ '--x': x } as V}>{node}</span>
-      </span>
+      <span className="lp-node" aria-hidden="true">{node}</span>
       <div className="lp-stop-t">
         <h3>{text[0]}{badge}</h3>
         <p>{text[1]}</p>
@@ -116,7 +94,7 @@ function Stop({ i, cls, node, text, badge, last, children }: { i: number; cls?: 
 }
 
 const Glyph = ({ d }: { d: string }) => (
-  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d={d} />
   </svg>
 );
@@ -129,7 +107,7 @@ function Adapt({ cfg }: { cfg: AppConfig | null }) {
     <section id="imkoniyatlar" className="lp-sec lp-wrap lp-adapt" aria-labelledby="lp-adapt-t">
       <SecHead id="lp-adapt-t" title={t.title}>{t.p}</SecHead>
       <ul className="lp-path">
-        <Stop i={0} cls="today" node={<b>{t.today}</b>} text={t.smart}>
+        <Stop cls="today" node={<b>{t.today}</b>} text={t.smart}>
           {/* mavzu o'zlashtirishi «oldin → keyin» — namuna raqamlar */}
           <div className="lp-mast" role="img" aria-label={`${t.mastery}: 54% → 71% (${t.sample})`}>
             <div className="lp-mast-h">
@@ -140,24 +118,24 @@ function Adapt({ cfg }: { cfg: AppConfig | null }) {
             <small>{t.sample}</small>
           </div>
         </Stop>
-        <Stop i={1} node={<Glyph d="M2.1 4.8v5.4h5.4M4.36 14.7a8.1 8.1 0 1 0 1.92-8.42L2.1 10.2" />} text={t.mistakes}>
+        <Stop cls="eraser" node={<Glyph d="M2.1 4.8v5.4h5.4M4.36 14.7a8.1 8.1 0 1 0 1.92-8.42L2.1 10.2" />} text={t.mistakes}>
           <div className="lp-srs" aria-hidden="true">
-            {SRS_DAYS.map((d) => (
-              <span key={d}><i />{d}</span>
+            {SRS_DAYS.map((d, i) => (
+              <span key={d}><i className={i === 0 ? 'on' : undefined} />{d}</span>
             ))}
             <em>{t.days}</em>
           </div>
         </Stop>
-        <Stop i={2} cls="nur" node={<Nur size={56} />} text={t.nur} badge={aiOff(cfg, 'tutor') ? <Soon /> : undefined} />
-        <Stop i={3} node={<Glyph d="M4 20l1.2-4.2L16.6 4.4a2 2 0 0 1 2.9 0l.1.1a2 2 0 0 1 0 2.9L8.2 18.8 4 20z" />} text={t.graded} badge={aiOff(cfg, 'writing') || aiOff(cfg, 'speaking') ? <Soon /> : undefined} />
-        <Stop i={4} cls="mock" node={<b>Mock</b>} text={t.mock} />
-        <Stop i={5} cls="flag" last node={<Glyph d="M6 21V4h11.5l-2.6 4 2.6 4H6" />} text={t.exam} />
+        <Stop cls="nur" node={<Nur size={52} />} text={t.nur} badge={aiOff(cfg, 'tutor') ? <Soon /> : undefined} />
+        <Stop node={<Glyph d="M4 20l1.2-4.2L16.6 4.4a2 2 0 0 1 2.9 0l.1.1a2 2 0 0 1 0 2.9L8.2 18.8 4 20z" />} text={t.graded} badge={aiOff(cfg, 'writing') || aiOff(cfg, 'speaking') ? <Soon /> : undefined} />
+        <Stop cls="mock" node={<b>Mock</b>} text={t.mock} />
+        <Stop cls="flag" node={<Glyph d="M6 21V4h11.5l-2.6 4 2.6 4H6" />} text={t.exam} />
       </ul>
     </section>
   );
 }
 
-// ── Imtihonlar: uchta bosiladigan plitka ──
+// ── Imtihonlar: uchta varaq — nom, shkala katta raqamda ──
 
 function Exams() {
   const t = useT().exams;
@@ -167,8 +145,8 @@ function Exams() {
       <div className="lp-exams">
         {t.items.map(([c, name, scale, sub, href, more]) => (
           <a key={c} className={`lp-exam ${c}`} href={href}>
-            <b>{name}</b>
-            <span className="lp-exam-s">{scale}</span>
+            <span className="lp-exam-n"><i aria-hidden="true" />{name}</span>
+            <b className="lp-exam-s">{scale}</b>
             <span className="lp-exam-d">{sub}</span>
             <u>{more}</u>
           </a>

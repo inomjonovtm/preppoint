@@ -4,6 +4,7 @@ import { closeMic, micProblem, openMic, startRecording, uploadSpeaking, type Mic
 import { haptic } from '../../telegram';
 import { Rich } from '../../components/ui';
 import { PopSelect } from '../../components/controls';
+import { Bubble } from '../../components/bubble';
 
 const LETTERS = 'abcdefghij';
 export const isAnswered = (v: unknown) => (Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? Object.keys(v).length > 0 : typeof v === 'string' ? v.trim().length > 0 : v !== undefined && v !== null);
@@ -90,9 +91,8 @@ function Choice({ q, value, onChange }: { q: QuestionPublic; value: unknown; onC
         };
         return (
           <button key={L} type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={on} className={`pl-opt${on ? ' on' : ''}${multi ? ' multi' : ''}`} onClick={pick}>
-            <span className="l" aria-hidden>{L.toUpperCase()}</span>
+            <Bubble on={on} fill className="l">{L.toUpperCase()}</Bubble>
             <Rich className="pl-otext" text={o} />
-            {multi && <span className="ck" aria-hidden />}
           </button>
         );
       })}

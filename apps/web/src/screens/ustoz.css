@@ -1,30 +1,31 @@
-/* AI ustoz (us-): suhbat kartasi va tezkor vositalar. Tekis yuzalar; soya, gradient va 3D «lab» yo'q. */
+/* AI ustoz (us-): suhbat kartasi va tezkor vositalar — «Qalam» (docs/DESIGN.md).
+   Eslatma: hozir hech qaysi komponent bu faylni import qilmaydi (AI bo'limi — ustoz/UstozChat.tsx, ustozChat.css). */
 .us { max-width: 640px; }
 
-.us-open { background: var(--ink); color: #fff; border-radius: 26px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.us-open { background: var(--ink); color: #fff; border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .us-open button { font: inherit; color: inherit; text-align: left; border: 0; cursor: pointer; }
-.us-open button:focus-visible { outline: 3px solid var(--ielts); outline-offset: 2px; }
+.us-open button:focus-visible { outline: 2.5px solid var(--pencil); outline-offset: 2px; }
 .us-open-h { display: flex; align-items: center; gap: 12px; background: transparent; padding: 0; }
 .us-open-h > span:last-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.us-open-h b { font: 800 21px var(--head); letter-spacing: -0.3px; }
-.us-open-h small { font-size: 13px; opacity: 0.72; line-height: 1.35; }
-.us-av { width: 46px; height: 46px; flex: none; border-radius: 15px; background: var(--ielts); color: var(--ink); display: grid; place-items: center; font: 800 20px var(--head); }
+.us-open-h b { font: 600 20px var(--head); letter-spacing: -0.02em; }
+.us-open-h small { font-size: 13px; color: rgba(255, 255, 255, 0.7); line-height: 1.35; }
+.us-av { width: 46px; height: 46px; flex: none; border-radius: 50%; background: var(--pencil); color: var(--ink); display: grid; place-items: center; font: 600 20px var(--head); }
 .us-last { display: flex; flex-direction: column; gap: 2px; background: rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 10px 12px; font-size: 14px; line-height: 1.45; }
-.us-last em { font-style: normal; font-size: 11.5px; opacity: 0.6; }
+.us-last em { font-style: normal; font-size: 12px; color: rgba(255, 255, 255, 0.7); }
 .us-last span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.us-open .us-fake { display: flex; align-items: center; gap: 8px; background: #fff; color: var(--mut); border-radius: 999px; padding: 6px 6px 6px 18px; min-height: 56px; font-size: 15.5px; }
+.us-open .us-fake { display: flex; align-items: center; gap: 8px; background: #fff; color: var(--faint); border-radius: 999px; padding: 6px 6px 6px 18px; min-height: 56px; font-size: 15.5px; }
 .us-fake span { flex: 1; }
-.us-fake i { width: 44px; height: 44px; border-radius: 999px; background: var(--ielts); color: var(--ink); display: grid; place-items: center; }
+.us-fake i { width: 44px; height: 44px; border-radius: 50%; background: var(--pencil); color: var(--ink); display: grid; place-items: center; }
 
 .us-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.us-tool { display: flex; flex-direction: column; gap: 4px; min-height: 104px; padding: 14px; border-radius: 22px; text-decoration: none; box-sizing: border-box; color: var(--ink); transition: transform 0.15s var(--ease); }
-.us-tool:active { transform: translateY(2px); }
-.us-tool:focus-visible { outline: 3px solid var(--sat); outline-offset: 2px; }
-.us-tool b { font-size: 15px; line-height: 1.2; }
-.us-tool span { font-size: 12.5px; opacity: 0.78; line-height: 1.35; }
-.us-tool.lime { background: var(--ielts); color: var(--ink); }
-.us-tool.white { background: var(--card); }
-.us-tool.coral { background: #ffe3dc; }
+.us-tool { display: flex; flex-direction: column; gap: 4px; min-height: 104px; padding: 14px; border-radius: var(--r-card); border: 1.5px solid var(--edge); background: #fff; text-decoration: none; box-sizing: border-box; color: var(--ink); transition: transform 0.15s var(--ease), border-color 0.2s; }
+.us-tool:active { transform: scale(0.98); }
+.us-tool:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 2px; }
+.us-tool b { font-size: 15px; font-weight: 600; line-height: 1.2; }
+.us-tool span { font-size: 13px; color: var(--mut); line-height: 1.35; }
+.us-tool.lime { background: var(--pencil-soft); border-color: transparent; }
+.us-tool.coral { background: var(--eraser-soft); border-color: transparent; }
 @media (hover: hover) {
-  .us-tool.white:hover { background: var(--hover); }
+  .us-tool.white:hover { border-color: var(--ink); }
 }
+@media (prefers-reduced-motion: reduce) { .us-tool:active { transform: none; } }

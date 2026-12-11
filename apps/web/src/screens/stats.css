@@ -1,36 +1,37 @@
-/* Natijalarim minimal v2 (ns-): maqsad qatori → natijalar → zaif mavzular → bitta qator. Soya, gradient va 3D yo'q. */
+/* Natijalarim (ns-) — «Qalam»: maqsad qatori → natijalar → zaif mavzular; oq varaqlar, raqamlar Unbounded'da. */
 .ns .back { margin-bottom: -8px; }
 .ns-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 
 .ns-sec { display: flex; flex-direction: column; gap: 8px; }
 .ns-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
-.ns-h h2 { margin: 0; font: 800 20px var(--head); letter-spacing: -0.5px; }
-.ns-more { border: 0; background: transparent; color: var(--sat); font: 700 14px var(--body); min-height: 44px; padding: 0 2px; cursor: pointer; }
-.ns-more:focus-visible { outline: 3px solid var(--sat); outline-offset: 2px; border-radius: 8px; }
+.ns-h h2 { margin: 0; font: 600 20px var(--head); letter-spacing: -0.025em; }
+.ns-more { border: 0; background: transparent; color: var(--ink); font: 600 14px var(--body); min-height: 44px; padding: 0 2px; cursor: pointer; text-decoration: underline; text-decoration-color: var(--edge); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.ns-more:hover { text-decoration-color: var(--ink); }
+.ns-more:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
 
-.ns-card { background: var(--card); border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; }
+.ns-card { background: var(--card); border: 1.5px solid var(--edge); border-radius: var(--r-card); overflow: hidden; display: flex; flex-direction: column; }
 .ns-row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 18px; width: 100%; box-sizing: border-box; border: 0; background: transparent; color: var(--ink); text-decoration: none; text-align: left; font: inherit; }
 .ns-row + .ns-row, .ns-topic + .ns-topic { border-top: 1px solid var(--line); }
 a.ns-row, button.ns-row { cursor: pointer; transition: background-color 0.2s; }
 a.ns-row:hover, button.ns-row:hover { background: var(--hover); }
 a.ns-row:active, button.ns-row:active { background: var(--neu); }
-.ns-row:focus-visible { outline: 3px solid var(--sat); outline-offset: -3px; }
-.ns-row > svg { flex: none; color: #9aa3c2; }
-.ns-l { flex: none; font-weight: 700; font-size: 15.5px; }
+.ns-row:focus-visible { outline: 2.5px solid var(--ink); outline-offset: -3px; }
+.ns-row > svg { flex: none; color: var(--faint); }
+.ns-l { flex: none; font-weight: 600; font-size: 15px; }
 .ns-v { flex: 1 1 0; min-width: 0; text-align: right; font-size: 14px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ns-l2 { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 10px 0; }
-.ns-l2 b { font-size: 15.5px; }
+.ns-l2 b { font-size: 15px; font-weight: 600; }
 .ns-l2 small { font-size: 13px; color: var(--mut); }
-.ns-score { flex: none; font: 800 20px var(--head); letter-spacing: -0.4px; }
+.ns-score { flex: none; font: 600 20px var(--head); letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
 
 .ns-topic { display: flex; flex-direction: column; gap: 8px; padding: 13px 18px 14px; }
 .ns-topic-t { display: flex; align-items: baseline; gap: 12px; }
-.ns-topic-t span { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ns-topic-t b { flex: none; font-size: 15px; }
-.ns-bar { display: block; height: 4px; border-radius: 4px; background: var(--well); overflow: hidden; }
-.ns-bar i { display: block; height: 100%; border-radius: 4px; background: var(--ink); }
-.ns-bar i.lo { background: var(--milliy); }
-.ns-bar i.mid { background: var(--sat); }
+.ns-topic-t span { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ns-topic-t b { flex: none; font-size: 15px; font-weight: 600; }
+.ns-bar { display: block; height: 6px; border-radius: 999px; background: var(--neu); overflow: hidden; }
+.ns-bar i { display: block; height: 100%; border-radius: 999px; background: var(--ink); }
+.ns-bar i.lo { background: var(--eraser); }
+.ns-bar i.mid { background: var(--faint); }
 
 .ns-note { margin: 0; text-align: center; font-size: 13px; color: var(--mut); }
 .ns-sheet { background: var(--bg); max-height: 60vh; overflow-y: auto; }

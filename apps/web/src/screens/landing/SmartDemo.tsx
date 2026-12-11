@@ -7,6 +7,7 @@
  * Klaviatura: variantlar oddiy tugmalar (Tab / Enter / Space), fokus namuna ichida bo'lsa 1–4 yoki A–D ham ishlaydi.
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { Scrib } from '../../components/bubble';
 import { Nur } from '../../components/nur';
 import type { Lang } from './copy';
 import { useT } from './shell';
@@ -217,7 +218,7 @@ export function SmartDemo({ onStart, reduced }: { onStart: () => void; reduced: 
     <div className="sd-wrap">
       <p className="sd-note">
         {t.note}
-        <svg viewBox="0 0 44 36" width="44" height="36" aria-hidden="true">
+        <svg viewBox="0 0 44 36" width="40" height="32" aria-hidden="true">
           <path d="M3 5c14-3 28 4 31 22" />
           <path d="M26 21l8 7 5-9" />
         </svg>
@@ -260,9 +261,11 @@ export function SmartDemo({ onStart, reduced }: { onStart: () => void; reduced: 
             <div className="sd-opts" lang="en">
               {q.opts.map((o, k) => {
                 const cls = !answered ? '' : k === q.ok ? ' ok' : k === st.picked ? ' bad' : ' dim';
+                const picked = st.picked === k;
                 return (
                   <button key={o} type="button" className={`sd-opt${cls}`} disabled={answered} aria-keyshortcuts={`${k + 1} ${LETTERS[k]}`} onClick={() => answer(k)}>
-                    <i aria-hidden="true">{LETTERS[k]}</i>
+                    {/* tanlangan doiracha qalam chizig'i bilan to'ladi; xato bo'lsa to'g'risi darhol yashil */}
+                    <i className={`bub${picked ? ' pk' : ''}`} aria-hidden="true">{picked ? <Scrib /> : LETTERS[k]}</i>
                     <span>{o}</span>
                   </button>
                 );

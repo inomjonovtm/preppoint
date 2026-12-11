@@ -263,7 +263,7 @@ export function ExamPage({ exam }: { exam: ExamSlug }) {
           <Pricing cfg={s.cfg} pay={s.pay} onLogin={s.openLogin} />
           <section className="lp-sec lp-wrap" aria-labelledby="lp-xguide-t">
             <SecHead id="lp-xguide-t" kicker="Bepul" title={`${e.short} bo'yicha qo'llanmalar`}>
-              Format, ball tizimi va tayyorgarlik — sodda tilda. <a className="lp-ulink" href="/qollanma">Hamma qo'llanmalar →</a>
+              Format, ball tizimi va tayyorgarlik — sodda tilda. <a className="lp-ulink" href="/qollanma">Hamma qo'llanmalar</a>
             </SecHead>
             <div className="gd-cards">
               {EXAM_GUIDES[exam].map(([href, name, sub]) => (

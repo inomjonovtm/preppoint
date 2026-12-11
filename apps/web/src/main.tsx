@@ -1,8 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import '@fontsource-variable/bricolage-grotesque';
-import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/unbounded';
+import '@fontsource-variable/golos-text';
 import './styles.css';
 import { setupTelegram, tg } from './telegram';
 import { ErrorBoundary, installErrorReporting } from './errors';

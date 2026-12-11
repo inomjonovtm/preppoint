@@ -130,7 +130,7 @@ export function Options({ q }: { q: ResultQuestion }) {
         const ok = right?.has(L) ?? false;
         return (
           <div key={L} className={`rs-opt${ok ? ' ok' : mine && right ? ' no' : mine ? ' mine' : ''}`}>
-            <span className="l">{L.toUpperCase()}</span>
+            <span className={`bub l${ok ? ' ok' : mine && right ? ' bad' : mine ? ' on' : ''}`}>{L.toUpperCase()}</span>
             <Rich className="grow" text={o} />
             {(mine || ok) && <span className="rs-tag">{ok && mine ? 'siz · to\'g\'ri' : ok ? "to'g'ri" : 'siz'}</span>}
           </div>

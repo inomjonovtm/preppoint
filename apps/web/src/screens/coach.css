@@ -1,9 +1,9 @@
-/* Vazifa sababi chiplari (co-reason), Pro'siz ikki tab, to'lov oynasi (ul-*). Soya va gradient yo'q. */
+/* Vazifa sababi chiplari (co-reason), Pro'siz ikki tab, to'lov oynasi (ul-*). «Qalam»: soya va gradient yo'q. */
 
 /* ── Vazifa sababi chipi ── */
-.co-reason { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--neu); color: var(--ink); white-space: nowrap; }
-.co-reason.weak { background: #ffe3dc; }
-.co-reason.stretch { background: var(--accent-soft); color: var(--accent-ink); }
+.co-reason { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--neu); color: var(--ink); white-space: nowrap; }
+.co-reason.weak { background: var(--eraser-soft); }
+.co-reason.stretch { background: var(--pencil-soft); }
 
 /* Pro'siz: ikki tab (Bugun, Profil) */
 .tabbar.tb-free { grid-template-columns: repeat(2, 1fr); max-width: 300px; }
@@ -12,29 +12,28 @@
 /* ── To'lov oynasi ── */
 .ul { max-width: 520px; }
 .ul-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.ul-days { font-size: 13px; font-weight: 700; background: var(--accent-soft); color: var(--accent-ink); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
-.ul-card { background: var(--card); border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.ul-days { font-size: 13px; font-weight: 600; background: var(--neu); color: var(--ink); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+.ul-card { background: var(--card); border: 1.5px solid var(--edge); border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .ul-score, .ul-target { display: flex; flex-direction: column; gap: 2px; }
 .ul-target { align-items: flex-end; }
-.ul-score b { font: 800 54px var(--head); letter-spacing: -2px; line-height: 1; filter: blur(9px); user-select: none; }
-.ul-target b { font: 800 28px var(--head); }
-.ul-bar { height: 10px; background: var(--neu); border-radius: 999px; overflow: hidden; }
-.ul-bar i { display: block; width: 62%; height: 100%; background: var(--accent); filter: blur(3px); }
+.ul-score b { font: 600 54px var(--head); letter-spacing: -0.04em; line-height: 1; filter: blur(9px); user-select: none; }
+.ul-target b { font: 600 28px var(--head); letter-spacing: -0.03em; }
+.ul-bar { height: 8px; background: var(--neu); border-radius: 999px; overflow: hidden; }
+.ul-bar i { display: block; width: 62%; height: 100%; background: var(--ink); filter: blur(3px); }
 .ul-ai { margin: 0; display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; }
-.ul-ai svg { flex: none; margin-top: 1px; color: var(--accent-ink); }
+.ul-ai svg { flex: none; margin-top: 1px; color: var(--ink); }
 .ul-rows { display: flex; flex-direction: column; gap: 8px; filter: blur(4px); user-select: none; }
 .ul-rows div { display: flex; justify-content: space-between; font-size: 14px; padding: 10px 12px; background: var(--hover); border-radius: 14px; }
 .ul-buy { background: var(--ink); color: #fff; border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
-.ul-buy-cap { font-size: 13px; color: #c3c9e4; }
+.ul-buy-cap { font-size: 13px; color: rgba(255, 255, 255, 0.7); }
 .ul-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.ul-plan { all: unset; box-sizing: border-box; cursor: pointer; border: 2px solid #2a3160; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 2px; min-height: 44px; }
-.ul-plan small { font-size: 12px; font-weight: 700; color: #c3c9e4; }
-.ul-plan b { font: 800 18px var(--head); white-space: nowrap; }
-.ul-plan span { font-size: 12px; color: #c3c9e4; }
+.ul-plan { all: unset; box-sizing: border-box; cursor: pointer; border: 1.5px solid rgba(255, 255, 255, 0.22); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 2px; min-height: 44px; transition: background-color 0.2s, border-color 0.2s, color 0.2s; }
+.ul-plan small { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.7); }
+.ul-plan b { font: 600 18px var(--head); letter-spacing: -0.02em; white-space: nowrap; }
+.ul-plan span { font-size: 12px; color: rgba(255, 255, 255, 0.7); }
 .ul-plan.on { background: #fff; color: var(--ink); border-color: #fff; }
-.ul-plan.on small { color: var(--sat); }
+.ul-plan.on small { color: var(--ink); }
 .ul-plan.on span { color: var(--mut); }
-.ul-plan:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ul-plan:focus-visible { outline: 2.5px solid var(--pencil); outline-offset: 2px; }
 .ul-providers { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-.ul-providers span { font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: #2a3160; }
-
+.ul-providers span { font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); }

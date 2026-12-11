@@ -1,5 +1,5 @@
 /**
- * Reja — «Yo'l» («Daftar» dizayni, 2026-12-11):
+ * Reja — «Yo'l» («Qalam» dizayni, 2026-12-11; kunlar — javoblar varag'i doirachalari, path.css):
  *  1) sarlavha: imtihon va necha kun qolgani; bosqichlar chizig'i (Asos → … → Imtihon);
  *  2) «Bugun» — vazifalar ro'yxati (katakchalar) va bitta asosiy tugma;
  *  3) yo'l: ilon izi bo'ylab kunlar (o'tgan 3 kun, bugun, keyingi kunlar), oxirida marra bayrog'i — imtihon kuni.

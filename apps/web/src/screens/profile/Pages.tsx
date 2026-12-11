@@ -101,11 +101,11 @@ function GoalEditor({ g, onClose, onSaved }: { g: GoalSummary; onClose: () => vo
     <Sheet onClose={onClose} label={g.subjectTitle}>
       <div className="title">{g.subjectTitle}</div>
       <DateField label="Imtihon sanasi" value={examDate} onChange={setDate} marks={marks} min={addDaysStr(today, 1)} max={addDaysStr(today, 400)} />
-      <div className="small" style={{ fontWeight: 700 }}>Kuniga</div>
+      <div className="small" style={{ fontWeight: 600 }}>Kuniga</div>
       <div className="seg-ctl" role="radiogroup" aria-label="Kuniga necha daqiqa">
         {([20, 40, 60, 90] as const).map((m) => <button key={m} role="radio" aria-checked={minutes === m} className={minutes === m ? 'on' : ''} onClick={() => (haptic('select'), setMinutes(m))}>{m} daq</button>)}
       </div>
-      <div className="small" style={{ fontWeight: 700 }}>Kunlar</div>
+      <div className="small" style={{ fontWeight: 600 }}>Kunlar</div>
       <div className="chips">{[1, 2, 3, 4, 5, 6, 7].map((w) => <button key={w} aria-pressed={days.includes(w)} className={`chip${days.includes(w) ? ' on' : ''}`} style={{ background: days.includes(w) ? undefined : 'var(--neu)' }} onClick={() => (haptic('select'), setDays((d) => (d.includes(w) ? d.filter((x) => x !== w) : [...d, w].sort())))}>{weekdayShort(w)}</button>)}</div>
       <TimeField label="Eslatma soati" value={reminderAt} onChange={setReminder} />
       <button className="btn btn-primary btn-block" disabled={busy || !days.length} onClick={save}>Saqlash va rejani yangilash</button>

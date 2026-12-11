@@ -1,9 +1,9 @@
 /**
  * Ochiq sahifalarning umumiy qismi: menyu, footer, kirish oynasi, /api/config, sahifa meta-ma'lumotlari, harakat
  * yordamchilari va bir nechta sahifada takrorlanadigan bo'limlar (narxlar, savollar, yakuniy chaqiriq).
- * Uslub: «Daftar» (docs/DESIGN.md) — ko'kimtir qog'oz, oq kartalar, ko'k siyoh; bosiladigan narsalar pastki qirrali
- * (`.btn`, styles.css). Sarlavha ustida «eyebrow» yozuv yo'q, aylantirganda ochilish animatsiyasi yo'q: harakat
- * faqat hero ochilishida (bir marta) va foydalanuvchi amaliga javoban.
+ * Uslub: «Qalam» (docs/DESIGN.md) — oq varaq, grafit matn, doirachalar, bitta sariq asosiy tugma. Sarlavha ustida
+ * «eyebrow» yozuv yo'q, aylantirganda ochilish animatsiyasi yo'q: harakat faqat hero ochilishida (bir marta) va
+ * foydalanuvchi amaliga javoban.
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -15,7 +15,6 @@ import { Nur } from '../../components/nur';
 import { TgIcon, WebLoginDialog, hasPendingLogin } from '../WebLogin';
 import { UZ, type AiKey, type LCopy, type PayInfo } from './copy';
 import { ORIGIN, ROUTE_META } from '../../seo';
-import '@fontsource-variable/onest';
 import '../landing.css';
 // qo'llanma sahifalari lazy bo'lakda, lekin ularning tayyor HTML'i JS'dan oldin uslubli ko'rinsin — CSS asosiy faylda
 import '../guides/guides.css';
@@ -136,7 +135,7 @@ export function CountUp({ to, decimals = 0, dur = 1400, suffix = '' }: { to: num
 
 export const Check = () => (
   <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-    <path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
@@ -159,7 +158,7 @@ export function ToolCard({ c, name, sub, off }: { c: string; name: string; sub: 
 
 /**
  * Bo'lim sarlavhasi. `kicker` — eski chaqiruvlar (imtihon sahifalari) uchun qabul qilinadi, lekin chizilmaydi:
- * «Daftar» tizimida sarlavha ustidagi mayda yozuv yo'q (docs/DESIGN.md).
+ * «Qalam» tizimida sarlavha ustidagi mayda yozuv yo'q (docs/DESIGN.md).
  */
 export function SecHead({ id, title, children, light, badge }: { id: string; kicker?: string; title: ReactNode; children?: ReactNode; light?: boolean; badge?: ReactNode }) {
   return (
