@@ -7,7 +7,8 @@ COPY packages/shared/package.json packages/shared/
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 COPY apps/admin/package.json apps/admin/
-RUN npm ci --include=dev
+# npm yuklamalari keshi deploylar orasida saqlanadi (BuildKit cache mount): lockfile o'zgarsa ham paketlar qayta yuklanmaydi
+RUN --mount=type=cache,target=/root/.npm npm ci --include=dev --prefer-offline --no-audit --no-fund
 COPY . .
 RUN npm run build -w @marra/server && npm run build -w @marra/web && npm run build -w @marra/admin
 
@@ -19,7 +20,7 @@ COPY packages/shared/package.json packages/shared/
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 COPY apps/admin/package.json apps/admin/
-RUN npm ci --omit=dev --workspace @marra/server --include-workspace-root=false && npm i --no-save prisma@6.19.3
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --workspace @marra/server --include-workspace-root=false --prefer-offline --no-audit --no-fund && npm i --no-save --prefer-offline --no-audit --no-fund prisma@6.19.3
 COPY --from=build /app/apps/server/dist apps/server/dist
 COPY --from=build /app/apps/server/prisma apps/server/prisma
 COPY --from=build /app/packages/shared packages/shared
